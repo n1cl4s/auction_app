@@ -31,6 +31,26 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.DoesNotContain("Not mine", names);
     }
 
+    [Fact]
+    public async Task AuctionListOptionalyFilteredByTextTransmissionAndMaxPrice()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        await CreateAuctionAsync(client, "Mustang GT", "automatic", 449000m);
+        await CreateAuctionAsync(client, "Jaguar E-Type", "manual", 100000m);
+        await CreateAuctionAsync(client, "Volvo 240", "automatic", 3695000m);
+
+        Assert.Equal(new[] { "Mustang GT" },
+            await GetAuctionNamesAsync(client, "/api/auctions?search=mustang"));
+        Assert.Equal(new[] { "Jaguar E-Type" },
+            await GetAuctionNamesAsync(client, "/api/auctions?transmission=manual"));
+        Assert.Equal(new[] { "Mustang GT", "Jaguar E-Type" },
+            await GetAuctionNamesAsync(client, "/api/auctions?maxPrice=500000"));
+        Assert.Equal(new[] { "Mustang GT" },
+            await GetAuctionNamesAsync(client, "/api/auctions?transmission=automatic&maxPrice=500000"));
+    }
+
     // Creates an auction API and returns its id
     private static async Task<int> CreateAuctionAsync(
         HttpClient client, string name, string? transmission = null, decimal? startingPrice = null)
