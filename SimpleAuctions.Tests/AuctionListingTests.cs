@@ -85,7 +85,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
 
     // Creates an auction through API and returns its id
     private static async Task<int> CreateAuctionAsync(
-        HttpClient client, string name, string? transmission = null, decimal? startingPrice = null)
+         HttpClient client, string name, string? transmission = null, decimal startingPrice = 1000m)
     {
         using var response = await client.PostAsJsonAsync("/api/auctions", new
         {
