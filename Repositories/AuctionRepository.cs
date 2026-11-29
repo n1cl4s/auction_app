@@ -8,16 +8,54 @@ public class AuctionRepository(IConfiguration configuration)
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
-    public async Task<List<Auction>> GetAll()
+    // Lists auctions, with the option to filter by text, transmission, fuel, max price (highest bid or starting_price if no current bid) or status (active/closed)
+    public async Task<List<Auction>> GetAll(
+        string? search = null,
+        string? transmission = null,
+        string? fuelType = null,
+        decimal? maxPrice = null,
+        bool? active = null)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
-        await using var command = new MySqlCommand(
-            """
+        await using var command = connection.CreateCommand();
+
+        List<string> conditions = [];
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            conditions.Add("(name LIKE @search OR car_model LIKE @search)");
+            command.Parameters.AddWithValue("@search", $"%{search.Trim()}%");
+        }
+        if (!string.IsNullOrWhiteSpace(transmission))
+        {
+            conditions.Add("transmission = @transmission");
+            command.Parameters.AddWithValue("@transmission", transmission.Trim());
+        }
+        if (!string.IsNullOrWhiteSpace(fuelType))
+        {
+            conditions.Add("fuel_type = @fuelType");
+            command.Parameters.AddWithValue("@fuelType", fuelType.Trim());
+        }
+        if (maxPrice is not null)
+        {
+            conditions.Add("""
+                COALESCE((SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id), starting_price) <= @maxPrice
+                """);
+            command.Parameters.AddWithValue("@maxPrice", maxPrice.Value);
+        }
+        if (active is not null)
+        {
+            conditions.Add(active.Value ? "end_time > @now" : "end_time <= @now");
+            command.Parameters.AddWithValue("@now", DateTime.UtcNow);
+        }
+
+        string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
+        command.CommandText = $"""
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
                    transmission, fuel_type, description, color, starting_price, buy_now_price
-            FROM auctions ORDER BY id;
-            """, connection);
+            FROM auctions {where} ORDER BY id;
+            """;
+
         await using var reader = await command.ExecuteReaderAsync();
         List<Auction> auctions = [];
         while (await reader.ReadAsync())

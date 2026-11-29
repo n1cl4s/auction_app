@@ -8,7 +8,12 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
+        // Lists auctions with option to filter.
+        group.MapGet("", async (
+           string? search, string? transmission, string? fuelType,
+           decimal? maxPrice, bool? active, AuctionRepository repository) =>
+           Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active)));
+        // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
     {
         int? sellerId = context.Session.GetInt32("UserId");
