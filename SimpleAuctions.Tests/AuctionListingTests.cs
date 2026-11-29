@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SimpleAuctions.Tests;
 
-// Tests for listing the user's own auctions
+// Tests for listing the user's own auctions, sorting and filtering
 [Collection(AuctionApiCollection.Name)]
 public sealed class AuctionListingTests(AuctionApiFixture fixture)
 {
@@ -51,7 +51,25 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
             await GetAuctionNamesAsync(client, "/api/auctions?transmission=automatic&maxPrice=500000"));
     }
 
-    // Creates an auction API and returns its id
+    [Fact]
+    public async Task MaxPriceFilterUsesHighestBidWhenAuctionHasBids()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        var auctionId = await CreateAuctionAsync(seller, "Saab 900 Turbo", startingPrice: 1000m);
+
+        using var bid = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, bid.StatusCode);
+
+        Assert.Empty(await GetAuctionNamesAsync(buyer, "/api/auctions?maxPrice=2000"));
+        Assert.Equal(new[] { "Saab 900 Turbo" },
+            await GetAuctionNamesAsync(buyer, "/api/auctions?maxPrice=5000"));
+    }
+
+    // Creates an auction through API and returns its id
     private static async Task<int> CreateAuctionAsync(
         HttpClient client, string name, string? transmission = null, decimal? startingPrice = null)
     {
