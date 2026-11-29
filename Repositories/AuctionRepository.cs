@@ -14,7 +14,9 @@ public class AuctionRepository(IConfiguration configuration)
         string? transmission = null,
         string? fuelType = null,
         decimal? maxPrice = null,
-        bool? active = null)
+        bool? active = null,
+        string? sort = null,
+        string? order = null)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -50,10 +52,22 @@ public class AuctionRepository(IConfiguration configuration)
         }
 
         string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
+        // Sort auctions
+        string orderBy = sort?.Trim().ToLowerInvariant() switch
+        {
+            "endtime" => "end_time",
+            "price" => "COALESCE((SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id), starting_price)",
+            "name" => "name",
+            "year" => "model_year",
+            "mileage" => "mileage_km",
+            _ => "id"
+        };
+        string direction = string.Equals(order, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+
         command.CommandText = $"""
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
                    transmission, fuel_type, description, color, starting_price, buy_now_price
-            FROM auctions {where} ORDER BY id;
+            FROM auctions {where} ORDER BY {orderBy} {direction}, id;
             """;
 
         await using var reader = await command.ExecuteReaderAsync();

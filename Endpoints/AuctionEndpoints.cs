@@ -8,18 +8,19 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        // Lists auctions with option to filter.
+        // Lists auctions with option to filter and option to sort.
         group.MapGet("", async (
-           string? search, string? transmission, string? fuelType,
-           decimal? maxPrice, bool? active, AuctionRepository repository) =>
-           Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active)));
+            string? search, string? transmission, string? fuelType,
+            decimal? maxPrice, bool? active, string? sort, string? order,
+            AuctionRepository repository) =>
+            Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order)));
         // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
-    {
-        int? sellerId = context.Session.GetInt32("UserId");
-        if (sellerId is null) return Results.Unauthorized();
-        return Results.Ok(await repository.GetBySeller(sellerId.Value));
-    });
+        {
+            int? sellerId = context.Session.GetInt32("UserId");
+            if (sellerId is null) return Results.Unauthorized();
+            return Results.Ok(await repository.GetBySeller(sellerId.Value));
+        });
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
         {
             var auction = await auctions.GetById(id);
