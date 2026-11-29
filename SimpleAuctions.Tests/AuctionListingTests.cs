@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using MySqlConnector;
 
 namespace SimpleAuctions.Tests;
 
@@ -68,6 +69,19 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Equal(new[] { "Saab 900 Turbo" },
             await GetAuctionNamesAsync(buyer, "/api/auctions?maxPrice=5000"));
     }
+    [Fact]
+    public async Task ActiveFilterSeparatesOngoingAndEndedAuctions()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        await CreateAuctionAsync(client, "Ongoing");
+        var endedId = await CreateAuctionAsync(client, "Ended");
+        await EndAuctionAsync(endedId);
+
+        Assert.Equal(new[] { "Ongoing" }, await GetAuctionNamesAsync(client, "/api/auctions?active=true"));
+        Assert.Equal(new[] { "Ended" }, await GetAuctionNamesAsync(client, "/api/auctions?active=false"));
+    }
 
     // Creates an auction through API and returns its id
     private static async Task<int> CreateAuctionAsync(
@@ -93,5 +107,15 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         return json.RootElement.EnumerateArray()
             .Select(auction => auction.GetProperty("name").GetString()!)
             .ToList();
+    }
+    // Ends an auction by moving its end time back in the test database
+    private async Task EndAuctionAsync(int auctionId)
+    {
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET end_time = UTC_TIMESTAMP(6) - INTERVAL 1 DAY WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", auctionId);
+        await command.ExecuteNonQueryAsync();
     }
 }
