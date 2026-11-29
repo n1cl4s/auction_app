@@ -82,6 +82,22 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Equal(new[] { "Ongoing" }, await GetAuctionNamesAsync(client, "/api/auctions?active=true"));
         Assert.Equal(new[] { "Ended" }, await GetAuctionNamesAsync(client, "/api/auctions?active=false"));
     }
+    
+    [Fact]
+    public async Task AuctionListCanBeSortedByPriceInBothDirections()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        await CreateAuctionAsync(client, "Mid", startingPrice: 500000m);
+        await CreateAuctionAsync(client, "Cheap", startingPrice: 100000m);
+        await CreateAuctionAsync(client, "Expensive", startingPrice: 3000000m);
+
+        Assert.Equal(new[] { "Cheap", "Mid", "Expensive" },
+            await GetAuctionNamesAsync(client, "/api/auctions?sort=price"));
+        Assert.Equal(new[] { "Expensive", "Mid", "Cheap" },
+            await GetAuctionNamesAsync(client, "/api/auctions?sort=price&order=desc"));
+    }
 
     // Creates an auction through API and returns its id
     private static async Task<int> CreateAuctionAsync(
