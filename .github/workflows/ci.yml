@@ -1,0 +1,143 @@
+name: CI
+
+# Runs on every push and pull request to dev and main.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # 1. Build, check dependencies and run the xUnit tests
+  build-and-test:
+    name: Build and xUnit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore SimpleAuctions.slnx
+
+      - name: Build
+        run: dotnet build SimpleAuctions.slnx --no-restore --configuration Release
+
+      # Dependency gate
+      # Rule: stop the pipeline if any package (direct or transitive)
+      # has a known vulnerability with severity High or Critical.
+      - name: Dependency gate (High/Critical vulnerabilities)
+        run: |
+          dotnet list SimpleAuctions.slnx package --vulnerable --include-transitive --format json > vulnerable.json
+          cat vulnerable.json
+          found=$(jq '[.projects[].frameworks[]?
+                        | (.topLevelPackages[]?, .transitivePackages[]?)
+                        | .vulnerabilities[]?
+                        | select(.severity == "High" or .severity == "Critical")] | length' vulnerable.json)
+          echo "High/Critical vulnerabilities: $found"
+          if [ "$found" -gt 0 ]; then
+            echo "::error::Found $found High/Critical vulnerable package(s). See the list above."
+            exit 1
+          fi
+
+      # Unit, integration and API tests. Testcontainers starts its own MySQL in Docker.
+      - name: Run xUnit tests
+        run: >
+          dotnet test SimpleAuctions.slnx --no-build --configuration Release
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xunit-test-results
+          path: TestResults
+
+  # 2. Start the API against a real MySQL and run the Postman collection
+  postman-tests:
+    name: Postman API tests (Newman)
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -pci-test-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # Throwaway database that only lives during this job
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=root;Password=ci-test-password;"
+      ASPNETCORE_ENVIRONMENT: Development
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Create the test database
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password < Database/car-auctions.sql
+
+      - name: Start the API
+        run: |
+          dotnet run --project SimpleAuctions.csproj --no-launch-profile --urls http://localhost:5000 > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5000/ > /dev/null; then
+              echo "API is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::The API did not start"
+          cat api.log
+          exit 1
+
+      - name: Run Postman collection
+        run: >
+          npx --yes newman run postman/auction-api.postman_collection.json
+          --env-var baseUrl=http://localhost:5000
+          --reporters cli,junit
+          --reporter-junit-export newman/postman-results.xml
+
+      - name: Upload Postman results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-test-results
+          path: |
+            newman
+            api.log
+
+  # 3. Static code analysis with CodeQL
+  static-analysis:
+    name: Static analysis (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v3
