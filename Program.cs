@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using SimpleAuctions.Endpoints;
+using SimpleAuctions.Middleware;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
@@ -58,6 +59,7 @@ app.UseExceptionHandler();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseSession();
+app.UseMiddleware<SessionSecurityMiddleware>();
 
 app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
 
