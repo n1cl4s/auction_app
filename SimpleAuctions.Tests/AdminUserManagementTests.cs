@@ -1,0 +1,133 @@
+
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using SimpleAuctions.Repositories;
+
+namespace SimpleAuctions.Tests;
+
+[Collection(AuctionApiCollection.Name)]
+public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
+{
+    [Fact]
+    public async Task Admin_ShouldBeAbleToBlockUser()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        using var adminRegistration = await adminClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, adminRegistration.StatusCode);
+
+        using var userRegistration = await userClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+
+        Assert.True(await repository.SetAdminAsync(admin.Id, true));
+
+        using var adminLogin = await adminClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        using var userLogin = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, userLogin.StatusCode);
+
+        // Act - Block the user
+        using var blockResponse = await adminClient.PatchAsJsonAsync(
+            $"/api/admin/users/{user.Id}/block",
+            new { reason = "Violation of auction rules." });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, blockResponse.StatusCode);
+
+        var blockedUser = await repository.GetById(user.Id);
+
+        Assert.NotNull(blockedUser);
+        Assert.True(blockedUser.IsBlocked);
+        Assert.NotNull(blockedUser.BlockedAt);
+        Assert.Equal(admin.Id, blockedUser.BlockedBy);
+        Assert.Equal("Violation of auction rules.", blockedUser.BlockReason);
+
+        // Verify that the existing session is denied access
+        using var profile = await userClient.GetAsync("/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, profile.StatusCode);
+
+        // Verify that blocked users cannot log in again
+        using var blockedLogin = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, blockedLogin.StatusCode);
+    }
+
+    [Fact]
+    public async Task RegularUser_ShouldNotBeAbleToBlockUsers()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        using var login = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var user = await repository.GetByEmail(email);
+
+        Assert.NotNull(user);
+
+        // Act
+        using var response = await client.PatchAsJsonAsync(
+            $"/api/admin/users/{user.Id}/block",
+            new { reason = "Unauthorized action." });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        var updatedUser = await repository.GetById(user.Id);
+
+        Assert.NotNull(updatedUser);
+        Assert.False(updatedUser.IsBlocked);
+    }
+}

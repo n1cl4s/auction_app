@@ -153,6 +153,38 @@ public class UserRepository(IConfiguration configuration)
         return await command.ExecuteNonQueryAsync() > 0;
     }
 
+    // Blocks a regular user and records the administrator,
+    // blocking reason and timestamp.
+    public async Task<bool> BlockUserAsync(
+        int userId, int adminId, string reason)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            UPDATE users AS u
+            JOIN users AS actor ON actor.id = @adminId
+            SET u.is_blocked = TRUE,
+                u.blocked_at = UTC_TIMESTAMP(6),
+                u.blocked_by = @adminId,
+                u.block_reason = @reason
+            WHERE u.id = @userId
+                AND u.id <> @adminId
+                AND u.is_admin = FALSE
+                AND u.is_blocked = FALSE
+                AND actor.is_admin = TRUE
+                AND actor.is_blocked = FALSE;
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@userId", userId);
+        command.Parameters.AddWithValue("@adminId", adminId);
+        command.Parameters.AddWithValue("@reason", reason);
+
+        return await command.ExecuteNonQueryAsync() > 0;
+    }
+
     // Maps database values to the user model.
     private static User ReadUser(MySqlDataReader reader)
     {

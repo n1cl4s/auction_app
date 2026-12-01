@@ -66,6 +66,7 @@ app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
 app.MapBidEndpoints();
 app.MapAuctionImageEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();
 
