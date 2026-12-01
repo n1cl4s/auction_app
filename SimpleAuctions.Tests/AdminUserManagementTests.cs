@@ -405,4 +405,84 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task UnblockedUser_ShouldNotBeAbleToReuseOldSession()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        using var adminRegistration = await adminClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, adminRegistration.StatusCode);
+
+        using var userRegistration = await userClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+        Assert.True(await repository.SetAdminAsync(admin.Id, true));
+
+        using var adminLogin = await adminClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        using var userLogin = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, userLogin.StatusCode);
+
+        using var initialProfile = await userClient.GetAsync("/api/auth/login");
+        Assert.Equal(HttpStatusCode.OK, initialProfile.StatusCode);
+
+        // Block and unblock the user without accessing the old session.
+        using var blockResponse = await adminClient.PatchAsJsonAsync(
+            $"/api/admin/users/{user.Id}/block",
+            new { reason = "Violation of auction rules." });
+
+        Assert.Equal(HttpStatusCode.NoContent, blockResponse.StatusCode);
+
+        using var unblockResponse = await adminClient.PatchAsync(
+            $"/api/admin/users/{user.Id}/unblock", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, unblockResponse.StatusCode);
+
+        // Act - Attempt to reuse the original session after unblocking.
+        using var oldSession = await userClient.GetAsync("/api/auth/login");
+
+        // Assert - The old session must remain invalid.
+        Assert.Equal(HttpStatusCode.Unauthorized, oldSession.StatusCode);
+
+        // Verify that a new login restores access.
+        using var newLogin = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+
+        using var newProfile = await userClient.GetAsync("/api/auth/login");
+        Assert.Equal(HttpStatusCode.OK, newProfile.StatusCode);
+    }
 }

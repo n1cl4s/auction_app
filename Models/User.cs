@@ -1,3 +1,4 @@
+
 namespace SimpleAuctions.Models;
 
 public record User(
@@ -10,5 +11,6 @@ public record User(
     bool IsBlocked = false,
     DateTime? BlockedAt = null,
     int? BlockedBy = null,
-    string? BlockReason = null
+    string? BlockReason = null,
+    int SessionVersion = 0
 );

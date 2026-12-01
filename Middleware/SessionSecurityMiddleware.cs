@@ -10,13 +10,17 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
         UserRepository repository)
     {
         int? userId = context.Session.GetInt32("UserId");
+        int? sessionVersion = context.Session.GetInt32("SessionVersion");
 
         if (userId.HasValue)
         {
             // Verify that the authenticated user still has access.
             var user = await repository.GetById(userId.Value);
 
-            if (user is null || user.IsBlocked)
+            // Reject deleted users, blocked users and revoked sessions.
+            if (user is null
+                || user.IsBlocked
+                || sessionVersion != user.SessionVersion)
             {
                 // Clear the session and remove the session cookie.
                 context.Session.Clear();

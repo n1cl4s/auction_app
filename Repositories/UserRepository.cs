@@ -1,4 +1,3 @@
-
 using MySqlConnector;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
@@ -13,7 +12,8 @@ public class UserRepository(IConfiguration configuration)
     private const string UserColumns = """
         id, email, password_hash, is_admin,
         failed_login_attempts, lockout_end,
-        is_blocked, blocked_at, blocked_by, block_reason
+        is_blocked, blocked_at, blocked_by, block_reason,
+        session_version
         """;
 
     public async Task<User?> GetByEmail(string email)
@@ -155,7 +155,7 @@ public class UserRepository(IConfiguration configuration)
     }
 
     // Blocks a regular user and records the administrator,
-    // blocking reason and timestamp.
+    // blocking reason and timestamp, and invalidates existing sessions.
     public async Task<bool> BlockUserAsync(
         int userId, int adminId, string reason)
     {
@@ -169,7 +169,8 @@ public class UserRepository(IConfiguration configuration)
             SET u.is_blocked = TRUE,
                 u.blocked_at = UTC_TIMESTAMP(6),
                 u.blocked_by = @adminId,
-                u.block_reason = @reason
+                u.block_reason = @reason,
+                u.session_version = u.session_version + 1
             WHERE u.id = @userId
                 AND u.id <> @adminId
                 AND u.is_admin = FALSE
@@ -282,7 +283,8 @@ public class UserRepository(IConfiguration configuration)
                 : reader.GetInt32("blocked_by"),
             reader.IsDBNull(reader.GetOrdinal("block_reason"))
                 ? null
-                : reader.GetString("block_reason")
+                : reader.GetString("block_reason"),
+            reader.GetInt32("session_version")
         );
     }
 }

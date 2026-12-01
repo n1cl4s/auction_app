@@ -63,9 +63,10 @@ public static class AuthEndpoints
             if (!await repository.ResetFailedLoginAttemptsAsync(user.Id))
                 return Results.Unauthorized();
 
-            // Create authenticated session
+            // Create authenticated session with the current session version
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
+            context.Session.SetInt32("SessionVersion", user.SessionVersion);
 
             return Results.Ok(new
             {
