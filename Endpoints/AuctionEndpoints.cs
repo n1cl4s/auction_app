@@ -8,7 +8,19 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
+        // Lists auctions with option to filter and option to sort.
+        group.MapGet("", async (
+            string? search, string? transmission, string? fuelType,
+            decimal? maxPrice, bool? active, string? sort, string? order,
+            AuctionRepository repository) =>
+            Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order)));
+        // Lists the logged in user's auctions (as seller)
+        group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
+        {
+            int? sellerId = context.Session.GetInt32("UserId");
+            if (sellerId is null) return Results.Unauthorized();
+            return Results.Ok(await repository.GetBySeller(sellerId.Value));
+        });
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
         {
             var auction = await auctions.GetById(id);
@@ -18,10 +30,21 @@ public static class AuctionEndpoints
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
-                auction.Id, auction.Name, auction.EndTime, auction.SellerId,
-                auction.CarModel, auction.ModelYear, auction.MileageKm, auction.Transmission,
-                auction.FuelType, auction.Description, auction.Color, auction.StartingPrice, auction.BuyNowPrice,
-                ended, currentPrice = highest?.Amount,
+                auction.Id,
+                auction.Name,
+                auction.EndTime,
+                auction.SellerId,
+                auction.CarModel,
+                auction.ModelYear,
+                auction.MileageKm,
+                auction.Transmission,
+                auction.FuelType,
+                auction.Description,
+                auction.Color,
+                auction.StartingPrice,
+                auction.BuyNowPrice,
+                ended,
+                currentPrice = highest?.Amount,
                 winnerId = ended ? highest?.BuyerId : null,
                 bids = history
             });
