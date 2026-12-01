@@ -1,220 +1,220 @@
 # MalmoCodeLab Auction
 
-Det här är ett API för bilauktioner. Det är byggt i C# och .NET 10 och sparar allt i en MySQL-databas. Vi gör det i kursen **Test, integration, leverans** (MAI26MA), och vi utgick från [WeeHorse/simple-auctions](https://github.com/WeeHorse/simple-auctions).
+This is an API for car auctions. It is built with C# and .NET 10 and saves everything in a MySQL database. We made it in the course **Test, integration, leverans** (MAI26MA), and we started from [WeeHorse/simple-auctions](https://github.com/WeeHorse/simple-auctions).
 
-En säljare lägger upp en bil med ett startpris och kan också sätta ett köp nu-pris. Köpare lägger bud, och varje nytt bud måste vara minst 1000 kr högre än det förra. När tiden är slut vinner den som har lagt högst bud.
+A seller puts up a car with a starting price and can also set a buy now price. Buyers place bids, and every new bid must be at least 1000 kr higher than the last one. When the time is up, the highest bid wins.
 
-## Innehåll
+## Contents
 
-- [Det här behöver du](#det-här-behöver-du)
-- [Kom igång](#kom-igång)
-- [Köra testerna](#köra-testerna)
-- [Testdatabas och testdata](#testdatabas-och-testdata)
-- [Driftsatt API](#driftsatt-api)
-- [Regler för auktionerna](#regler-för-auktionerna)
+- [What you need](#what-you-need)
+- [Getting started](#getting-started)
+- [Running the tests](#running-the-tests)
+- [Test database and test data](#test-database-and-test-data)
+- [Deployed API](#deployed-api)
+- [Auction rules](#auction-rules)
 - [Endpoints](#endpoints)
-- [Mappar i projektet](#mappar-i-projektet)
-- [Det som inte är klart och risker](#det-som-inte-är-klart-och-risker)
-- [Gruppen](#gruppen)
+- [Project folders](#project-folders)
+- [Not done yet and risks](#not-done-yet-and-risks)
+- [Team](#team)
 
-Fler dokument:
+More documents:
 
-| Fil | Vad den handlar om |
+| File | What it is about |
 | --- | --- |
-| [Documentation/Design.md](Documentation/Design.md) | Hur systemet är uppbyggt |
-| [Test.md](Test.md) | De automatiska testerna |
-| [DatabaseTest.md](DatabaseTest.md) | Exempelbilar och bilder för testdatabasen |
-| [postman/README.md](postman/README.md) | Våra Postman-tester och hur man kör dem |
+| [Documentation/Design.md](Documentation/Design.md) | How the system is built |
+| [Test.md](Test.md) | The automated tests |
+| [DatabaseTest.md](DatabaseTest.md) | Sample cars and images for the test database |
+| [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
 
-## Det här behöver du
+## What you need
 
 - .NET 10 SDK
-- Docker (för databasen och för testerna)
-- MySQL 8.4, vi kör den i Docker
-- Postman om du vill testa API:et för hand
+- Docker (for the database and for the tests)
+- MySQL 8.4, we run it in Docker
+- Postman if you want to test the API by hand
 
-## Kom igång
+## Getting started
 
-### 1. Klona repot
+### 1. Clone the repo
 
 ```bash
 git clone https://github.com/n1cl4s/auction_app.git
 cd auction_app
 ```
 
-### 2. Starta MySQL i Docker
+### 2. Start MySQL in Docker
 
-Hoppa över det här om du redan har en MySQL-container igång.
+Skip this if you already have a MySQL container running.
 
 ```bash
-docker run -d --name auction-mysql -e MYSQL_ROOT_PASSWORD=ditt-root-losenord -p 3306:3306 mysql:8.4
+docker run -d --name auction-mysql -e MYSQL_ROOT_PASSWORD=your-root-password -p 3306:3306 mysql:8.4
 ```
 
-### 3. Skapa databasen
+### 3. Create the database
 
-Skriptet `Database/car-auctions.sql` skapar databasen `simple_car_auctions` och alla tabeller.
+The script `Database/car-auctions.sql` creates the database `simple_car_auctions` and all tables.
 
 ```bash
 docker cp Database/car-auctions.sql auction-mysql:/tmp/car-auctions.sql
 docker exec -it auction-mysql mysql -uroot -p -e "source /tmp/car-auctions.sql"
 ```
 
-Om du vill börja om med en tom databas kör du `Database/reset-car-auctions.sql` först. **Den raderar all data i databasen.**
+If you want to start over with an empty database, run `Database/reset-car-auctions.sql` first. **It deletes all data in the database.**
 
-### 4. Skapa en användare för API:et
+### 4. Create a user for the API
 
-API:et ska inte logga in som root, så vi skapar en egen användare:
+The API should not log in as root, so we create its own user:
 
 ```sql
-CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'ditt-losenord';
+CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simple_car_auctions.* TO 'auctionuser'@'%';
 ```
 
-Skriv `'%'` och inte `'localhost'` när MySQL körs i Docker. Annars släpps API:et inte in.
+Write `'%'` and not `'localhost'` when MySQL runs in Docker. Otherwise the API is not let in.
 
-Om användaren redan finns byter du lösenordet med:
+If the user already exists, change the password with:
 
 ```sql
-ALTER USER 'auctionuser'@'%' IDENTIFIED BY 'ditt-losenord';
+ALTER USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
 ```
 
-### 5. Koppla API:et till databasen och starta
+### 5. Connect the API to the database and start it
 
-Lösenordet sparas med user-secrets, så det hamnar aldrig på GitHub.
+The password is saved with user-secrets, so it never ends up on GitHub.
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=auctionuser;Password=ditt-losenord;"
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=auctionuser;Password=your-password;"
 dotnet run
 ```
 
-Nu kör API:et på `http://localhost:5000`. Testa att det svarar:
+Now the API runs on `http://localhost:5000`. Check that it answers:
 
 ```bash
 curl http://localhost:5000/
 ```
 
-### 6. Göra någon till admin (om du behöver)
+### 6. Make someone admin (if you need it)
 
-Det finns ingen endpoint för det. Registrera först en användare och kör sedan det här i databasen:
+There is no endpoint for this. First register a user, then run this in the database:
 
 ```sql
 UPDATE simple_car_auctions.users SET is_admin = TRUE WHERE email = 'admin@example.test';
 ```
 
-## Köra testerna
+## Running the tests
 
-### xUnit-testerna
+### xUnit tests
 
-Starta Docker och kör det här i projektmappen:
+Start Docker and run this in the project folder:
 
 ```bash
 dotnet test SimpleAuctions.slnx
 ```
 
-Testerna startar en egen MySQL-container med en tom databas, så din vanliga databas påverkas inte. Databasen töms före varje test, och containern tas bort när testerna är klara. Mer om det står i [Test.md](Test.md).
+The tests start their own MySQL container with an empty database, so your normal database is not touched. The database is emptied before every test, and the container is removed when the tests are done. You can read more in [Test.md](Test.md).
 
-| Testfil | Typ av test | Vad den testar |
+| Test file | Type of test | What it tests |
 | --- | --- | --- |
-| `BidRulesTests.cs` | Enhetstest | Budreglerna, utan databas |
-| `UserRoleTests.cs` | Enhetstest | Om en användare är admin |
-| `TestDatabaseTests.cs` | Integrationstest | Reset-skriptet och köp nu mot testdatabasen |
-| `UserAuthenticationTests.cs` | API-test | Registrera, logga in och ut, admin |
-| `AuctionApiTests.cs` | API-test | Skapa auktioner, bilfält och bilder |
-| `AuctionListingTests.cs` | API-test | Mina auktioner, filter och sortering |
-| `BidApiTests.cs` | API-test | Lägga bud, bud på egen auktion, minsta höjning och startpris |
+| `BidRulesTests.cs` | Unit test | The bid rules, without a database |
+| `UserRoleTests.cs` | Unit test | If a user is admin |
+| `TestDatabaseTests.cs` | Integration test | The reset script and buy now against the test database |
+| `UserAuthenticationTests.cs` | API test | Register, log in and out, admin |
+| `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
+| `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
+| `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
 
-### Postman-testerna
+### Postman tests
 
-Starta API:et och kör:
+Start the API and run:
 
 ```bash
 npx newman run postman/auction-api.postman_collection.json
 ```
 
-Du kan också importera filen i Postman och välja **Run collection**. Se [postman/README.md](postman/README.md).
+You can also import the file in Postman and choose **Run collection**. See [postman/README.md](postman/README.md).
 
-## Testdatabas och testdata
+## Test database and test data
 
-- För **de automatiska testerna** behöver du inte förbereda något. De skapar sin egen databas.
-- När du **testar för hand** använder du din lokala databas. Vill du ha in de elva exempelbilarna och deras bilder, följ [DatabaseTest.md](DatabaseTest.md). Lägg bara in testdata i en databas som är till för test.
+- For **the automated tests** you do not need to prepare anything. They create their own database.
+- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](DatabaseTest.md). Only put test data in a database that is meant for testing.
 
-## Driftsatt API
+## Deployed API
 
-> **TODO:** Lägg in adressen när API:et är driftsatt.
+> **TODO:** Add the address when the API is deployed.
 
-## Regler för auktionerna
+## Auction rules
 
-Reglerna finns i koden i [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs) och [BidRules.cs](Rules/BidRules.cs).
+The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs) and [BidRules.cs](Rules/BidRules.cs).
 
-**Skapa en auktion**
+**Create an auction**
 
-- Du måste vara inloggad, och du blir själv säljare.
-- Auktionen måste ha ett namn (1–200 tecken) och en sluttid som ligger framåt i tiden.
-- Startpriset måste vara minst 1000 kr och i hela kronor.
-- Köp nu-priset behövs inte, men om det finns måste det vara högre än startpriset.
-- Auktionen börjar direkt.
+- You must be logged in, and you become the seller.
+- The auction must have a name (1–200 characters) and an end time in the future.
+- The starting price must be at least 1000 kr and in whole kronor.
+- The buy now price is not needed, but if there is one it must be higher than the starting price.
+- The auction starts right away.
 
-**Lägga bud**
+**Place a bid**
 
-- Du måste vara inloggad.
-- Man kan inte buda på sin egen auktion.
-- Man kan inte buda när auktionen har tagit slut.
-- Budet måste vara i hela kronor och större än 0.
-- Det första budet måste vara minst lika stort som startpriset.
-- Varje nytt bud måste vara minst 1000 kr högre än det högsta budet.
+- You must be logged in.
+- You cannot bid on your own auction.
+- You cannot bid when the auction has ended.
+- The bid must be in whole kronor and more than 0.
+- The first bid must be at least as big as the starting price.
+- Every new bid must be at least 1000 kr higher than the highest bid.
 
-**Resultat**
+**Result**
 
-- En auktion pågår fram till sluttiden.
-- Det högsta budet är det nuvarande priset. När auktionen är slut vinner den som har lagt högst bud.
-- Om ingen har budat finns det ingen vinnare.
+- An auction is ongoing until its end time.
+- The highest bid is the current price. When the auction has ended, the highest bidder wins.
+- If nobody has bid, there is no winner.
 
-Alla tider sparas i UTC. Skicka `endTime` så här: `2030-01-01T12:00:00Z`.
+All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 
 ## Endpoints
 
-| Metod | Adress | Vad den gör | Inloggning |
+| Method | Address | What it does | Login |
 | --- | --- | --- | --- |
-| GET | `/` | Kollar att API:et är igång | Nej |
-| POST | `/api/users` | Registrera användare | Nej |
-| GET | `/api/users/{id}` | Visa din egen användare | Ja |
-| POST | `/api/auth/login` | Logga in | Nej |
-| GET | `/api/auth/login` | Visa vem som är inloggad | Ja |
-| DELETE | `/api/auth/login` | Logga ut | Nej |
-| GET | `/api/auth/admin` | Kolla om du är admin | Admin |
-| GET | `/api/auctions` | Lista auktioner, med filter och sortering | Nej |
-| GET | `/api/auctions/mine` | Lista dina egna auktioner | Ja |
-| GET | `/api/auctions/{id}` | Visa en auktion med bud och resultat | Nej |
-| POST | `/api/auctions` | Skapa auktion | Ja |
-| GET | `/api/auctions/{id}/bids` | Lista bud, högst först | Nej |
-| POST | `/api/auctions/{id}/bids` | Lägga bud | Ja |
-| GET | `/api/auctions/{id}/images` | Lista bilder | Nej |
-| GET | `/api/auctions/{id}/images/{imageId}` | Hämta en bild | Nej |
-| POST | `/api/auctions/{id}/images` | Ladda upp en bild (PNG eller JPEG, max 5 MB) | Säljaren |
+| GET | `/` | Checks that the API is running | No |
+| POST | `/api/users` | Register a user | No |
+| GET | `/api/users/{id}` | Show your own user | Yes |
+| POST | `/api/auth/login` | Log in | No |
+| GET | `/api/auth/login` | Show who is logged in | Yes |
+| DELETE | `/api/auth/login` | Log out | No |
+| GET | `/api/auth/admin` | Check if you are admin | Admin |
+| GET | `/api/auctions` | List auctions, with filters and sorting | No |
+| GET | `/api/auctions/mine` | List your own auctions | Yes |
+| GET | `/api/auctions/{id}` | Show an auction with bids and result | No |
+| POST | `/api/auctions` | Create an auction | Yes |
+| GET | `/api/auctions/{id}/bids` | List bids, highest first | No |
+| POST | `/api/auctions/{id}/bids` | Place a bid | Yes |
+| GET | `/api/auctions/{id}/images` | List images | No |
+| GET | `/api/auctions/{id}/images/{imageId}` | Get one image | No |
+| POST | `/api/auctions/{id}/images` | Upload an image (PNG or JPEG, max 5 MB) | Seller |
 
-### Filter och sortering
+### Filters and sorting
 
-Du kan lägga till de här i adressen till `GET /api/auctions`:
+You can add these to the address of `GET /api/auctions`:
 
-| Parameter | Exempel | Vad den gör |
+| Parameter | Example | What it does |
 | --- | --- | --- |
-| `search` | `?search=volvo` | Söker i namn och bilmodell |
-| `transmission` | `?transmission=manual` | Växellåda |
-| `fuelType` | `?fuelType=petrol` | Bränsle |
-| `maxPrice` | `?maxPrice=500000` | Bara auktioner där priset är högst så här mycket |
-| `active` | `?active=true` | `true` = pågår, `false` = avslutade |
-| `sort` | `?sort=price` | Sortera på `endtime`, `price`, `name`, `year` eller `mileage` |
-| `order` | `?order=desc` | `asc` = stigande (standard), `desc` = fallande |
+| `search` | `?search=volvo` | Searches in name and car model |
+| `transmission` | `?transmission=manual` | Gearbox |
+| `fuelType` | `?fuelType=petrol` | Fuel |
+| `maxPrice` | `?maxPrice=500000` | Only auctions where the price is at most this |
+| `active` | `?active=true` | `true` = ongoing, `false` = ended |
+| `sort` | `?sort=price` | Sort by `endtime`, `price`, `name`, `year` or `mileage` |
+| `order` | `?order=desc` | `asc` = ascending (default), `desc` = descending |
 
-### Exempel
+### Examples
 
-Registrera eller logga in:
+Register or log in:
 
 ```json
 { "email": "seller@example.test", "password": "DemoPassword123!" }
 ```
 
-Skapa en auktion:
+Create an auction:
 
 ```json
 {
@@ -225,49 +225,49 @@ Skapa en auktion:
   "mileageKm": 120000,
   "transmission": "manual",
   "fuelType": "petrol",
-  "description": "Originalskick.",
+  "description": "Original condition.",
   "color": "black",
   "startingPrice": 100000,
   "buyNowPrice": 250000
 }
 ```
 
-Lägga ett bud:
+Place a bid:
 
 ```json
 { "amount": 101000 }
 ```
 
-Exempel på hur man laddar upp bilder finns i [AuctionImages.http](AuctionImages.http).
+Examples of how to upload images are in [AuctionImages.http](AuctionImages.http).
 
-## Mappar i projektet
+## Project folders
 
-| Mapp eller fil | Vad som finns där |
+| Folder or file | What is in it |
 | --- | --- |
-| `Program.cs` | Startar API:et och kopplar ihop allt |
-| `Endpoints/` | Tar emot anropen och skickar tillbaka svar |
-| `Repositories/` | SQL-frågor mot databasen |
-| `Rules/BidRules.cs` | Budreglerna, som kan testas utan databas |
-| `Models/` | Användare, auktion, bud, köp nu och bilder |
-| `DTOs/` | Det som skickas in och ut, aldrig lösenord |
-| `Database/` | SQL-skript, testdata och exempelbilder |
-| `SimpleAuctions.Tests/` | xUnit-testerna |
-| `postman/` | Postman-testerna |
-| `Documentation/` | Design och arkitektur |
+| `Program.cs` | Starts the API and connects everything |
+| `Endpoints/` | Receives the requests and sends back responses |
+| `Repositories/` | SQL queries against the database |
+| `Rules/BidRules.cs` | The bid rules, which can be tested without a database |
+| `Models/` | User, auction, bid, buy now and images |
+| `DTOs/` | What is sent in and out, never passwords |
+| `Database/` | SQL scripts, test data and sample images |
+| `SimpleAuctions.Tests/` | The xUnit tests |
+| `postman/` | The Postman tests |
+| `Documentation/` | Design, architecture and class diagram |
 
-## Det som inte är klart och risker
+## Not done yet and risks
 
-- **Köp nu** sparas i databasen, men det finns ingen endpoint för att köpa än.
-- **Admin** kan bara kollas. Det finns ingen admin-funktion än, till exempel att avbryta en auktion.
-- **Bud samtidigt:** om två personer budar exakt samtidigt kan båda buden godkännas.
-- **Inloggning:** sessioner sparas i minnet och försvinner när API:et startas om. Därför kan man få felet `CryptographicException: The payload was invalid` i loggen efter en omstart. Det är ofarligt, man behöver bara logga in igen.
-- **Säkerhet:** det finns inget skydd mot CSRF och ingen gräns för hur många gånger man kan försöka logga in.
-- **Mac:** AirPlay använder också port 5000. Om du får `403 Forbidden` med tomt svar och headern `Server: AirTunes`, stäng av AirPlay-mottagare i Systeminställningar.
+- **Buy now** is saved in the database, but there is no endpoint to buy yet.
+- **Admin** can only be checked. There is no admin function yet, for example to cancel an auction.
+- **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
+- **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
+- **Security:** there is no CSRF protection and no limit on how many times you can try to log in.
+- **Mac:** AirPlay also uses port 5000. If you get `403 Forbidden` with an empty response and the header `Server: AirTunes`, turn off AirPlay Receiver in System Settings.
 
-## Gruppen
+## Team
 
-> **TODO:** Skriv vem som har gjort vad.
+> **TODO:** Write who did what.
 
-| Namn | GitHub | Vad personen har gjort |
+| Name | GitHub | What they did |
 | --- | --- | --- |
 | | | |
