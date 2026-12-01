@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "MalmoCodeLab Auction – API-tester",
-    "description": "Automatiserade API-tester för auktions-API:et (TASK-19).\n\nKör hela collectionen uppifrån och ned (Run collection i Postman eller Newman). Varje körning skapar nya unika användare, så den kan köras flera gånger mot samma databas.\n\nRegler som testas (från Rules/BidRules.cs och AuctionEndpoints.cs):\n- Startpris minst 1000 kr, hela kronor\n- Köp nu-pris måste vara högre än startpris\n- Första budet minst startpriset\n- Varje nytt bud minst 1000 kr över högsta budet, hela kronor\n- Säljaren får inte buda på egen auktion (403)\n- Inloggning krävs för att skapa auktioner och bud (401)",
+    "name": "MalmoCodeLab Auction - API tests",
+    "description": "Automated API tests for the auction API (TASK-19).\n\nRun the whole collection from top to bottom (Run collection in Postman, or Newman). Every run creates new users, so it can be run many times against the same database.\n\nRules that are tested (from Rules/BidRules.cs and AuctionEndpoints.cs):\n- Starting price at least 1000 kr, whole kronor\n- Buy now price must be higher than the starting price\n- First bid at least the starting price\n- Every new bid at least 1000 kr above the highest bid, whole kronor\n- The seller cannot bid on their own auction (403)\n- You must be logged in to create auctions and bids (401)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -10,7 +10,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// Skapar unika testanvändare en gång per körning",
+          "// Create new test users once per run",
           "if (!pm.collectionVariables.get('runId')) {",
           "  const runId = Date.now();",
           "  pm.collectionVariables.set('runId', runId);",
@@ -18,7 +18,7 @@
           "  pm.collectionVariables.set('buyerEmail', `buyer-${runId}@example.test`);",
           "  pm.collectionVariables.set('buyer2Email', `buyer2-${runId}@example.test`);",
           "}",
-          "// Sluttid om 7 dagar och en i det förflutna",
+          "// End time in 7 days, and one in the past",
           "pm.collectionVariables.set('futureEndTime', new Date(Date.now() + 7*24*60*60*1000).toISOString());",
           "pm.collectionVariables.set('pastEndTime', new Date(Date.now() - 24*60*60*1000).toISOString());"
         ]
@@ -27,10 +27,10 @@
   ],
   "item": [
     {
-      "name": "00 Setup – registrera användare",
+      "name": "00 Setup - register users",
       "item": [
         {
-          "name": "Nollställ körning",
+          "name": "Start new run",
           "request": {
             "method": "GET",
             "header": [],
@@ -50,16 +50,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Ny körning = nya användare",
+                  "// New run = new users",
                   "pm.collectionVariables.unset('runId');",
-                  "pm.test(\"API:et svarar\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"API responds\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Registrera säljare",
+          "name": "Register seller",
           "request": {
             "method": "POST",
             "header": [
@@ -94,8 +94,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Svaret innehåller id och e-post men inget lösenord\", () => {",
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Response has id and email but no password\", () => {",
                   "  const b = pm.response.json();",
                   "  pm.expect(b.id).to.be.a('number');",
                   "  pm.expect(b.email).to.eql(pm.collectionVariables.get('sellerEmail'));",
@@ -108,7 +108,7 @@
           ]
         },
         {
-          "name": "Registrera köpare",
+          "name": "Register buyer",
           "request": {
             "method": "POST",
             "header": [
@@ -143,7 +143,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
                   "pm.collectionVariables.set('buyerId', pm.response.json().id);"
                 ]
               }
@@ -151,7 +151,7 @@
           ]
         },
         {
-          "name": "Registrera köpare 2",
+          "name": "Register buyer 2",
           "request": {
             "method": "POST",
             "header": [
@@ -186,7 +186,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
                   "pm.collectionVariables.set('buyer2Id', pm.response.json().id);"
                 ]
               }
@@ -194,7 +194,7 @@
           ]
         },
         {
-          "name": "Samma e-post igen ger 409",
+          "name": "Same email again gives 409",
           "request": {
             "method": "POST",
             "header": [
@@ -229,14 +229,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 409\", () => pm.response.to.have.status(409));"
+                  "pm.test(\"Status code is 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Ogiltig e-post ger 400",
+          "name": "Invalid email gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -257,7 +257,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"inte-en-epost\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -271,14 +271,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Tomt lösenord ger 400",
+          "name": "Empty password gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -299,7 +299,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"tom-{{runId}}@example.test\",\n  \"password\": \"\"\n}",
+              "raw": "{\n  \"email\": \"empty-{{runId}}@example.test\",\n  \"password\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -313,7 +313,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -322,10 +322,10 @@
       ]
     },
     {
-      "name": "01 Auth – inloggning och utloggning",
+      "name": "01 Auth - login and logout",
       "item": [
         {
-          "name": "Fel lösenord ger 401",
+          "name": "Wrong password gives 401",
           "request": {
             "method": "POST",
             "header": [
@@ -347,7 +347,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"fel-losenord\"\n}",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"wrong-password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -361,14 +361,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Okänd användare ger 401",
+          "name": "Unknown user gives 401",
           "request": {
             "method": "POST",
             "header": [
@@ -390,7 +390,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"finns-inte-{{runId}}@example.test\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"email\": \"does-not-exist-{{runId}}@example.test\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -404,14 +404,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Tom e-post ger 400",
+          "name": "Empty email gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -447,14 +447,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga in som säljare",
+          "name": "Log in as seller",
           "request": {
             "method": "POST",
             "header": [
@@ -490,14 +490,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Vem är inloggad? (inloggad)",
+          "name": "Who is logged in? (logged in)",
           "request": {
             "method": "GET",
             "header": [],
@@ -519,8 +519,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Rätt användare är inloggad\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The right user is logged in\", () => {",
                   "  const b = pm.response.json();",
                   "  pm.expect(b.authenticated).to.eql(true);",
                   "  pm.expect(b.user.email).to.eql(pm.collectionVariables.get('sellerEmail'));",
@@ -531,7 +531,7 @@
           ]
         },
         {
-          "name": "Se egen användare",
+          "name": "View own user",
           "request": {
             "method": "GET",
             "header": [],
@@ -553,14 +553,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Se annan användare ger 403",
+          "name": "View other user gives 403",
           "request": {
             "method": "GET",
             "header": [],
@@ -582,14 +582,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga ut",
+          "name": "Log out",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -611,14 +611,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Vem är inloggad? (utloggad) ger 401",
+          "name": "Who is logged in? (logged out) gives 401",
           "request": {
             "method": "GET",
             "header": [],
@@ -640,7 +640,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -649,10 +649,10 @@
       ]
     },
     {
-      "name": "02 Auktioner – skapa",
+      "name": "02 Auctions - create",
       "item": [
         {
-          "name": "Skapa auktion utan inloggning ger 401",
+          "name": "Create auction without login gives 401",
           "request": {
             "method": "POST",
             "header": [
@@ -673,7 +673,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 – Postman-test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Postman test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -687,14 +687,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga in som säljare",
+          "name": "Log in as seller",
           "request": {
             "method": "POST",
             "header": [
@@ -730,14 +730,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Skapa auktion",
+          "name": "Create auction",
           "request": {
             "method": "POST",
             "header": [
@@ -758,7 +758,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 – Postman-test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Postman test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -772,14 +772,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Auktionen har rätt säljare och startpris\", () => {",
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Auction has the right seller and starting price\", () => {",
                   "  const b = pm.response.json();",
                   "  pm.expect(b.sellerId).to.eql(pm.collectionVariables.get('sellerId'));",
                   "  pm.expect(b.startingPrice).to.eql(100000);",
                   "  pm.collectionVariables.set('auctionId', b.id);",
                   "});",
-                  "pm.test(\"Location-header pekar på auktionen\", () => {",
+                  "pm.test(\"Location header points to the auction\", () => {",
                   "  pm.expect(pm.response.headers.get('Location')).to.include('/api/auctions/');",
                   "});"
                 ]
@@ -788,7 +788,7 @@
           ]
         },
         {
-          "name": "Startpris under 1000 kr ger 400",
+          "name": "Starting price below 1000 kr gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -809,7 +809,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 – Postman-test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 999,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Postman test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 999,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -823,14 +823,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Startpris exakt 1000 kr ger 201 (gränsvärde)",
+          "name": "Starting price exactly 1000 kr gives 201 (boundary)",
           "request": {
             "method": "POST",
             "header": [
@@ -851,7 +851,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Gränsvärde 1000 kr\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Boundary 1000 kr\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -865,14 +865,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));"
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Startpris med ören ger 400",
+          "name": "Starting price with decimals gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -893,7 +893,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 – Postman-test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000.5,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Postman test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000.5,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -907,14 +907,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Saknat startpris ger 400",
+          "name": "Missing starting price gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -935,7 +935,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Utan startpris\",\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "raw": "{\n  \"name\": \"No starting price\",\n  \"endTime\": \"{{futureEndTime}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -949,14 +949,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Köp nu-pris lika med startpris ger 400",
+          "name": "Buy now price equal to starting price gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -977,7 +977,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 – Postman-test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 100000\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Postman test\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 100000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -991,14 +991,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Sluttid i det förflutna ger 400",
+          "name": "End time in the past gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1019,7 +1019,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 – Postman-test\",\n  \"endTime\": \"{{pastEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Postman test\",\n  \"endTime\": \"{{pastEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1033,14 +1033,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Tomt namn ger 400",
+          "name": "Empty name gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1061,7 +1061,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"   \",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Skapad av Postman-collectionen.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
+              "raw": "{\n  \"name\": \"   \",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created by the Postman collection.\",\n  \"color\": \"black\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 250000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1075,7 +1075,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -1084,10 +1084,10 @@
       ]
     },
     {
-      "name": "03 Auktioner – visa, lista, filtrera",
+      "name": "03 Auctions - view, list, filter",
       "item": [
         {
-          "name": "Visa auktion",
+          "name": "View auction",
           "request": {
             "method": "GET",
             "header": [],
@@ -1109,8 +1109,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Ny auktion är pågående och saknar bud\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"New auction is ongoing and has no bids\", () => {",
                   "  const b = pm.response.json();",
                   "  pm.expect(b.ended).to.eql(false);",
                   "  pm.expect(b.currentPrice).to.eql(null);",
@@ -1123,7 +1123,7 @@
           ]
         },
         {
-          "name": "Auktion som inte finns ger 404",
+          "name": "Auction that does not exist gives 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -1145,14 +1145,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Lista alla auktioner",
+          "name": "List all auctions",
           "request": {
             "method": "GET",
             "header": [],
@@ -1173,8 +1173,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Listan innehåller den nya auktionen\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The list contains the new auction\", () => {",
                   "  const ids = pm.response.json().map(a => a.id);",
                   "  pm.expect(ids).to.include(pm.collectionVariables.get('auctionId'));",
                   "});"
@@ -1184,7 +1184,7 @@
           ]
         },
         {
-          "name": "Filtrera aktiva",
+          "name": "Filter active",
           "request": {
             "method": "GET",
             "header": [],
@@ -1211,8 +1211,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Alla har sluttid i framtiden\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"All have an end time in the future\", () => {",
                   "  const now = new Date();",
                   "  pm.response.json().forEach(a => pm.expect(new Date(a.endTime)).to.be.above(now));",
                   "});"
@@ -1222,7 +1222,7 @@
           ]
         },
         {
-          "name": "Filtrera på maxpris",
+          "name": "Filter by max price",
           "request": {
             "method": "GET",
             "header": [],
@@ -1249,8 +1249,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Vår auktion (startpris 100 000) är inte med\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Our auction (starting price 100 000) is not included\", () => {",
                   "  const ids = pm.response.json().map(a => a.id);",
                   "  pm.expect(ids).to.not.include(pm.collectionVariables.get('auctionId'));",
                   "});"
@@ -1260,7 +1260,7 @@
           ]
         },
         {
-          "name": "Sök på text",
+          "name": "Search by text",
           "request": {
             "method": "GET",
             "header": [],
@@ -1287,8 +1287,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Sökningen hittar vår auktion\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Search finds our auction\", () => {",
                   "  const ids = pm.response.json().map(a => a.id);",
                   "  pm.expect(ids).to.include(pm.collectionVariables.get('auctionId'));",
                   "});"
@@ -1298,7 +1298,7 @@
           ]
         },
         {
-          "name": "Sortera på sluttid, fallande",
+          "name": "Sort by end time, descending",
           "request": {
             "method": "GET",
             "header": [],
@@ -1329,8 +1329,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Listan är sorterad på sluttid, senaste först\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"List is sorted by end time, latest first\", () => {",
                   "  const t = pm.response.json().map(a => new Date(a.endTime).getTime());",
                   "  for (let i = 1; i < t.length; i++) pm.expect(t[i-1]).to.be.at.least(t[i]);",
                   "});"
@@ -1340,7 +1340,7 @@
           ]
         },
         {
-          "name": "Mina auktioner (säljare)",
+          "name": "My auctions (seller)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1362,8 +1362,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Bara säljarens egna auktioner\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only the seller's own auctions\", () => {",
                   "  const me = pm.collectionVariables.get('sellerId');",
                   "  const list = pm.response.json();",
                   "  pm.expect(list.length).to.be.above(0);",
@@ -1377,10 +1377,10 @@
       ]
     },
     {
-      "name": "04 Bud",
+      "name": "04 Bids",
       "item": [
         {
-          "name": "Säljaren budar på egen auktion ger 403",
+          "name": "Seller bids on own auction gives 403",
           "request": {
             "method": "POST",
             "header": [
@@ -1417,14 +1417,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga in som köpare",
+          "name": "Log in as buyer",
           "request": {
             "method": "POST",
             "header": [
@@ -1460,14 +1460,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Första bud under startpris ger 400",
+          "name": "First bid below starting price gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1504,14 +1504,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Första bud lika med startpris ger 201 (gränsvärde)",
+          "name": "First bid equal to starting price gives 201 (boundary)",
           "request": {
             "method": "POST",
             "header": [
@@ -1548,8 +1548,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Budet tillhör köparen\", () => {",
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"The bid belongs to the buyer\", () => {",
                   "  pm.expect(pm.response.json().buyerId).to.eql(pm.collectionVariables.get('buyerId'));",
                   "});"
                 ]
@@ -1558,7 +1558,7 @@
           ]
         },
         {
-          "name": "Höjning 999 kr ger 400 (gränsvärde)",
+          "name": "Raise of 999 kr gives 400 (boundary)",
           "request": {
             "method": "POST",
             "header": [
@@ -1595,14 +1595,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Lika bud ger 400",
+          "name": "Equal bid gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1639,14 +1639,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Bud med ören ger 400",
+          "name": "Bid with decimals gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1683,14 +1683,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Negativt bud ger 400",
+          "name": "Negative bid gives 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1727,14 +1727,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Bud på auktion som inte finns ger 404",
+          "name": "Bid on auction that does not exist gives 404",
           "request": {
             "method": "POST",
             "header": [
@@ -1771,14 +1771,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga in som köpare 2",
+          "name": "Log in as buyer 2",
           "request": {
             "method": "POST",
             "header": [
@@ -1814,14 +1814,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Köpare 2 höjer exakt 1000 kr ger 201 (gränsvärde)",
+          "name": "Buyer 2 raises exactly 1000 kr gives 201 (boundary)",
           "request": {
             "method": "POST",
             "header": [
@@ -1858,14 +1858,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 201\", () => pm.response.to.have.status(201));"
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Visa auktion efter bud",
+          "name": "View auction after bids",
           "request": {
             "method": "GET",
             "header": [],
@@ -1887,12 +1887,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Högsta bud visas och budhistoriken har 2 bud\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Highest bid is shown and bid history has 2 bids\", () => {",
                   "  const b = pm.response.json();",
                   "  pm.expect(b.currentPrice).to.eql(101000);",
                   "  pm.expect(b.bids).to.have.lengthOf(2);",
-                  "  pm.expect(b.winnerId).to.eql(null); // pågår fortfarande",
+                  "  pm.expect(b.winnerId).to.eql(null); // still ongoing",
                   "});"
                 ]
               }
@@ -1900,7 +1900,7 @@
           ]
         },
         {
-          "name": "Lista bud",
+          "name": "List bids",
           "request": {
             "method": "GET",
             "header": [],
@@ -1923,8 +1923,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Buden är sorterade högst först\", () => {",
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bids are sorted highest first\", () => {",
                   "  const a = pm.response.json().map(x => x.amount);",
                   "  for (let i = 1; i < a.length; i++) pm.expect(a[i-1]).to.be.at.least(a[i]);",
                   "});"
@@ -1934,7 +1934,7 @@
           ]
         },
         {
-          "name": "Logga ut",
+          "name": "Log out",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -1956,14 +1956,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Bud utan inloggning ger 401",
+          "name": "Bid without login gives 401",
           "request": {
             "method": "POST",
             "header": [
@@ -2000,7 +2000,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -2009,10 +2009,10 @@
       ]
     },
     {
-      "name": "05 Admin – behörighet",
+      "name": "05 Admin - access",
       "item": [
         {
-          "name": "Admin utan inloggning ger 401",
+          "name": "Admin without login gives 401",
           "request": {
             "method": "GET",
             "header": [],
@@ -2034,14 +2034,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga in som köpare",
+          "name": "Log in as buyer",
           "request": {
             "method": "POST",
             "header": [
@@ -2077,14 +2077,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Vanlig användare ger 403",
+          "name": "Normal user gives 403",
           "request": {
             "method": "GET",
             "header": [],
@@ -2106,14 +2106,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Logga ut",
+          "name": "Log out",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -2135,20 +2135,20 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
           ]
         }
       ],
-      "description": "Positivt admin-test kräver en användare med is_admin = 1 i databasen och ingår inte här."
+      "description": "A positive admin test needs a user with is_admin = 1 in the database and is not included here."
     },
     {
-      "name": "06 Bilder",
+      "name": "06 Images",
       "item": [
         {
-          "name": "Lista bilder för auktion",
+          "name": "List images for auction",
           "request": {
             "method": "GET",
             "header": [],
@@ -2171,15 +2171,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Svaret är en lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is a list\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Bilder för auktion som inte finns ger 404",
+          "name": "Images for auction that does not exist gives 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -2202,7 +2202,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statuskod är 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
                 ]
               }
             }

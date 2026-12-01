@@ -1,53 +1,53 @@
-# Postman-tester
+# Postman tests
 
-| Fil | Syfte |
+| File | What it is for |
 | --- | --- |
-| `simple-auctions-utforskande.postman_collection.json` | Utforskande testning mot startkoden (manuell, utan tester) |
-| `auction-api.postman_collection.json` | Automatiserade API-tester mot nuvarande API (TASK-19) |
+| `simple-auctions-utforskande.postman_collection.json` | Exploratory testing against the starter code (manual, no tests) |
+| `auction-api.postman_collection.json` | Automated API tests against the current API (TASK-19) |
 
-## Köra i Postman
+## Run in Postman
 
-1. Starta API:et (`dotnet run`) så att det svarar på `http://localhost:5000`.
-2. Importera `auction-api.postman_collection.json` (File → Import).
-3. Högerklicka på collectionen → **Run collection** → **Run**.
+1. Start the API (`dotnet run`) so it answers on `http://localhost:5000`.
+2. Import `auction-api.postman_collection.json` (File → Import).
+3. Right-click the collection → **Run collection** → **Run**.
 
-Kör alltid hela collectionen uppifrån och ned. Mapparna bygger på varandra:
-00 skapar användare, 02 skapar auktionen som 03 och 04 använder.
+Always run the whole collection from top to bottom. The folders build on each other:
+00 creates users, and 02 creates the auction that 03 and 04 use.
 
-Varje körning skapar nya användare (`seller-<tid>@example.test` m.fl.),
-så collectionen kan köras flera gånger mot samma databas.
+Every run creates new users (`seller-<time>@example.test` and so on),
+so the collection can be run many times against the same database.
 
-## Köra från terminalen (Newman)
+## Run from the terminal (Newman)
 
 ```bash
-npm install -g newman
-newman run postman/auction-api.postman_collection.json
+npx newman run postman/auction-api.postman_collection.json
 ```
 
-Mot en annan miljö, till exempel det driftsatta API:et:
+Against another environment, for example the deployed API:
 
 ```bash
-newman run postman/auction-api.postman_collection.json --env-var baseUrl=https://<adress>
+npx newman run postman/auction-api.postman_collection.json --env-var baseUrl=https://<address>
 ```
 
-## Vad som testas
+## What is tested
 
-| Mapp | Innehåll |
+| Folder | Content |
 | --- | --- |
-| 00 Setup | Registrering, dubblett (409), ogiltig e-post och tomt lösenord (400) |
-| 01 Auth | Fel lösenord (401), inloggning, vem är inloggad, åtkomst till egen/annan användare (200/403), utloggning |
-| 02 Auktioner – skapa | Kräver inloggning (401), startpris ≥ 1000 kr i hela kronor, köp nu > startpris, sluttid i framtiden |
-| 03 Auktioner – visa, lista, filtrera | Visa auktion, 404, filter `active`, `maxPrice`, `search`, sortering, `/mine` |
-| 04 Bud | Eget bud (403), första bud ≥ startpris, höjning ≥ 1000 kr, ören, negativt, 404, utan inloggning (401) |
-| 05 Admin | `/api/auth/admin` utan inloggning (401) och som vanlig användare (403) |
-| 06 Bilder | Lista bilder, 404 för okänd auktion |
+| 00 Setup | Register users, same email twice (409), invalid email and empty password (400) |
+| 01 Auth | Wrong password (401), login, who is logged in, own/other user (200/403), logout |
+| 02 Auctions - create | Login needed (401), starting price at least 1000 kr in whole kronor, buy now higher than starting price, end time in the future |
+| 03 Auctions - view, list, filter | View auction, 404, filters `active`, `maxPrice`, `search`, sorting, `/mine` |
+| 04 Bids | Own auction (403), first bid at least starting price, raise at least 1000 kr, decimals, negative, 404, no login (401) |
+| 05 Admin | `/api/auth/admin` without login (401) and as a normal user (403) |
+| 06 Images | List images, 404 for unknown auction |
 
-Gränsvärden testas på båda sidor där regeln har en gräns:
-startpris 999/1000 kr, första bud 99 999/100 000 kr och höjning 999/1000 kr.
+Boundaries are tested on both sides where a rule has a limit:
+starting price 999/1000 kr, first bid 99 999/100 000 kr and raise 999/1000 kr.
 
-## Ej täckt
+## Not covered
 
-- Positivt admin-test: kräver en användare med `is_admin = 1` i databasen.
-- Bud efter sluttid och vinnare: kräver en auktion som har hunnit avslutas.
-  Täcks av integrationstesterna i `SimpleAuctions.Tests`.
-- Uppladdning av bild (binär body).
+- Positive admin test: needs a user with `is_admin = 1` in the database.
+- Bid after end time and winner: needs an auction that has already ended.
+  This is covered by the integration tests in `SimpleAuctions.Tests`.
+- Uploading an image (binary body).
+- Buy now: will be added when the buy now endpoint is merged.
