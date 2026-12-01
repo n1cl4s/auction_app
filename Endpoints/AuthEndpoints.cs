@@ -33,15 +33,37 @@ public static class AuthEndpoints
             var user = await repository.GetByEmail(
                 data.Email.Trim().ToLowerInvariant());
 
-            if (user is null ||
-                hasher.VerifyHashedPassword(
-                    user,
-                    user.PasswordHash,
-                    data.Password) == PasswordVerificationResult.Failed)
+            // Reject unknown users
+            if (user is null)
+                return Results.Unauthorized();
+
+            // Reject users blocked by an administrator
+            if (user.IsBlocked)
+                return Results.Unauthorized();
+
+            // Reject temporarily locked accounts
+            if (user.LockoutEnd.HasValue &&
+                user.LockoutEnd.Value > DateTime.UtcNow)
             {
                 return Results.Unauthorized();
             }
 
+            // Verify password and record failed login attempts
+            if (hasher.VerifyHashedPassword(
+                user,
+                user.PasswordHash,
+                data.Password) == PasswordVerificationResult.Failed)
+            {
+                await repository.IncrementFailedLoginAttemptsAsync(user.Id);
+
+                return Results.Unauthorized();
+            }
+
+            // Reset failed attempts after successful authentication
+            if (!await repository.ResetFailedLoginAttemptsAsync(user.Id))
+                return Results.Unauthorized();
+
+            // Create authenticated session
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
 
@@ -64,13 +86,19 @@ public static class AuthEndpoints
 
             var user = await repository.GetById(id.Value);
 
-            return user is null
-                ? Results.Unauthorized()
-                : Results.Ok(new
-                {
-                    authenticated = true,
-                    user = new UserResponseDto(user.Id, user.Email)
-                });
+            // Reject deleted or blocked users
+            if (user is null || user.IsBlocked)
+            {
+                context.Session.Clear();
+
+                return Results.Unauthorized();
+            }
+
+            return Results.Ok(new
+            {
+                authenticated = true,
+                user = new UserResponseDto(user.Id, user.Email)
+            });
         });
 
         // Log out user and clear session
@@ -95,9 +123,13 @@ public static class AuthEndpoints
 
             var user = await repository.GetById(userId.Value);
 
-            // Return 401 if the user no longer exists
-            if (user is null)
+            // Reject deleted or blocked users
+            if (user is null || user.IsBlocked)
+            {
+                context.Session.Clear();
+
                 return Results.Unauthorized();
+            }
 
             // Return 403 if the user is not an administrator
             if (!user.IsAdmin)

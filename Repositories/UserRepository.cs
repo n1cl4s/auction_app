@@ -1,3 +1,4 @@
+
 using MySqlConnector;
 using SimpleAuctions.Models;
 
@@ -8,25 +9,27 @@ public class UserRepository(IConfiguration configuration)
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
+    private const string UserColumns = """
+        id, email, password_hash, is_admin,
+        failed_login_attempts, lockout_end,
+        is_blocked, blocked_at, blocked_by, block_reason
+        """;
+
     public async Task<User?> GetByEmail(string email)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
 
         await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash, is_admin FROM users WHERE email = @email;", connection);
+            $"SELECT {UserColumns} FROM users WHERE email = @email;",
+            connection);
 
         command.Parameters.AddWithValue("@email", email);
 
         await using var reader = await command.ExecuteReaderAsync();
 
         return await reader.ReadAsync()
-            ? new User(
-                reader.GetInt32("id"),
-                reader.GetString("email"),
-                reader.GetString("password_hash"),
-                reader.GetBoolean(reader.GetOrdinal("is_admin"))
-            )
+            ? ReadUser(reader)
             : null;
     }
 
@@ -36,19 +39,15 @@ public class UserRepository(IConfiguration configuration)
         await connection.OpenAsync();
 
         await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash, is_admin FROM users WHERE id = @id;", connection);
+            $"SELECT {UserColumns} FROM users WHERE id = @id;",
+            connection);
 
         command.Parameters.AddWithValue("@id", id);
 
         await using var reader = await command.ExecuteReaderAsync();
 
         return await reader.ReadAsync()
-            ? new User(
-                reader.GetInt32("id"),
-                reader.GetString("email"),
-                reader.GetString("password_hash"),
-                reader.GetBoolean(reader.GetOrdinal("is_admin"))
-            )
+            ? ReadUser(reader)
             : null;
     }
 
@@ -58,7 +57,8 @@ public class UserRepository(IConfiguration configuration)
         await connection.OpenAsync();
 
         await using var command = new MySqlCommand(
-            "INSERT INTO users (email, password_hash) VALUES (@email, @password);", connection);
+            "INSERT INTO users (email, password_hash) VALUES (@email, @password);",
+            connection);
 
         command.Parameters.AddWithValue("@email", email);
         command.Parameters.AddWithValue("@password", passwordHash);
@@ -79,11 +79,106 @@ public class UserRepository(IConfiguration configuration)
         await connection.OpenAsync();
 
         await using var command = new MySqlCommand(
-            "UPDATE users SET is_admin = @isAdmin WHERE id = @id;", connection);
+            "UPDATE users SET is_admin = @isAdmin WHERE id = @id;",
+            connection);
 
         command.Parameters.AddWithValue("@id", id);
         command.Parameters.AddWithValue("@isAdmin", isAdmin);
 
         return await command.ExecuteNonQueryAsync() > 0;
+    }
+
+    // Records a failed login attempt and locks the account
+    // for 15 minutes after five failed attempts.
+    public async Task IncrementFailedLoginAttemptsAsync(int id)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        // MySQL evaluates single-table UPDATE assignments from left to right.
+        // The lockout condition uses the updated attempt count.
+        await using var command = new MySqlCommand(
+            """
+            UPDATE users
+            SET failed_login_attempts =
+                CASE
+                    WHEN lockout_end IS NOT NULL
+                         AND lockout_end <= UTC_TIMESTAMP(6)
+                    THEN 1
+                    ELSE failed_login_attempts + 1
+                END,
+                lockout_end =
+                CASE
+                    WHEN failed_login_attempts >= 5
+                    THEN DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 15 MINUTE)
+                    ELSE NULL
+                END
+            WHERE id = @id
+                AND is_blocked = FALSE
+                AND (
+                    lockout_end IS NULL
+                    OR lockout_end <= UTC_TIMESTAMP(6)
+                );
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@id", id);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    // Resets failed login attempts after a successful login,
+    // provided the account is not blocked or currently locked.
+    public async Task<bool> ResetFailedLoginAttemptsAsync(int id)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            UPDATE users
+            SET failed_login_attempts = 0,
+                lockout_end = NULL
+            WHERE id = @id
+                AND is_blocked = FALSE
+                AND (
+                    lockout_end IS NULL
+                    OR lockout_end <= UTC_TIMESTAMP(6)
+                );
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@id", id);
+
+        return await command.ExecuteNonQueryAsync() > 0;
+    }
+
+    // Maps database values to the user model.
+    private static User ReadUser(MySqlDataReader reader)
+    {
+        return new User(
+            reader.GetInt32("id"),
+            reader.GetString("email"),
+            reader.GetString("password_hash"),
+            reader.GetBoolean(reader.GetOrdinal("is_admin")),
+            reader.GetInt32("failed_login_attempts"),
+            reader.IsDBNull(reader.GetOrdinal("lockout_end"))
+                ? null
+                : DateTime.SpecifyKind(
+                    reader.GetDateTime("lockout_end"),
+                    DateTimeKind.Utc),
+            reader.GetBoolean(reader.GetOrdinal("is_blocked")),
+            reader.IsDBNull(reader.GetOrdinal("blocked_at"))
+                ? null
+                : DateTime.SpecifyKind(
+                    reader.GetDateTime("blocked_at"),
+                    DateTimeKind.Utc),
+            reader.IsDBNull(reader.GetOrdinal("blocked_by"))
+                ? null
+                : reader.GetInt32("blocked_by"),
+            reader.IsDBNull(reader.GetOrdinal("block_reason"))
+                ? null
+                : reader.GetString("block_reason")
+        );
     }
 }

@@ -1,3 +1,4 @@
+
 -- Fresh database for car auctions; this script does not migrate existing tables.
 CREATE DATABASE IF NOT EXISTS simple_car_auctions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE simple_car_auctions;
@@ -6,7 +7,13 @@ CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(254) NOT NULL UNIQUE,
     password_hash VARCHAR(512) NOT NULL,
-    is_admin BOOLEAN NOT NULL DEFAULT FALSE
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+    failed_login_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    lockout_end DATETIME(6) NULL COMMENT 'UTC',
+    is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+    blocked_at DATETIME(6) NULL COMMENT 'UTC',
+    blocked_by INT NULL,
+    block_reason VARCHAR(500) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS auctions (

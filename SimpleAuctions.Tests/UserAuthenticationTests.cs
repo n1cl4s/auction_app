@@ -209,4 +209,43 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
             HttpStatusCode.TooManyRequests,
             blockedLogin.StatusCode);
     }
+
+    [Fact]
+    public async Task Login_ShouldLockAccount_AfterFiveFailedAttempts()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // Perform five failed login attempts
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { email, password = "wrong-password" });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        // Create a fresh application to isolate rate limiting state
+        await using var freshFactory =
+            new AuctionApiFactory(fixture.ConnectionString);
+
+        using var freshClient = freshFactory.CreateClient();
+
+        // Act - Attempt to log in with the correct password
+        using var login = await freshClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        // Assert - The account should remain locked
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
 }
