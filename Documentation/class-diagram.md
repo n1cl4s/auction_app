@@ -1,12 +1,12 @@
-# Klassdiagram
+# Class diagram
 
-Här är klassdiagrammen för auktions-API:et. De är ritade med [Mermaid](https://mermaid.js.org/), så GitHub visar dem som bilder direkt. Om koden ändras uppdaterar man bara texten här.
+These are the class diagrams for the auction API. They are drawn with [Mermaid](https://mermaid.js.org/), so GitHub shows them as pictures right away. If the code changes, you just update the text here.
 
-Diagrammen visar koden som den ser ut på `dev` den 1 december 2026.
+The diagrams show the code as it looks on `dev` on 1 December 2026.
 
-## 1. Modeller och hur de hänger ihop
+## 1. Models and how they are connected
 
-De här klasserna finns i `Models/` och motsvarar tabellerna i databasen (`Database/car-auctions.sql`).
+These classes are in `Models/` and match the tables in the database (`Database/car-auctions.sql`).
 
 ```mermaid
 classDiagram
@@ -56,25 +56,25 @@ classDiagram
         +string ContentType
     }
 
-    User "1" --> "0..*" Auction : säljer
-    User "1" --> "0..*" Bid : lägger
-    Auction "1" --> "0..*" Bid : har
-    Auction "1" --> "0..*" AuctionImageMetadata : har
-    Auction "1" --> "0..1" BuyNowPurchase : kan köpas direkt
-    User "1" --> "0..*" BuyNowPurchase : köper
+    User "1" --> "0..*" Auction : sells
+    User "1" --> "0..*" Bid : places
+    Auction "1" --> "0..*" Bid : has
+    Auction "1" --> "0..*" AuctionImageMetadata : has
+    Auction "1" --> "0..1" BuyNowPurchase : can be bought directly
+    User "1" --> "0..*" BuyNowPurchase : buys
 ```
 
-**Att tänka på**
+**Good to know**
 
-- Alla modeller är `record`. De håller bara data och har inga metoder.
-- Klasserna pekar på varandra med id:n, till exempel `SellerId` och `AuctionId`, inte med objekt. Det är för att de läses direkt från databasen med SQL.
-- I `Auction` får allt efter `SellerId` vara tomt (`null`). Bilfälten och priserna är valfria i koden, men API:et kräver startpris när man skapar en auktion.
-- En auktion kan bara köpas direkt en gång. Därför är det `0..1` mellan `Auction` och `BuyNowPurchase`.
-- `ended`, `currentPrice` och `winnerId` sparas inte. De räknas ut varje gång man hämtar en auktion.
+- All models are `record`. They only hold data and have no methods.
+- The classes point to each other with ids, for example `SellerId` and `AuctionId`, not with objects. This is because they are read straight from the database with SQL.
+- In `Auction`, everything after `SellerId` can be empty (`null`). The car fields and prices are optional in the code, but the API requires a starting price when you create an auction.
+- An auction can only be bought directly once. That is why it is `0..1` between `Auction` and `BuyNowPurchase`.
+- `ended`, `currentPrice` and `winnerId` are not saved. They are calculated every time you get an auction.
 
-## 2. Hur koden är uppdelad i lager
+## 2. How the code is split into layers
 
-Ett anrop går från en endpoint till en repository, som pratar med databasen. Budreglerna ligger i en egen klass så att de kan testas utan databas.
+A request goes from an endpoint to a repository, which talks to the database. The bid rules are in their own class so they can be tested without a database.
 
 ```mermaid
 classDiagram
@@ -143,24 +143,24 @@ classDiagram
     BidRepository ..> BidRules
 ```
 
-**Att tänka på**
+**Good to know**
 
-- Den streckade pilen betyder "använder".
-- Endpoint-klasserna är `static` och registrerar bara adresserna i `Program.cs`. Själva logiken ligger i lambdafunktioner inuti dem.
-- Repositories skapas med dependency injection (`AddScoped` i `Program.cs`) och får anslutningssträngen från konfigurationen.
-- `BidRepository.Create` hämtar auktionen och högsta budet och frågar sedan `BidRules.Validate` om budet är giltigt. `Validate` returnerar ett felmeddelande, eller `null` om budet är okej.
-- `BidResult` i diagrammet står för det som `Create` returnerar: budet, ett felmeddelande och två flaggor (`Found` och `Forbidden`).
-- `BuyNowPurchaseRepository` finns men används inte av någon endpoint än. Köp nu saknar endpoint.
+- The dashed arrow means "uses".
+- The endpoint classes are `static` and only register the addresses in `Program.cs`. The logic itself is in lambda functions inside them.
+- Repositories are created with dependency injection (`AddScoped` in `Program.cs`) and get the connection string from the configuration.
+- `BidRepository.Create` gets the auction and the highest bid, and then asks `BidRules.Validate` if the bid is valid. `Validate` returns an error message, or `null` if the bid is OK.
+- `BidResult` in the diagram stands for what `Create` returns: the bid, an error message and two flags (`Found` and `Forbidden`).
+- `BuyNowPurchaseRepository` exists but is not used by any endpoint yet. Buy now has no endpoint.
 
-## 3. DTO:er
+## 3. DTOs
 
-DTO:erna i `DTOs/` är det som skickas in till och ut från API:et.
+The DTOs in `DTOs/` are what is sent in to and out from the API.
 
-| DTO | Används till | Fält |
+| DTO | Used for | Fields |
 | --- | --- | --- |
-| `CreateUserDto` | Registrera användare | Email, Password |
-| `LoginDto` | Logga in | Email, Password |
-| `UserResponseDto` | Svar med användare | Id, Email (aldrig lösenord) |
-| `CreateAuctionDto` | Skapa auktion | Name, EndTime, bilfält, StartingPrice, BuyNowPrice |
-| `CreateBidDto` | Lägga bud | Amount |
-| `AuctionImageResponse` | Svar med bildinfo | Id, DisplayOrder, ContentType, Url |
+| `CreateUserDto` | Register user | Email, Password |
+| `LoginDto` | Log in | Email, Password |
+| `UserResponseDto` | Response with user | Id, Email (never password) |
+| `CreateAuctionDto` | Create auction | Name, EndTime, car fields, StartingPrice, BuyNowPrice |
+| `CreateBidDto` | Place bid | Amount |
+| `AuctionImageResponse` | Response with image info | Id, DisplayOrder, ContentType, Url |
