@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -317,6 +316,91 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
 
         // Act
         using var response = await client.GetAsync("/api/admin/users");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task BlockedUser_ShouldNotBeAbleToCreateAuction()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        using var adminRegistration = await adminClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, adminRegistration.StatusCode);
+
+        using var userRegistration = await userClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+
+        Assert.True(await repository.SetAdminAsync(admin.Id, true));
+
+        using var adminLogin = await adminClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        using var userLogin = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, userLogin.StatusCode);
+
+        var auction = new
+        {
+            name = "Volvo V70",
+            carModel = "Volvo V70",
+            modelYear = 2015,
+            mileageKm = 120000,
+            transmission = "Automatic",
+            fuelType = "Petrol",
+            description = "Test auction",
+            color = "Black",
+            startingPrice = 10000,
+            buyNowPrice = 50000,
+            endTime = DateTimeOffset.UtcNow.AddDays(7)
+        };
+
+        // Verify that the user can create an auction before being blocked
+        using var initialAuction = await userClient.PostAsJsonAsync(
+            "/api/auctions", auction);
+
+        Assert.Equal(HttpStatusCode.Created, initialAuction.StatusCode);
+
+        // Block the authenticated user
+        using var blockResponse = await adminClient.PatchAsJsonAsync(
+            $"/api/admin/users/{user.Id}/block",
+            new { reason = "Violation of auction rules." });
+
+        Assert.Equal(HttpStatusCode.NoContent, blockResponse.StatusCode);
+
+        // Act - Attempt to create an auction using the existing session
+        using var response = await userClient.PostAsJsonAsync(
+            "/api/auctions", auction);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
