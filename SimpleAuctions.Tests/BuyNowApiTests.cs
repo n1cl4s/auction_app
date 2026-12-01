@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using MySqlConnector;
+using System. Text.Json;
 
 namespace SimpleAuctions.Tests;
 
@@ -249,6 +250,37 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         var codes = results.Select(r => r.StatusCode).OrderBy(c => c).ToList();
 
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
+    }
+
+    
+    // After buy now the auction should show as ended with the buyer as winner
+    [Fact]
+    public async Task BuyNowWinnerTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        using var buyJson = JsonDocument.Parse(await buy.Content.ReadAsStringAsync());
+        var buyerId = buyJson.RootElement.GetProperty("buyerId").GetInt32();
+
+        using var detail = await buyer.GetAsync($"/api/auctions/{auctionId}");
+        using var detailJson = JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
+
+        Assert.True(detailJson.RootElement.GetProperty("ended").GetBoolean());
+        Assert.Equal(buyerId, detailJson.RootElement.GetProperty("winnerId").GetInt32());
     }
     
 }
