@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using MySqlConnector;
 
 namespace SimpleAuctions.Tests;
 
@@ -108,6 +109,88 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buy = await buyer.PostAsync("/api/auctions/999999/buy-now", null);
 
         Assert.Equal(HttpStatusCode.NotFound, buy.StatusCode);
+    }
+
+        [Fact]
+    public async Task NoBuyNowPriceTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
+    }
+
+
+    
+    [Fact]
+    public async Task EndedAuctionBuyNowTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET end_time = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", auctionId);
+        await command.ExecuteNonQueryAsync();
+
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
+    }
+
+    
+    // After buy now the auction is sold, so new bids should be rejected
+    [Fact]
+    public async Task BidAfterBuyNowTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+
+        using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 6000m });
+
+        Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
     }
     
 }

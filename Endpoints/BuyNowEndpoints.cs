@@ -15,9 +15,13 @@ public static class BuyNowEndpoints
             if (auction is null) return Results.NotFound();
             if (auction.SellerId == buyerId)
                 return Results.Json(new { message = "You cannot buy your own auction." }, statusCode: 403);
+            if (auction.BuyNowPrice is null)
+                return Results.BadRequest(new { message = "Auction has no buy now price." });
+            if (DateTimeOffset.UtcNow >= auction.EndTime)
+                return Results.BadRequest(new { message = "Auction has ended." });
             if (await purchases.GetByAuction(id) is not null)
                 return Results.Json(new { message = "Auction is already sold." }, statusCode: 409);
-            var purchase = await purchases.Create(id, buyerId.Value, auction.BuyNowPrice!.Value);
+            var purchase = await purchases.Create(id, buyerId.Value, auction.BuyNowPrice.Value);
             return Results.Created($"/api/auctions/{id}/buy-now", purchase);
         });
     }
