@@ -1,0 +1,18 @@
+using SimpleAuctions.Repositories;
+
+namespace SimpleAuctions.Endpoints;
+
+public static class BuyNowEndpoints
+{
+    public static void MapBuyNowEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/auctions/{id:int}/buy-now", async (int id, HttpContext context,
+            AuctionRepository auctions, BuyNowPurchaseRepository purchases) =>
+        {
+            int? buyerId = context.Session.GetInt32("UserId");
+            var auction = await auctions.GetById(id);
+            var purchase = await purchases.Create(id, buyerId!.Value, auction!.BuyNowPrice!.Value);
+            return Results.Created($"/api/auctions/{id}/buy-now", purchase);
+        });
+    }
+}
