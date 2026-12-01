@@ -11,6 +11,31 @@ public static class AdminEndpoints
     {
         var group = app.MapGroup("/api/admin/users");
 
+        // List all registered users
+        group.MapGet("", async (
+            HttpContext context,
+            UserRepository repository) =>
+        {
+            int? adminId = context.Session.GetInt32("UserId");
+
+            // Verify authentication
+            if (adminId is null)
+                return Results.Unauthorized();
+
+            var admin = await repository.GetById(adminId.Value);
+
+            if (admin is null || admin.IsBlocked)
+                return Results.Unauthorized();
+
+            // Verify administrator privileges
+            if (!admin.IsAdmin)
+                return Results.StatusCode(403);
+
+            var users = await repository.GetAllUsersAsync();
+
+            return Results.Ok(users);
+        });
+
         // Block a user
         group.MapPatch("/{id:int}/block", async (
             int id,

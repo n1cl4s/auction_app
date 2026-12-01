@@ -1,6 +1,7 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SimpleAuctions.Repositories;
 
@@ -209,5 +210,115 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
             new { email = userEmail, password = TestData.Password });
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_ShouldBeAbleToListUsers()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        using var adminRegistration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, adminRegistration.StatusCode);
+
+        using var userRegistration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+
+        Assert.NotNull(admin);
+        Assert.True(await repository.SetAdminAsync(admin.Id, true));
+
+        using var login = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act
+        using var response = await client.GetAsync("/api/admin/users");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var json = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var users = json.RootElement.EnumerateArray().ToArray();
+
+        Assert.Equal(2, users.Length);
+
+        Assert.Contains(users, user =>
+            user.GetProperty("email").GetString() == adminEmail &&
+            user.GetProperty("isAdmin").GetBoolean());
+
+        Assert.Contains(users, user =>
+            user.GetProperty("email").GetString() == userEmail &&
+            !user.GetProperty("isAdmin").GetBoolean());
+
+        // Verify that sensitive password information is not exposed
+        foreach (var user in users)
+        {
+            Assert.False(user.TryGetProperty("passwordHash", out _));
+            Assert.False(user.TryGetProperty("password", out _));
+            Assert.False(user.GetProperty("isBlocked").GetBoolean());
+        }
+    }
+
+    [Fact]
+    public async Task RegularUser_ShouldNotBeAbleToListUsers()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        using var login = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act
+        using var response = await client.GetAsync("/api/admin/users");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnauthenticatedUser_ShouldNotBeAbleToListUsers()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync("/api/admin/users");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

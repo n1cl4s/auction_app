@@ -1,5 +1,6 @@
 
 using MySqlConnector;
+using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 
 namespace SimpleAuctions.Repositories;
@@ -211,6 +212,49 @@ public class UserRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@adminId", adminId);
 
         return await command.ExecuteNonQueryAsync() > 0;
+    }
+
+    // Returns registered users without exposing sensitive password information.
+    public async Task<List<AdminUserResponseDto>> GetAllUsersAsync()
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            SELECT id, email, is_admin, is_blocked,
+                   blocked_at, blocked_by, block_reason
+            FROM users
+            ORDER BY id;
+            """,
+            connection);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        var users = new List<AdminUserResponseDto>();
+
+        while (await reader.ReadAsync())
+        {
+            users.Add(new AdminUserResponseDto(
+                reader.GetInt32("id"),
+                reader.GetString("email"),
+                reader.GetBoolean(reader.GetOrdinal("is_admin")),
+                reader.GetBoolean(reader.GetOrdinal("is_blocked")),
+                reader.IsDBNull(reader.GetOrdinal("blocked_at"))
+                    ? null
+                    : DateTime.SpecifyKind(
+                        reader.GetDateTime("blocked_at"),
+                        DateTimeKind.Utc),
+                reader.IsDBNull(reader.GetOrdinal("blocked_by"))
+                    ? null
+                    : reader.GetInt32("blocked_by"),
+                reader.IsDBNull(reader.GetOrdinal("block_reason"))
+                    ? null
+                    : reader.GetString("block_reason")
+            ));
+        }
+
+        return users;
     }
 
     // Maps database values to the user model.
