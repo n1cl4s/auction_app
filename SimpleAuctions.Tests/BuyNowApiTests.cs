@@ -48,4 +48,29 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Forbidden, buy.StatusCode);
     }
+
+    
+    [Fact]
+    public async Task AlreadyBoughtTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        using var first = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        using var second = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
 }

@@ -13,6 +13,8 @@ public static class BuyNowEndpoints
             var auction = await auctions.GetById(id);
             if (auction!.SellerId == buyerId)
                 return Results.Json(new { message = "You cannot buy your own auction." }, statusCode: 403);
+            if (await purchases.GetByAuction(id) is not null)
+                return Results.Json(new { message = "Auction is already sold." }, statusCode: 409);
             var purchase = await purchases.Create(id, buyerId!.Value, auction!.BuyNowPrice!.Value);
             return Results.Created($"/api/auctions/{id}/buy-now", purchase);
         });
