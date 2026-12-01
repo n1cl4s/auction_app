@@ -1,3 +1,4 @@
+
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -173,5 +174,39 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         // Assert
         Assert.NotNull(user);
         Assert.False(user.IsAdmin);
+    }
+
+    [Fact]
+    public async Task Login_ShouldReturnTooManyRequests_AfterFiveAttempts()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users", new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // Act - Perform five failed login attempts
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { email, password = "wrong-password" });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        // Perform the sixth login attempt
+        using var blockedLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = "wrong-password" });
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.TooManyRequests,
+            blockedLogin.StatusCode);
     }
 }

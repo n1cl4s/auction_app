@@ -49,7 +49,8 @@ public static class AuthEndpoints
             {
                 user = new UserResponseDto(user.Id, user.Email)
             });
-        });
+        })
+        .RequireRateLimiting("LoginPolicy");
 
         // Get currently authenticated user
         group.MapGet("", async (
