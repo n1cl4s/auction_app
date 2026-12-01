@@ -68,3 +68,18 @@ CREATE TABLE IF NOT EXISTS buy_now_purchases (
     FOREIGN KEY (buyer_id) REFERENCES users(id),
     CHECK (price >= 0)
 ) ENGINE=InnoDB;
+
+-- Stores security-related events for auditing.
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    event_type VARCHAR(50) NOT NULL,
+    actor_user_id INT NULL,
+    target_user_id INT NULL,
+    details VARCHAR(500) NULL,
+    created_at DATETIME(6) NOT NULL
+        DEFAULT CURRENT_TIMESTAMP(6) COMMENT 'UTC',
+
+    INDEX audit_event_type (event_type),
+    INDEX audit_actor_user (actor_user_id),
+    INDEX audit_created_at (created_at)
+) ENGINE=InnoDB;

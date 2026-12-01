@@ -14,6 +14,7 @@ builder.Services.AddScoped<AuctionRepository>();
 builder.Services.AddScoped<BidRepository>();
 builder.Services.AddScoped<AuctionImageRepository>();
 builder.Services.AddScoped<BuyNowPurchaseRepository>();
+builder.Services.AddScoped<AuditLogRepository>();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 

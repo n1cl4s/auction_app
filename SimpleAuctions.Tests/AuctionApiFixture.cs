@@ -59,6 +59,7 @@ public sealed class AuctionApiFixture : IAsyncLifetime
 
         foreach (var table in new[]
         {
+            "audit_logs",
             "buy_now_purchases",
             "auction_images",
             "bids",

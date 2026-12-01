@@ -17,6 +17,7 @@ public static class AuthEndpoints
             LoginDto data,
             HttpContext context,
             UserRepository repository,
+            AuditLogRepository auditLogRepository,
             IPasswordHasher<User> hasher) =>
         {
             if (string.IsNullOrWhiteSpace(data.Email)
@@ -62,6 +63,11 @@ public static class AuthEndpoints
             // Reset failed attempts after successful authentication
             if (!await repository.ResetFailedLoginAttemptsAsync(user.Id))
                 return Results.Unauthorized();
+
+            // Record the successful authentication in the audit log
+            await auditLogRepository.CreateAsync(
+                "LOGIN_SUCCEEDED",
+                actorUserId: user.Id);
 
             // Create authenticated session with the current session version
             context.Session.Clear();
