@@ -130,4 +130,84 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
         Assert.NotNull(updatedUser);
         Assert.False(updatedUser.IsBlocked);
     }
+
+    [Fact]
+    public async Task Admin_ShouldBeAbleToUnblockUser()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        using var adminRegistration = await adminClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, adminRegistration.StatusCode);
+
+        using var userRegistration = await userClient.PostAsJsonAsync(
+            "/api/users",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+
+        Assert.True(await repository.SetAdminAsync(admin.Id, true));
+
+        using var adminLogin = await adminClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = adminEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        // Block the user
+        using var blockResponse = await adminClient.PatchAsJsonAsync(
+            $"/api/admin/users/{user.Id}/block",
+            new { reason = "Violation of auction rules." });
+
+        Assert.Equal(HttpStatusCode.NoContent, blockResponse.StatusCode);
+
+        // Verify that the blocked user cannot log in
+        using var blockedLogin = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, blockedLogin.StatusCode);
+
+        // Act - Unblock the user
+        using var unblockResponse = await adminClient.PatchAsync(
+            $"/api/admin/users/{user.Id}/unblock", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, unblockResponse.StatusCode);
+
+        var updatedUser = await repository.GetById(user.Id);
+
+        Assert.NotNull(updatedUser);
+        Assert.False(updatedUser.IsBlocked);
+        Assert.Null(updatedUser.BlockedAt);
+        Assert.Null(updatedUser.BlockedBy);
+        Assert.Null(updatedUser.BlockReason);
+
+        // Verify that the user can log in again
+        using var login = await userClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = userEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
 }

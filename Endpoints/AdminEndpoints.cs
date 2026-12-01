@@ -82,5 +82,62 @@ public static class AdminEndpoints
 
             return Results.NoContent();
         });
+
+        // Unblock a user
+        group.MapPatch("/{id:int}/unblock", async (
+            int id,
+            HttpContext context,
+            UserRepository repository) =>
+        {
+            int? adminId = context.Session.GetInt32("UserId");
+
+            // Verify authentication
+            if (adminId is null)
+                return Results.Unauthorized();
+
+            var admin = await repository.GetById(adminId.Value);
+
+            if (admin is null || admin.IsBlocked)
+                return Results.Unauthorized();
+
+            // Verify administrator privileges
+            if (!admin.IsAdmin)
+                return Results.StatusCode(403);
+
+            // Find the target user
+            var user = await repository.GetById(id);
+
+            if (user is null)
+            {
+                return Results.NotFound(new
+                {
+                    message = "User not found."
+                });
+            }
+
+            // Verify that the user is blocked
+            if (!user.IsBlocked)
+            {
+                return Results.Conflict(new
+                {
+                    message = "User is not blocked."
+                });
+            }
+
+            // Remove the administrator block
+            var unblocked = await repository.UnblockUserAsync(
+                user.Id,
+                admin.Id);
+
+            if (!unblocked)
+            {
+                return Results.Conflict(new
+                {
+                    message = "Unable to unblock user."
+                });
+            }
+
+            return Results.NoContent();
+        });
     }
 }

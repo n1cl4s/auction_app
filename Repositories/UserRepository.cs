@@ -185,6 +185,34 @@ public class UserRepository(IConfiguration configuration)
         return await command.ExecuteNonQueryAsync() > 0;
     }
 
+    // Removes an administrator block from a user account.
+    // Temporary account lockout remains unaffected.
+    public async Task<bool> UnblockUserAsync(int userId, int adminId)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            UPDATE users AS u
+            JOIN users AS actor ON actor.id = @adminId
+            SET u.is_blocked = FALSE,
+                u.blocked_at = NULL,
+                u.blocked_by = NULL,
+                u.block_reason = NULL
+            WHERE u.id = @userId
+                AND u.is_blocked = TRUE
+                AND actor.is_admin = TRUE
+                AND actor.is_blocked = FALSE;
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@userId", userId);
+        command.Parameters.AddWithValue("@adminId", adminId);
+
+        return await command.ExecuteNonQueryAsync() > 0;
+    }
+
     // Maps database values to the user model.
     private static User ReadUser(MySqlDataReader reader)
     {
