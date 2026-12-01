@@ -1,3 +1,4 @@
+using MySqlConnector;
 using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Endpoints;
@@ -7,7 +8,7 @@ public static class BuyNowEndpoints
     public static void MapBuyNowEndpoints(this WebApplication app)
     {
         app.MapPost("/api/auctions/{id:int}/buy-now", async (int id, HttpContext context,
-            AuctionRepository auctions, BuyNowPurchaseRepository purchases) =>
+            AuctionRepository auctions, BuyNowPurchaseRepository purchases, BidRepository bids) =>
         {
             int? buyerId = context.Session.GetInt32("UserId");
             if (buyerId is null) return Results.Unauthorized();
@@ -19,10 +20,20 @@ public static class BuyNowEndpoints
                 return Results.BadRequest(new { message = "Auction has no buy now price." });
             if (DateTimeOffset.UtcNow >= auction.EndTime)
                 return Results.BadRequest(new { message = "Auction has ended." });
+            var highest = (await bids.GetByAuction(id)).FirstOrDefault();
+            if (highest is not null && highest.Amount >= auction.BuyNowPrice)
+                return Results.BadRequest(new { message = "Bids are already at or above the buy now price." });
             if (await purchases.GetByAuction(id) is not null)
                 return Results.Json(new { message = "Auction is already sold." }, statusCode: 409);
-            var purchase = await purchases.Create(id, buyerId.Value, auction.BuyNowPrice.Value);
-            return Results.Created($"/api/auctions/{id}/buy-now", purchase);
+            try
+            {
+                var purchase = await purchases.Create(id, buyerId.Value, auction.BuyNowPrice.Value);
+                return Results.Created($"/api/auctions/{id}/buy-now", purchase);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                return Results.Json(new { message = "Auction is already sold." }, statusCode: 409);
+            }
         });
     }
 }

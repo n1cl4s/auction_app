@@ -192,5 +192,63 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
     }
+
+    
+    // Buy now is only allowed while the highest bid is lower than the buy now price
+    [Fact]
+    public async Task BuyNowAfterHighBidTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 9000m });
+        using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
+    }
+
+    
+    // Two buyers at the same time: one gets 201, the other 409, never 500
+    [Fact]
+    public async Task ConcurrentBuyNowTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer1 = fixture.CreateClient();
+        using var buyer2 = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer1, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer2, TestData.UniqueEmail());
+
+        var results = await Task.WhenAll(
+            buyer1.PostAsync($"/api/auctions/{auctionId}/buy-now", null),
+            buyer2.PostAsync($"/api/auctions/{auctionId}/buy-now", null));
+        var codes = results.Select(r => r.StatusCode).OrderBy(c => c).ToList();
+
+        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
+    }
     
 }
