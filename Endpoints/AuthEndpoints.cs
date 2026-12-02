@@ -36,16 +36,34 @@ public static class AuthEndpoints
 
             // Reject unknown users
             if (user is null)
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    details: "Unknown user");
+
                 return Results.Unauthorized();
+            }
 
             // Reject users blocked by an administrator
             if (user.IsBlocked)
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Account blocked");
+
                 return Results.Unauthorized();
+            }
 
             // Reject temporarily locked accounts
             if (user.LockoutEnd.HasValue &&
                 user.LockoutEnd.Value > DateTime.UtcNow)
             {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Account temporarily locked");
+
                 return Results.Unauthorized();
             }
 
@@ -57,12 +75,24 @@ public static class AuthEndpoints
             {
                 await repository.IncrementFailedLoginAttemptsAsync(user.Id);
 
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Invalid password");
+
                 return Results.Unauthorized();
             }
 
             // Reset failed attempts after successful authentication
             if (!await repository.ResetFailedLoginAttemptsAsync(user.Id))
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Account access denied");
+
                 return Results.Unauthorized();
+            }
 
             // Record the successful authentication in the audit log
             await auditLogRepository.CreateAsync(
