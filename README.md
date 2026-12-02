@@ -26,6 +26,7 @@ More documents:
 | [Test.md](Test.md) | The automated tests |
 | [DatabaseTest.md](DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
+| [Documentation/Security.md](Documentation/Security.md) | Authentication and security features |
 
 ## What you need
 
