@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -30,7 +31,9 @@ public sealed class AuctionApiFixture : IAsyncLifetime
         await database.StartAsync();
         factory = new AuctionApiFactory(database.GetConnectionString());
 
-        await using var connection = new MySqlConnection(database.GetConnectionString());
+        await using var connection = new MySqlConnection(
+            database.GetConnectionString());
+
         await connection.OpenAsync();
 
         var schema = await File.ReadAllTextAsync(
@@ -46,11 +49,17 @@ public sealed class AuctionApiFixture : IAsyncLifetime
 
     public async Task ResetDatabaseAsync()
     {
-        await using var connection = new MySqlConnection(database.GetConnectionString());
+        // Dispose the existing test application to reset in-memory state.
+        await factory.DisposeAsync();
+
+        await using var connection = new MySqlConnection(
+            database.GetConnectionString());
+
         await connection.OpenAsync();
 
         foreach (var table in new[]
         {
+            "audit_logs",
             "buy_now_purchases",
             "auction_images",
             "bids",
@@ -63,6 +72,9 @@ public sealed class AuctionApiFixture : IAsyncLifetime
 
             await command.ExecuteNonQueryAsync();
         }
+
+        // Create an isolated application for the next test.
+        factory = new AuctionApiFactory(database.GetConnectionString());
     }
 
     public async Task DisposeAsync()
