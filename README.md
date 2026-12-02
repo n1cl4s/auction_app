@@ -122,6 +122,7 @@ The tests start their own MySQL container with an empty database, so your normal
 | `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
 | `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
 | `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
+| `BuyNowApiTests.cs` | API test | Buy now, its error cases and the winner after a purchase |
 
 ### Postman tests
 
@@ -144,7 +145,7 @@ You can also import the file in Postman and choose **Run collection**. See [post
 
 ## Auction rules
 
-The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs) and [BidRules.cs](Rules/BidRules.cs).
+The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs), [BidRules.cs](Rules/BidRules.cs) and [BuyNowEndpoints.cs](Endpoints/BuyNowEndpoints.cs).
 
 **Create an auction**
 
@@ -162,11 +163,22 @@ The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs
 - The bid must be in whole kronor and more than 0.
 - The first bid must be at least as big as the starting price.
 - Every new bid must be at least 1000 kr higher than the highest bid.
+- You cannot bid when the auction has been bought with buy now.
+
+**Buy now**
+
+- You must be logged in.
+- You cannot buy your own auction.
+- The auction must have a buy now price.
+- You cannot buy when the auction has ended.
+- Buy now closes when the highest bid is the same as or higher than the buy now price.
+- An auction can only be bought once. If two people buy at the same time, one gets the car and the other gets `409 Conflict`.
 
 **Result**
 
-- An auction is ongoing until its end time.
+- An auction is ongoing until its end time, or until someone buys it with buy now.
 - The highest bid is the current price. When the auction has ended, the highest bidder wins.
+- If the auction was bought with buy now, the buyer wins.
 - If nobody has bid, there is no winner.
 
 All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
@@ -188,6 +200,7 @@ All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 | POST | `/api/auctions` | Create an auction | Yes |
 | GET | `/api/auctions/{id}/bids` | List bids, highest first | No |
 | POST | `/api/auctions/{id}/bids` | Place a bid | Yes |
+| POST | `/api/auctions/{id}/buy-now` | Buy the auction at the buy now price | Yes |
 | GET | `/api/auctions/{id}/images` | List images | No |
 | GET | `/api/auctions/{id}/images/{imageId}` | Get one image | No |
 | POST | `/api/auctions/{id}/images` | Upload an image (PNG or JPEG, max 5 MB) | Seller |
@@ -257,7 +270,6 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 
 ## Not done yet and risks
 
-- **Buy now** is saved in the database, but there is no endpoint to buy yet.
 - **Admin** can only be checked. There is no admin function yet, for example to cancel an auction.
 - **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
 - **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
