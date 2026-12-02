@@ -138,4 +138,31 @@ public async Task StartPriceApiTest()
 
     Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
 }
+
+
+    // A user can see the auctions they have bid on
+    [Fact]
+    public async Task MyBidsTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+
+        using var response = await bidder.GetAsync("/api/auctions/bidded");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var auction = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(auctionId, auction.GetProperty("id").GetInt32());
+    }
 }

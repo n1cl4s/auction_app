@@ -21,6 +21,15 @@ public static class AuctionEndpoints
             if (sellerId is null) return Results.Unauthorized();
             return Results.Ok(await repository.GetBySeller(sellerId.Value));
         });
+
+        // Lists auctions the logged in user has bid on
+        group.MapGet("/bidded", async (HttpContext context, AuctionRepository repository) =>
+        {
+            int? bidderId = context.Session.GetInt32("UserId");
+            if (bidderId is null) return Results.Unauthorized();
+            return Results.Ok(await repository.GetByBidder(bidderId.Value));
+        });
+        
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
         {
             var auction = await auctions.GetById(id);
