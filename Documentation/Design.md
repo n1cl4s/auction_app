@@ -1,4 +1,3 @@
-
 # Auction API design
 
 ![Application and integration test architecture](architecture.svg)
@@ -329,7 +328,7 @@ The database and base application schema must already exist.
 
 The database account requires the schema permissions necessary to perform migration operations.
 
-See [DatabaseTest.md](../DatabaseTest.md) and [README.md](../README.md) for database configuration.
+See [DatabaseTest.md](DatabaseTest.md) and [README.md](../README.md) for database configuration.
 
 ## Audit logging
 
@@ -432,6 +431,8 @@ The generated Cobertura report can be used to identify application code that is 
 
 Code coverage measures test execution, not the overall correctness or security of the application.
 
+See [Test.md](Test.md) for running the tests and [DatabaseTest.md](DatabaseTest.md) for sample database setup.
+
 ## Current limitations and future improvements
 
 - Active session IDs and rate-limit counters are stored in application memory.
@@ -450,6 +451,6 @@ Code coverage measures test execution, not the overall correctness or security o
 - [Project README](../README.md)
 - [Authentication and security](Security.md)
 - [Class diagram](class-diagram.md)
-- [Test documentation](../Test.md)
-- [Database testing](../DatabaseTest.md)
+- [Test documentation](Test.md)
+- [Database testing](DatabaseTest.md)
 - [Postman tests](../postman/README.md)

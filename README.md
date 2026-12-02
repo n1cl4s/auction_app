@@ -25,8 +25,8 @@ More documents:
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
 | [Documentation/class-diagram.md](Documentation/class-diagram.md) | Class diagram |
-| [Test.md](Test.md) | The automated tests |
-| [DatabaseTest.md](DatabaseTest.md) | Sample cars and images for the test database |
+| [Test.md](Documentation/Test.md) | The automated tests |
+| [DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
 | [Documentation/Security.md](Documentation/Security.md) | Authentication and security features |
 
@@ -146,7 +146,7 @@ Start Docker and run this in the project folder:
 dotnet test SimpleAuctions.slnx
 ```
 
-The tests start their own MySQL container with an empty database, so your normal database is not touched. The shared API test database is emptied between tests that use the reset fixture. The migration test uses a separate container with a legacy schema. The test containers are removed when the tests are done. You can read more in [Test.md](Test.md).
+The tests start their own MySQL container with an empty database, so your normal database is not touched. The shared API test database is emptied between tests that use the reset fixture. The migration test uses a separate container with a legacy schema. The test containers are removed when the tests are done. You can read more in [Test.md](Documentation/Test.md).
 
 | Test file | Type of test | What it tests |
 | --- | --- | --- |
@@ -182,7 +182,7 @@ To collect code coverage (using the test project's Coverlet collector):
 dotnet test SimpleAuctions.slnx --collect:"XPlat Code Coverage"
 ```
 
-The coverage report is written under the test project's `TestResults/` directory. See [Test.md](Test.md) for test documentation.
+The coverage report is written under the test project's `TestResults/` directory. See [Test.md](Documentation/Test.md) for test documentation.
 
 ### Postman tests
 
@@ -263,7 +263,7 @@ See [postman/README.md](postman/README.md) for detailed test instructions, admin
 
 - For **the automated xUnit tests** you do not need to prepare anything. They create their own database.
 - For **Postman tests**, use a dedicated test database. The administrator tests require a test administrator.
-- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](DatabaseTest.md). Only put test data in a database that is meant for testing.
+- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](Documentation/DatabaseTest.md). Only put test data in a database that is meant for testing.
 
 ## Deployed API
 

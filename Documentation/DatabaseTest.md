@@ -1,7 +1,6 @@
-
 # Test database and sample sellers
 
-The automated tests use fresh, isolated MySQL containers and create their own data. The optional [sample car script](Database/car-test-data.sql) is for a separate test database and is not run automatically.
+The automated tests use fresh, isolated MySQL containers and create their own data. The optional [sample car script](../Database/car-test-data.sql) is for a separate test database and is not run automatically.
 
 ## Test database isolation
 
@@ -18,6 +17,24 @@ The integration tests create their own MySQL containers. They do not require a m
 Postman and exploratory tests should use a separate database because they create users, auctions, bids and security audit records.
 
 Never run destructive reset scripts or disposable security tests against a production database.
+
+## Set up the database in Docker
+
+From the repository root in Git Bash, pass the name of an existing, running MySQL container:
+
+```bash
+bash Database/setup-docker.sh CONTAINER_NAME
+```
+
+The script prompts for the container's MySQL root password and runs `car-auctions.sql`. It creates `simple_car_auctions` and its tables if they do not already exist. It does not reset data, migrate existing tables, create the API's MySQL account, or change the automated test pipeline. Use only a local, isolated test container. The password is passed to the MySQL process through an environment variable; container administrators can inspect it while the command runs.
+
+After creating a seller through the API, optionally run the script with that seller's ID:
+
+```bash
+bash Database/setup-docker.sh CONTAINER_NAME SELLER_ID
+```
+
+The script checks that the seller exists and asks for confirmation before adding the eleven sample auctions. Each confirmed run adds another copy. Images are not included. See the root [README](../README.md) for configuring the API database account and connection.
 
 ## Database permissions
 
@@ -45,7 +62,7 @@ Keep permissions restricted to the intended application database.
 
 Database passwords and connection strings containing credentials must not be committed to source control.
 
-See the [README](README.md) for database setup and connection configuration.
+See the [README](../README.md) for database setup and connection configuration.
 
 ## Automatic database migration
 
@@ -152,11 +169,11 @@ Administrator privileges are assigned by an authorized database operator. There 
 
 Use this account only for testing.
 
-See [postman/README.md](postman/README.md) for instructions on running the administrator security tests.
+See [postman/README.md](../postman/README.md) for instructions on running the administrator security tests.
 
 ## Load the sample cars
 
-1. Create a test database using [car-auctions.sql](Database/car-auctions.sql), separate from any production database.
+1. Create a test database using [car-auctions.sql](../Database/car-auctions.sql), separate from any production database.
 2. Connect the API to that test database and create a test user with `POST /api/users`, including a valid CSRF token and cookie. Note the user ID in the response.
 3. Connect your SQL client to the same test database. Set the following variable in the SQL session, replacing `1` with the actual test user ID:
 
@@ -194,7 +211,7 @@ See [Test.md](Test.md) for image import instructions and how to run the automate
 
 ## Related documentation
 
-- [Project README](README.md)
+- [Project README](../README.md)
 - [Test documentation](Test.md)
-- [Authentication and security](Documentation/Security.md)
-- [Postman tests](postman/README.md)
+- [Authentication and security](Security.md)
+- [Postman tests](../postman/README.md)
