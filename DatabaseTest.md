@@ -2,6 +2,24 @@
 
 The automated tests use a fresh, isolated MySQL container and create their own data. The optional [sample car script](Database/car-test-data.sql) is for a separate test database and is not run automatically.
 
+## Set up the database in Docker
+
+From the repository root in Git Bash, pass the name of an existing, running MySQL container:
+
+```bash
+bash Database/setup-docker.sh CONTAINER_NAME
+```
+
+The script prompts for the container's MySQL root password and runs `car-auctions.sql`. It creates `simple_car_auctions` and its tables if they do not already exist. It does not reset data, migrate existing tables, create the API's MySQL account, or change the automated test pipeline. Use only a local, isolated test container. The password is passed to the MySQL process through an environment variable; container administrators can inspect it while the command runs.
+
+After creating a seller through the API, optionally run the script with that seller's ID:
+
+```bash
+bash Database/setup-docker.sh CONTAINER_NAME SELLER_ID
+```
+
+The script checks that the seller exists and asks for confirmation before adding the eleven sample auctions. Each confirmed run adds another copy. Images are not included. See the root [README](README.md) for configuring the API database account and connection.
+
 ## Load the sample cars
 
 1. Create a test database using [car-auctions.sql](Database/car-auctions.sql), separate from any production database.

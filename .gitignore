@@ -7,4 +7,5 @@
 !/Database/reset-car-auctions.sql
 !/Database/car-test-data.sql
 !/Database/car-test-image.sql
+!/Database/setup-docker.sh
 !/Database/sample-images/
