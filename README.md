@@ -1,116 +1,273 @@
-# Simple Auctions
+# MalmoCodeLab Auction
 
-A small starting point for the **Testing, Integration, Delivery** course project. A C#/.NET 10 Minimal API with MySQL and explicit SQL queries using MySqlConnector. The structure follows [MovieAPI](https://github.com/no92one/MovieAPI) and the course guides on REST and session login.
+This is an API for car auctions. It is built with C# and .NET 10 and saves everything in a MySQL database. We made it in the course **Test, integration, leverans** (MAI26MA), and we started from [WeeHorse/simple-auctions](https://github.com/WeeHorse/simple-auctions).
+
+A seller puts up a car with a starting price and can also set a buy now price. Buyers place bids, and every new bid must be at least 1000 kr higher than the last one. When the time is up, the highest bid wins.
+
+## Contents
+
+- [What you need](#what-you-need)
+- [Getting started](#getting-started)
+- [Running the tests](#running-the-tests)
+- [Test database and test data](#test-database-and-test-data)
+- [Deployed API](#deployed-api)
+- [Auction rules](#auction-rules)
+- [Endpoints](#endpoints)
+- [Project folders](#project-folders)
+- [Not done yet and risks](#not-done-yet-and-risks)
+- [Team](#team)
+
+More documents:
+
+| File | What it is about |
+| --- | --- |
+| [Documentation/Design.md](Documentation/Design.md) | How the system is built |
+| [Test.md](Test.md) | The automated tests |
+| [DatabaseTest.md](DatabaseTest.md) | Sample cars and images for the test database |
+| [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
+
+## What you need
+
+- .NET 10 SDK
+- Docker (for the database and for the tests)
+- MySQL 8.4, we run it in Docker
+- Postman if you want to test the API by hand
 
 ## Getting started
 
-You need the .NET 10 SDK and MySQL 8.0.16 or later (for example, MySQL 8.4).
-
-1. Clone the repository and go to the project directory.
-2. Run `Database/car-auctions.sql` in your SQL client to create the car-auction database and tables. This script is for a fresh database; it does not migrate existing tables.
-
-   To reset a local development database, run `Database/reset-car-auctions.sql` first, then run `Database/car-auctions.sql`. **The reset script deletes all existing data in `simple_car_auctions`; never run it against data you need.**
-3. Create a separate database account. Run this with an administrator account and choose your own password:
-
-```sql
-CREATE USER 'auctionuser'@'localhost' IDENTIFIED BY 'choose-your-own-password';
-GRANT SELECT, INSERT, UPDATE, DELETE ON simple_car_auctions.* TO 'auctionuser'@'localhost';
-```
-
-Adjust the host if MySQL runs in Docker, for example.
-
-4. Configure the local connection from the project directory:
+### 1. Clone the repo
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_car_auctions;User ID=auctionuser;Password=choose-your-own-password;"
+git clone https://github.com/n1cl4s/auction_app.git
+cd auction_app
+```
+
+### 2. Start MySQL in Docker
+
+Skip this if you already have a MySQL container running.
+
+```bash
+docker run -d --name auction-mysql -e MYSQL_ROOT_PASSWORD=your-root-password -p 3306:3306 mysql:8.4
+```
+
+### 3. Create the database
+
+The script `Database/car-auctions.sql` creates the database `simple_car_auctions` and all tables.
+
+```bash
+docker cp Database/car-auctions.sql auction-mysql:/tmp/car-auctions.sql
+docker exec -it auction-mysql mysql -uroot -p -e "source /tmp/car-auctions.sql"
+```
+
+If you want to start over with an empty database, run `Database/reset-car-auctions.sql` first. **It deletes all data in the database.**
+
+### 4. Create a user for the API
+
+The API should not log in as root, so we create its own user:
+
+```sql
+CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON simple_car_auctions.* TO 'auctionuser'@'%';
+```
+
+Write `'%'` and not `'localhost'` when MySQL runs in Docker. Otherwise the API is not let in.
+
+If the user already exists, change the password with:
+
+```sql
+ALTER USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
+```
+
+### 5. Connect the API to the database and start it
+
+The password is saved with user-secrets, so it never ends up on GitHub.
+
+```bash
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=auctionuser;Password=your-password;"
 dotnet run
 ```
 
-The API runs at `http://localhost:5000` with the included development profile. Configuration can also be supplied through the `ConnectionStrings__AuctionDatabase` environment variable. Do not commit real connection credentials.
+Now the API runs on `http://localhost:5000`. Check that it answers:
 
-## Auction images API
+```bash
+curl http://localhost:5000/
+```
 
-- `POST /api/auctions/{id}/images` stores one raw PNG or JPEG image (maximum 5 MiB). The request must be from the authenticated auction seller and use the matching image content type.
-- `GET /api/auctions/{id}/images` returns public image metadata and download URLs.
-- `GET /api/auctions/{id}/images/{imageId}` returns the image bytes.
+### 6. Make someone admin (if you need it)
 
-See [AuctionImages.http](AuctionImages.http) for example requests. Buy Now purchase persistence is available through the repository, but its REST endpoint is intentionally left for the separate auction-rules implementation.
+There is no endpoint for this. First register a user, then run this in the database:
 
-## Tests
+```sql
+UPDATE simple_car_auctions.users SET is_admin = TRUE WHERE email = 'admin@example.test';
+```
 
-The tests are in `SimpleAuctions.Tests` and use a separate MySQL 8.4 container. They require the .NET 10 SDK and a running Docker installation; no local MySQL server or test database needs to be configured.
+## Running the tests
 
-Run the entire test suite from the project root:
+### xUnit tests
+
+Start Docker and run this in the project folder:
 
 ```bash
 dotnet test SimpleAuctions.slnx
 ```
 
-Each test gets its own API client, and the test database is cleared between tests.
-Read more about the tests and the solution file in [Test.md](Test.md).
+The tests start their own MySQL container with an empty database, so your normal database is not touched. The database is emptied before every test, and the container is removed when the tests are done. You can read more in [Test.md](Test.md).
 
-## Structure
+| Test file | Type of test | What it tests |
+| --- | --- | --- |
+| `BidRulesTests.cs` | Unit test | The bid rules, without a database |
+| `UserRoleTests.cs` | Unit test | If a user is admin |
+| `TestDatabaseTests.cs` | Integration test | The reset script and buy now against the test database |
+| `UserAuthenticationTests.cs` | API test | Register, log in and out, admin |
+| `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
+| `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
+| `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
 
-| Part | Responsibility |
-| --- | --- |
-| `Program.cs` | Configuration, DI, sessions and endpoint registration |
-| `Models/` | User, Auction and Bid records |
-| `DTOs/` | API input and user responses without password hashes |
-| `Endpoints/` | HTTP, sessions, basic validation and responses |
-| `Repositories/` | Parameterized SQL and mapping from MySQL |
-| `Rules/BidRules.cs` | Bid rules that can be tested without a database |
-| `Database/script.sql` | Database and three tables |
+### Postman tests
 
-A bid goes from the endpoint to BidRepository, which checks that the auction exists, calls `BidRules.Validate(amount)` and saves the bid. The bid rules are intentionally incomplete: students should investigate and extend them.
+Start the API and run:
 
-## Database and rules
+```bash
+npx newman run postman/auction-api.postman_collection.json
+```
 
-| Table | Columns |
-| --- | --- |
-| users | id, email (unik), password_hash |
-| auctions | id, name, end_time, seller_id |
-| bids | id, amount, time, buyer_id, auction_id |
+You can also import the file in Postman and choose **Run collection**. See [postman/README.md](postman/README.md).
 
-- Auctions start immediately and must have a name and a future end time.
-- The bid amount may have at most two decimal places.
-- Login is required to create auctions and bids.
-- All times are stored in UTC. Send `endTime` as ISO 8601 with `Z` or an explicit offset.
-- Seller and buyer identities come from the session. The server sets the bid time.
-- Auction status is derived from the time.
-- There are no starting prices, reserve prices, hidden bids, admin roles, update/delete functions or alternative auction types.
+## Test database and test data
 
-`GET /api/auctions/{id}` also shows `ended`, `currentPrice`, `winnerId` and `bids`. The price is `null` before the first bid and the winner is `null` before the auction ends or if there are no bids. These values are not stored separately.
+- For **the automated tests** you do not need to prepare anything. They create their own database.
+- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](DatabaseTest.md). Only put test data in a database that is meant for testing.
+
+## Deployed API
+
+> **TODO:** Add the address when the API is deployed.
+
+## Auction rules
+
+The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs) and [BidRules.cs](Rules/BidRules.cs).
+
+**Create an auction**
+
+- You must be logged in, and you become the seller.
+- The auction must have a name (1–200 characters) and an end time in the future.
+- The starting price must be at least 1000 kr and in whole kronor.
+- The buy now price is not needed, but if there is one it must be higher than the starting price.
+- The auction starts right away.
+
+**Place a bid**
+
+- You must be logged in.
+- You cannot bid on your own auction.
+- You cannot bid when the auction has ended.
+- The bid must be in whole kronor and more than 0.
+- The first bid must be at least as big as the starting price.
+- Every new bid must be at least 1000 kr higher than the highest bid.
+
+**Result**
+
+- An auction is ongoing until its end time.
+- The highest bid is the current price. When the auction has ended, the highest bidder wins.
+- If nobody has bid, there is no winner.
+
+All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 
 ## Endpoints
 
-| Method | URL | Function |
-| --- | --- | --- |
-| POST | /api/users | Create a user |
-| GET | /api/users/{id} | View your own user (login required) |
-| POST | /api/auth/login | Log in |
-| GET | /api/auth/login | Check login status |
-| DELETE | /api/auth/login | Log out |
-| GET | /api/auctions | List auctions |
-| GET | /api/auctions/{id} | View auction, bids and result |
-| POST | /api/auctions | Create an auction |
-| GET | /api/auctions/{id}/bids | View bids |
-| POST | /api/auctions/{id}/bids | Place a bid |
+| Method | Address | What it does | Login |
+| --- | --- | --- | --- |
+| GET | `/` | Checks that the API is running | No |
+| POST | `/api/users` | Register a user | No |
+| GET | `/api/users/{id}` | Show your own user | Yes |
+| POST | `/api/auth/login` | Log in | No |
+| GET | `/api/auth/login` | Show who is logged in | Yes |
+| DELETE | `/api/auth/login` | Log out | No |
+| GET | `/api/auth/admin` | Check if you are admin | Admin |
+| GET | `/api/auctions` | List auctions, with filters and sorting | No |
+| GET | `/api/auctions/mine` | List your own auctions | Yes |
+| GET | `/api/auctions/{id}` | Show an auction with bids and result | No |
+| POST | `/api/auctions` | Create an auction | Yes |
+| GET | `/api/auctions/{id}/bids` | List bids, highest first | No |
+| POST | `/api/auctions/{id}/bids` | Place a bid | Yes |
+| GET | `/api/auctions/{id}/images` | List images | No |
+| GET | `/api/auctions/{id}/images/{imageId}` | Get one image | No |
+| POST | `/api/auctions/{id}/images` | Upload an image (PNG or JPEG, max 5 MB) | Seller |
 
-Example request bodies:
+### Filters and sorting
+
+You can add these to the address of `GET /api/auctions`:
+
+| Parameter | Example | What it does |
+| --- | --- | --- |
+| `search` | `?search=volvo` | Searches in name and car model |
+| `transmission` | `?transmission=manual` | Gearbox |
+| `fuelType` | `?fuelType=petrol` | Fuel |
+| `maxPrice` | `?maxPrice=500000` | Only auctions where the price is at most this |
+| `active` | `?active=true` | `true` = ongoing, `false` = ended |
+| `sort` | `?sort=price` | Sort by `endtime`, `price`, `name`, `year` or `mileage` |
+| `order` | `?order=desc` | `asc` = ascending (default), `desc` = descending |
+
+### Examples
+
+Register or log in:
 
 ```json
 { "email": "seller@example.test", "password": "DemoPassword123!" }
 ```
 
-The same format is used for user creation and login.
+Create an auction:
 
 ```json
-{ "name": "An old synthesizer", "endTime": "2030-01-01T12:00:00Z" }
+{
+  "name": "Volvo PV444",
+  "endTime": "2030-01-01T12:00:00Z",
+  "carModel": "Volvo PV444",
+  "modelYear": 1955,
+  "mileageKm": 120000,
+  "transmission": "manual",
+  "fuelType": "petrol",
+  "description": "Original condition.",
+  "color": "black",
+  "startingPrice": 100000,
+  "buyNowPrice": 250000
+}
 ```
 
-## Scope
+Place a bid:
 
-Session login follows the course's educational example using `HttpContext.Session`. Passwords are hashed with ASP.NET Core's `PasswordHasher`, and hashes are never returned to the client. Sessions are held in process memory, disappear on restart and are not shared between instances. Production mode requires HTTPS for the cookie. Production authentication, session rotation, CSRF protection and login rate limiting need to be addressed before real-world use.
+```json
+{ "amount": 101000 }
+```
 
-Extend this starting point with testing, documentation and small functional steps according to the project assignment.
-# auction_app
+Examples of how to upload images are in [AuctionImages.http](AuctionImages.http).
+
+## Project folders
+
+| Folder or file | What is in it |
+| --- | --- |
+| `Program.cs` | Starts the API and connects everything |
+| `Endpoints/` | Receives the requests and sends back responses |
+| `Repositories/` | SQL queries against the database |
+| `Rules/BidRules.cs` | The bid rules, which can be tested without a database |
+| `Models/` | User, auction, bid, buy now and images |
+| `DTOs/` | What is sent in and out, never passwords |
+| `Database/` | SQL scripts, test data and sample images |
+| `SimpleAuctions.Tests/` | The xUnit tests |
+| `postman/` | The Postman tests |
+| `Documentation/` | Design, architecture and class diagram |
+
+## Not done yet and risks
+
+- **Buy now** is saved in the database, but there is no endpoint to buy yet.
+- **Admin** can only be checked. There is no admin function yet, for example to cancel an auction.
+- **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
+- **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
+- **Security:** there is no CSRF protection and no limit on how many times you can try to log in.
+- **Mac:** AirPlay also uses port 5000. If you get `403 Forbidden` with an empty response and the header `Server: AirTunes`, turn off AirPlay Receiver in System Settings.
+
+## Team
+
+> **TODO:** Write who did what.
+
+| Name | GitHub | What they did |
+| --- | --- | --- |
+| | | |
