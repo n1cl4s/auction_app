@@ -1,7 +1,14 @@
+# Build output
 /bin
 /obj
 **/bin/
 **/obj/
+
+# Test results and code coverage
+**/TestResults/
+coverage-report/
+
+# Database files
 /Database/*
 !/Database/car-auctions.sql
 !/Database/reset-car-auctions.sql
