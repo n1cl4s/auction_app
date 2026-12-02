@@ -10,6 +10,7 @@ coverage-report/
 
 # Database files
 /Database/*
+!/Database/DatabaseMigrator.cs
 !/Database/car-auctions.sql
 !/Database/reset-car-auctions.sql
 !/Database/car-test-data.sql
