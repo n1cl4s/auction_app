@@ -1,0 +1,113 @@
+using MySqlConnector;
+using Testcontainers.MySql;
+
+namespace SimpleAuctions.Tests;
+
+public class DatabaseMigrationTests
+{
+    [Fact]
+    public async Task ExistingDatabase_ShouldBeMigrated()
+    {
+        // Arrange: Create an isolated legacy database.
+        await using var database = new MySqlBuilder("mysql:8.4")
+            .WithDatabase("simple_car_auctions")
+            .WithUsername("root")
+            .WithPassword("test-password")
+            .Build();
+
+        await database.StartAsync();
+
+        var connectionString = database.GetConnectionString();
+
+        await using var connection =
+            new MySqlConnection(connectionString);
+
+        await connection.OpenAsync();
+
+        await using var legacySchema = new MySqlCommand(
+            """
+            CREATE TABLE users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                email VARCHAR(254) NOT NULL UNIQUE,
+                password_hash VARCHAR(512) NOT NULL
+            ) ENGINE=InnoDB;
+
+            INSERT INTO users (email, password_hash)
+            VALUES ('existing@example.com', 'existing-hash');
+            """,
+            connection);
+
+        await legacySchema.ExecuteNonQueryAsync();
+
+        // Act: Start the application twice to verify
+        // that the migration can safely be repeated.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await using var factory =
+                new AuctionApiFactory(connectionString);
+
+            using var client = factory.CreateClient();
+
+            using var response = await client.GetAsync("/");
+            response.EnsureSuccessStatusCode();
+        }
+
+        // Assert: All required security columns exist.
+        await using var columnsCommand = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = 'users'
+                AND COLUMN_NAME IN (
+                    'is_admin',
+                    'failed_login_attempts',
+                    'lockout_end',
+                    'is_blocked',
+                    'blocked_at',
+                    'blocked_by',
+                    'block_reason',
+                    'session_version'
+                );
+            """,
+            connection);
+
+        var columnCount = Convert.ToInt32(
+            await columnsCommand.ExecuteScalarAsync());
+
+        Assert.Equal(8, columnCount);
+
+        // Verify that existing user data is preserved.
+        await using var userCommand = new MySqlCommand(
+            """
+            SELECT COUNT(*) FROM users
+            WHERE email = 'existing@example.com'
+                AND password_hash = 'existing-hash'
+                AND is_admin = FALSE
+                AND is_blocked = FALSE
+                AND failed_login_attempts = 0
+                AND session_version = 0;
+            """,
+            connection);
+
+        var userCount = Convert.ToInt32(
+            await userCommand.ExecuteScalarAsync());
+
+        Assert.Equal(1, userCount);
+
+        // Verify that the audit log table exists.
+        await using var auditCommand = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = 'audit_logs';
+            """,
+            connection);
+
+        var auditTableCount = Convert.ToInt32(
+            await auditCommand.ExecuteScalarAsync());
+
+        Assert.Equal(1, auditTableCount);
+    }
+}

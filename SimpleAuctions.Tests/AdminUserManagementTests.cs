@@ -391,6 +391,16 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Created, initialAuction.StatusCode);
 
+        // Obtain a valid CSRF token before the session is revoked.
+        using var tokenResponse = await userClient.GetAsync("/api/auth/csrf");
+        Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
+
+        using var tokenJson = JsonDocument.Parse(
+            await tokenResponse.Content.ReadAsStringAsync());
+
+        var csrfToken = tokenJson.RootElement.GetProperty("token").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(csrfToken));
+
         // Block the authenticated user
         using var blockResponse = await adminClient.PatchAsJsonAsync(
             $"/api/admin/users/{user.Id}/block",
@@ -398,9 +408,16 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.NoContent, blockResponse.StatusCode);
 
-        // Act - Attempt to create an auction using the existing session
-        using var response = await userClient.PostAsJsonAsync(
-            "/api/auctions", auction);
+        // Act - Send the auction request with the original session and token.
+        // An explicit token prevents the test handler from fetching a new one.
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auctions")
+        {
+            Content = JsonContent.Create(auction)
+        };
+
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken!);
+
+        using var response = await userClient.SendAsync(request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

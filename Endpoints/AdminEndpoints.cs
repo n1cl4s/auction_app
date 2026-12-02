@@ -1,5 +1,5 @@
-
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -16,7 +16,7 @@ public static class AdminEndpoints
             HttpContext context,
             UserRepository repository) =>
         {
-            int? adminId = context.Session.GetInt32("UserId");
+            int? adminId = AuthenticationSession.GetUserId(context);
 
             // Verify authentication
             if (adminId is null)
@@ -43,7 +43,7 @@ public static class AdminEndpoints
             HttpContext context,
             UserRepository repository) =>
         {
-            int? adminId = context.Session.GetInt32("UserId");
+            int? adminId = AuthenticationSession.GetUserId(context);
 
             // Verify authentication
             if (adminId is null)
@@ -114,7 +114,7 @@ public static class AdminEndpoints
             HttpContext context,
             UserRepository repository) =>
         {
-            int? adminId = context.Session.GetInt32("UserId");
+            int? adminId = AuthenticationSession.GetUserId(context);
 
             // Verify authentication
             if (adminId is null)

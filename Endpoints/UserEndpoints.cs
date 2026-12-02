@@ -4,6 +4,7 @@ using MySqlConnector;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -30,10 +31,12 @@ public static class UserEndpoints
                 return Results.Conflict(new { message = "Email is already registered." });
             }
         });
-        // Endast egen användare; inga lösenordshashar i API-svaren.
+
+        // Users can only access their own profile.
+        // Password hashes are never included in API responses.
         app.MapGet("/api/users/{id:int}", async (int id, HttpContext context, UserRepository repository) =>
         {
-            int? userId = context.Session.GetInt32("UserId");
+            int? userId = AuthenticationSession.GetUserId(context);
             if (userId is null) return Results.Unauthorized();
             if (id != userId) return Results.StatusCode(403);
             var user = await repository.GetById(id);

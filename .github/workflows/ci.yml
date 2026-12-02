@@ -1,3 +1,4 @@
+
 name: CI
 
 # Runs on every push and pull request to dev and main.
@@ -69,6 +70,7 @@ jobs:
     name: Postman API tests (Newman)
     runs-on: ubuntu-latest
     needs: build-and-test
+
     services:
       mysql:
         image: mysql:8.4
@@ -77,14 +79,17 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-test-password"
+          --health-cmd="mysql --protocol=TCP -h 127.0.0.1 -uroot -pci-test-password -e 'SELECT 1'"
           --health-interval=5s
           --health-timeout=5s
-          --health-retries=20
+          --health-retries=30
+          --health-start-period=30s
+
     env:
       # Throwaway database that only lives during this job
       ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=root;Password=ci-test-password;"
       ASPNETCORE_ENVIRONMENT: Development
+
     steps:
       - uses: actions/checkout@v5
 
@@ -92,18 +97,23 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # MySQL can report healthy before it accepts TCP connections, so wait until it does.
+      # Wait until MySQL accepts TCP connections and SQL queries.
       - name: Wait for MySQL
+        timeout-minutes: 5
         run: |
           for i in $(seq 1 30); do
-            if mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password -e "SELECT 1" > /dev/null 2>&1; then
-              echo "MySQL is ready"
+            if mysql --protocol=TCP -h 127.0.0.1 -P 3306 \
+              -uroot -pci-test-password --connect-timeout=3 \
+              -e "SELECT 1"; then
+              echo "MySQL is ready."
               exit 0
             fi
-            echo "Waiting for MySQL ($i)..."
-            sleep 2
+
+            echo "Waiting for MySQL ($i/30)..."
+            sleep 5
           done
-          echo "::error::MySQL did not start"
+
+          echo "::error::MySQL failed to become ready."
           exit 1
 
       - name: Create the test database
@@ -146,6 +156,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+
     steps:
       - uses: actions/checkout@v5
 

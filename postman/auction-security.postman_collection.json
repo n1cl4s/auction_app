@@ -1,13 +1,63 @@
 {
   "info": {
     "name": "MalmoCodeLab Auction - Security tests",
-    "description": "Run one folder at a time against an isolated test API, freshly started or idle for at least 61 seconds. Never use a production API. Admin folder requires a pre-created test administrator (adminEmail and adminPassword environment variables). Rate-limit folder uses a new disposable user and intentionally triggers HTTP 429; leave the account locked after the test. Use --timeout-script 90000 with Newman. Do not export runtime session variables or credentials. Start with an empty cookie jar; explicit Cookie headers keep admin and target sessions separate. Audit database rows are tested by xUnit.",
+    "description": "Run one folder at a time against an isolated test API, freshly started or idle for at least 61 seconds. Never use a production API. Admin folder requires a pre-created test administrator (adminEmail and adminPassword environment variables). Rate-limit folder uses a new disposable user and intentionally triggers HTTP 429; leave the account locked after the test. Use --timeout-script 90000 with Newman. Do not export runtime session variables or credentials. Start with an empty cookie jar; explicit Cookie headers keep admin and target sessions separate. Audit database rows are tested by xUnit.\n\nCSRF: explicit GET /api/auth/csrf requests obtain a token and matching cookie before unsafe requests. The cookie jar remains disabled to keep independent sessions separate. The CSRF protection folder covers registration and logout with missing, invalid and valid tokens, plus logout without the antiforgery cookie. Run folders separately with a fresh or idle API.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "Rate limiting and account lockout",
       "item": [
+        {
+          "name": "CSRF token - Register disposable lockout user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
         {
           "name": "Register disposable lockout user",
           "request": {
@@ -16,6 +66,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -63,6 +121,56 @@
           }
         },
         {
+          "name": "CSRF token - Failed login attempt 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Failed login attempt 1",
           "request": {
             "method": "POST",
@@ -70,6 +178,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -100,6 +216,56 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "CSRF token - Failed login attempt 2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
                 ]
               }
             }
@@ -116,6 +282,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -146,6 +320,56 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "CSRF token - Failed login attempt 3",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
                 ]
               }
             }
@@ -162,6 +386,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -192,6 +424,56 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "CSRF token - Failed login attempt 4",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
                 ]
               }
             }
@@ -208,6 +490,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -238,6 +528,56 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "CSRF token - Failed login attempt 5",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
                 ]
               }
             }
@@ -254,6 +594,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -293,6 +641,56 @@
           }
         },
         {
+          "name": "CSRF token - Sixth login attempt is rate limited",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Sixth login attempt is rate limited",
           "request": {
             "method": "POST",
@@ -300,6 +698,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -339,6 +745,56 @@
           }
         },
         {
+          "name": "CSRF token - Correct password still denied after rate-limit window resets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Correct password still denied after rate-limit window resets",
           "request": {
             "method": "POST",
@@ -346,6 +802,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -388,7 +852,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
-                  "pm.collectionVariables.set(\"securityRateFolderRan\", true);"
+                  "pm.collectionVariables.set(\"securityRateFolderRan\", true);",
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
                 ]
               }
             }
@@ -403,6 +869,56 @@
       "name": "Admin management and session revocation",
       "item": [
         {
+          "name": "CSRF token - Register disposable user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Register disposable user",
           "request": {
             "method": "POST",
@@ -410,6 +926,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -470,6 +994,56 @@
           }
         },
         {
+          "name": "CSRF token - Log in as test administrator",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Log in as test administrator",
           "request": {
             "method": "POST",
@@ -477,6 +1051,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -605,6 +1187,56 @@
           }
         },
         {
+          "name": "CSRF token - Log in as disposable user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Log in as disposable user",
           "request": {
             "method": "POST",
@@ -612,6 +1244,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -696,6 +1336,61 @@
           }
         },
         {
+          "name": "CSRF token - Block disposable user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{securityAdminCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Block disposable user",
           "request": {
             "method": "PATCH",
@@ -706,7 +1401,11 @@
               },
               {
                 "key": "Cookie",
-                "value": "{{securityAdminCookie}}"
+                "value": "{{securityAdminCookie}}; {{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -791,6 +1490,56 @@
           }
         },
         {
+          "name": "CSRF token - Blocked user cannot log in",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Blocked user cannot log in",
           "request": {
             "method": "POST",
@@ -798,6 +1547,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -837,13 +1594,72 @@
           }
         },
         {
+          "name": "CSRF token - Unblock disposable user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{securityAdminCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Unblock disposable user",
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Cookie",
-                "value": "{{securityAdminCookie}}"
+                "value": "{{securityAdminCookie}}; {{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -913,6 +1729,56 @@
           }
         },
         {
+          "name": "CSRF token - Fresh login succeeds after unblocking",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Fresh login succeeds after unblocking",
           "request": {
             "method": "POST",
@@ -920,6 +1786,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -1004,13 +1878,72 @@
           }
         },
         {
+          "name": "CSRF token - Log out disposable user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{securityUserCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Log out disposable user",
           "request": {
             "method": "DELETE",
             "header": [
               {
                 "key": "Cookie",
-                "value": "{{securityUserCookie}}"
+                "value": "{{securityUserCookie}}; {{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -1078,13 +2011,72 @@
           }
         },
         {
+          "name": "CSRF token - Log out administrator",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{securityAdminCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Log out administrator",
           "request": {
             "method": "DELETE",
             "header": [
               {
                 "key": "Cookie",
-                "value": "{{securityAdminCookie}}"
+                "value": "{{securityAdminCookie}}; {{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
               }
             ],
             "url": {
@@ -1106,7 +2098,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));",
-                  "[\"securityAdminCookie\", \"securityUserCookie\"].forEach(k => pm.collectionVariables.unset(k));"
+                  "[\"securityAdminCookie\", \"securityUserCookie\"].forEach(k => pm.collectionVariables.unset(k));",
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
                 ]
               }
             }
@@ -1116,6 +2110,714 @@
           }
         }
       ]
+    },
+    {
+      "name": "CSRF protection",
+      "item": [
+        {
+          "name": "CSRF token - anonymous registration",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");",
+                  "pm.collectionVariables.unset(\"csrfTestSessionCookie\");",
+                  "pm.collectionVariables.set(\"csrfTestEmail\", \"csrf-\" + Date.now() + \"-\" + Math.random().toString(36).slice(2) + \"@example.test\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Register with missing CSRF token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{csrfTestEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Request was rejected by CSRF protection\", () => {",
+                  "  pm.expect(pm.response.json().message).to.eql(\"Missing or invalid CSRF token.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Register with invalid CSRF token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "invalid-token"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{csrfTestEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Request was rejected by CSRF protection\", () => {",
+                  "  pm.expect(pm.response.json().message).to.eql(\"Missing or invalid CSRF token.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Register with valid CSRF token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{csrfTestEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "CSRF token - anonymous login",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Log in with valid CSRF token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{csrfTestEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Authenticated session belongs to the test user\", () => {",
+                  "  pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get(\"csrfTestEmail\"));",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Session=\"));",
+                  "  pm.expect(cookie, \"Session cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"csrfTestSessionCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "CSRF token - authenticated user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSRF token endpoint returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token and matching cookie are returned\", () => {",
+                  "  const token = pm.response.json().token;",
+                  "  const cookie = pm.response.headers.all().find(h => h.key.toLowerCase() === \"set-cookie\" && h.value.startsWith(\"SimpleAuctions.Csrf=\"));",
+                  "  pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(cookie, \"CSRF cookie is present\").to.exist;",
+                  "  pm.collectionVariables.set(\"securityCsrfToken\", token);",
+                  "  pm.collectionVariables.set(\"securityCsrfCookie\", cookie.value.split(\";\")[0]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Log out with missing CSRF token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}; {{securityCsrfCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Request was rejected by CSRF protection\", () => {",
+                  "  pm.expect(pm.response.json().message).to.eql(\"Missing or invalid CSRF token.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Verify session after missing CSRF token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Rejected logout preserved the session\", () => pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get(\"csrfTestEmail\")));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Log out with invalid CSRF token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}; {{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "invalid-token"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Request was rejected by CSRF protection\", () => {",
+                  "  pm.expect(pm.response.json().message).to.eql(\"Missing or invalid CSRF token.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Verify session after invalid CSRF token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Rejected logout preserved the session\", () => pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get(\"csrfTestEmail\")));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Log out with valid token without CSRF cookie",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Request was rejected by CSRF protection\", () => {",
+                  "  pm.expect(pm.response.json().message).to.eql(\"Missing or invalid CSRF token.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Verify session after valid token without CSRF cookie",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Rejected logout preserved the session\", () => pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get(\"csrfTestEmail\")));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Log out with valid CSRF token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}; {{securityCsrfCookie}}"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{securityCsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Verify session after valid CSRF token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{csrfTestSessionCookie}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "pm.collectionVariables.unset(\"securityCsrfToken\");",
+                  "pm.collectionVariables.unset(\"securityCsrfCookie\");",
+                  "pm.collectionVariables.unset(\"csrfTestSessionCookie\");",
+                  "pm.collectionVariables.unset(\"csrfTestEmail\");"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ],
+      "description": "Run independently against an isolated test API. Uses an explicit session cookie and matching CSRF cookie. Negative requests must be rejected by the CSRF middleware without ending the session."
     }
   ],
   "variable": [

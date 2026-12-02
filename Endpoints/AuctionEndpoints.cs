@@ -1,5 +1,6 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -17,7 +18,7 @@ public static class AuctionEndpoints
         // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
         {
-            int? sellerId = context.Session.GetInt32("UserId");
+            int? sellerId = AuthenticationSession.GetUserId(context);
             if (sellerId is null) return Results.Unauthorized();
             return Results.Ok(await repository.GetBySeller(sellerId.Value));
         });
@@ -51,7 +52,7 @@ public static class AuctionEndpoints
         });
         group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
         {
-            int? sellerId = context.Session.GetInt32("UserId");
+            int? sellerId = AuthenticationSession.GetUserId(context);
             if (sellerId is null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
                 || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)

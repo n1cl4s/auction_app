@@ -376,4 +376,94 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         Assert.Equal(0, updatedUser.FailedLoginAttempts);
         Assert.Null(updatedUser.LockoutEnd);
     }
+
+    [Fact]
+    public async Task Login_ShouldRotateSessionAndInvalidatePreviousSession()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var firstEmail = TestData.UniqueEmail();
+        var secondEmail = TestData.UniqueEmail();
+
+        using var firstRegistration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email = firstEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, firstRegistration.StatusCode);
+
+        using var secondRegistration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email = secondEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, secondRegistration.StatusCode);
+
+        // Authenticate the first user and capture the session cookie.
+        using var firstLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = firstEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, firstLogin.StatusCode);
+
+        var oldCookie = firstLogin.Headers
+            .GetValues("Set-Cookie")
+            .Single(cookie => cookie.StartsWith(
+                "SimpleAuctions.Session=", StringComparison.Ordinal))
+            .Split(';')[0];
+
+        // Verify that the captured cookie grants access before rotation.
+        using var originalClient = fixture.CreateClient();
+        originalClient.DefaultRequestHeaders.Add("Cookie", oldCookie);
+
+        using var originalProfile = await originalClient.GetAsync(
+            "/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.OK, originalProfile.StatusCode);
+
+        using var originalJson = JsonDocument.Parse(
+            await originalProfile.Content.ReadAsStringAsync());
+
+        Assert.Equal(
+            firstEmail,
+            originalJson.RootElement.GetProperty("user")
+                .GetProperty("email").GetString());
+
+        // Act - Authenticate another user using the same client.
+        using var secondLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = secondEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, secondLogin.StatusCode);
+
+        // Verify that the current session belongs to the second user.
+        using var newProfile = await client.GetAsync("/api/auth/login");
+        Assert.Equal(HttpStatusCode.OK, newProfile.StatusCode);
+
+        using var profileJson = JsonDocument.Parse(
+            await newProfile.Content.ReadAsStringAsync());
+
+        Assert.Equal(
+            secondEmail,
+            profileJson.RootElement.GetProperty("user")
+                .GetProperty("email").GetString());
+
+        // Assert - The previous session must no longer grant access.
+        using var replayClient = fixture.CreateClient();
+        replayClient.DefaultRequestHeaders.Add("Cookie", oldCookie);
+
+        using var oldProfile = await replayClient.GetAsync("/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, oldProfile.StatusCode);
+
+        // Verify that a different, non-empty session cookie was issued.
+        var newCookie = secondLogin.Headers
+            .GetValues("Set-Cookie")
+            .Where(cookie => cookie.StartsWith(
+                "SimpleAuctions.Session=", StringComparison.Ordinal))
+            .Select(cookie => cookie.Split(';')[0])
+            .Last(cookie => cookie.Length > "SimpleAuctions.Session=".Length);
+
+        Assert.NotEqual(oldCookie, newCookie);
+    }
 }

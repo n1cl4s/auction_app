@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MalmoCodeLab Auction - API tests",
-    "description": "Automated API tests for the auction API (TASK-19).\n\nRun the whole collection from top to bottom (Run collection in Postman, or Newman). Every run creates new users, so it can be run many times against the same database.\n\nRules that are tested (from Rules/BidRules.cs and AuctionEndpoints.cs):\n- Starting price at least 1000 kr, whole kronor\n- Buy now price must be higher than the starting price\n- First bid at least the starting price\n- Every new bid at least 1000 kr above the highest bid, whole kronor\n- The seller cannot bid on their own auction (403)\n- You must be logged in to create auctions and bids (401)\n\nSecurity additions: unauthorized and forbidden admin operations, safe login response, and a 61-second pause before the sixth login. Run against a fresh or idle test API with no concurrent login traffic. Newman: use --timeout-script 90000. Admin success, lockout and rate-limit scenarios are in auction-security.postman_collection.json.",
+    "description": "Automated API tests for the auction API (TASK-19).\n\nRun the whole collection from top to bottom (Run collection in Postman, or Newman). Every run creates new users, so it can be run many times against the same database.\n\nRules that are tested (from Rules/BidRules.cs and AuctionEndpoints.cs):\n- Starting price at least 1000 kr, whole kronor\n- Buy now price must be higher than the starting price\n- First bid at least the starting price\n- Every new bid at least 1000 kr above the highest bid, whole kronor\n- The seller cannot bid on their own auction (403)\n- You must be logged in to create auctions and bids (401)\n\nSecurity additions: unauthorized and forbidden admin operations, safe login response, and a 61-second pause before the sixth login. Run against a fresh or idle test API with no concurrent login traffic. Newman: use --timeout-script 90000. Admin success, lockout and rate-limit scenarios are in auction-security.postman_collection.json.\n\nCSRF protection: the collection-level pre-request script fetches a fresh token from GET /api/auth/csrf before every state-changing request and sends it in X-CSRF-TOKEN. Keep the cookie jar enabled and use the same baseUrl for all requests. Use a fresh Newman run or clear stale API cookies in Postman before starting. The existing login rate-limit pause is unchanged.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -20,7 +20,29 @@
           "}",
           "// End time in 7 days, and one in the past",
           "pm.collectionVariables.set('futureEndTime', new Date(Date.now() + 7*24*60*60*1000).toISOString());",
-          "pm.collectionVariables.set('pastEndTime', new Date(Date.now() - 24*60*60*1000).toISOString());"
+          "pm.collectionVariables.set('pastEndTime', new Date(Date.now() - 24*60*60*1000).toISOString());",
+          "",
+          "// Fetch a fresh CSRF token for every state-changing request.",
+          "// Postman/Newman must keep the authentication and antiforgery cookies enabled.",
+          "const csrfMethod = pm.request.method.toUpperCase();",
+          "if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(csrfMethod)) {",
+          "  pm.request.headers.remove('X-CSRF-TOKEN');",
+          "  const csrfBaseUrl = pm.variables.replaceIn('{{baseUrl}}').replace(/\\/+$/, '');",
+          "  pm.sendRequest({",
+          "    url: csrfBaseUrl + '/api/auth/csrf',",
+          "    method: 'GET',",
+          "    header: { Accept: 'application/json' }",
+          "  }, function (error, response) {",
+          "    if (error || !response || response.code !== 200) {",
+          "      throw new Error('CSRF token request failed: ' + (error ? error.message : (response ? response.code : 'no response')));",
+          "    }",
+          "    const token = response.json().token;",
+          "    if (typeof token !== 'string' || !token.trim()) {",
+          "      throw new Error('The API did not return a valid CSRF token.');",
+          "    }",
+          "    pm.request.headers.upsert({ key: 'X-CSRF-TOKEN', value: token });",
+          "  });",
+          "}"
         ]
       }
     }

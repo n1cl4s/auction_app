@@ -1,6 +1,7 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -48,7 +49,7 @@ public static class AuctionImageEndpoints
             AuctionImageRepository images,
             CancellationToken cancellationToken) =>
         {
-            int? userId = context.Session.GetInt32("UserId");
+            int? userId = AuthenticationSession.GetUserId(context);
             if (userId is null)
                 return Results.Unauthorized();
 

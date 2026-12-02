@@ -1,5 +1,5 @@
-
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Middleware;
 
@@ -10,29 +10,36 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
         UserRepository repository,
         AuditLogRepository auditLogRepository)
     {
-        int? userId = context.Session.GetInt32("UserId");
-        int? sessionVersion = context.Session.GetInt32("SessionVersion");
+        int? userId = AuthenticationSession.GetUserId(context);
+
+        int? sessionVersion =
+            AuthenticationSession.GetSessionVersion(context);
 
         if (userId.HasValue)
         {
             // Verify that the authenticated user still has access.
             var user = await repository.GetById(userId.Value);
 
+            // Verify that the authentication session is still active.
+            var isActive = AuthenticationSession.IsActive(context);
+
             // Reject deleted users, blocked users and revoked sessions.
             if (user is null
                 || user.IsBlocked
-                || sessionVersion != user.SessionVersion)
+                || sessionVersion != user.SessionVersion
+                || !isActive)
             {
                 // Determine why the session is no longer valid.
                 var reason = user is null
                     ? "User no longer exists."
                     : user.IsBlocked
                         ? "Account blocked."
-                        : "Session version mismatch.";
+                        : sessionVersion != user.SessionVersion
+                            ? "Session version mismatch."
+                            : "Authentication session is no longer active.";
 
-                // Clear the session and remove the session cookie.
-                context.Session.Clear();
-                context.Response.Cookies.Delete("SimpleAuctions.Session");
+                // Revoke the session and remove the authentication cookie.
+                await AuthenticationSession.SignOutAsync(context);
 
                 // Record the rejected session in the audit log.
                 await auditLogRepository.CreateAsync(
@@ -45,6 +52,16 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
 
                 return;
             }
+        }
+        else if (context.User.Identity?.IsAuthenticated == true)
+        {
+            // Reject authenticated identities without a valid user ID.
+            await AuthenticationSession.SignOutAsync(context);
+
+            context.Response.StatusCode =
+                StatusCodes.Status401Unauthorized;
+
+            return;
         }
 
         // Continue processing the request.

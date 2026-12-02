@@ -1,13 +1,46 @@
 {
   "info": {
     "name": "Simple Auctions - Utforskande",
-    "description": "Utforskande testning av det befintliga API:t. Kör Setup först. Postman har bara en sessionscookie åt gången: den du loggade in som sist gäller.",
+    "description": "Utforskande, manuell testning av bilauktions-API:t. Använd Send för ett anrop i taget. Kör Setup för att registrera två testkonton och skapa en auktion som säljare. Växla mellan säljare och köpare via Setup enligt instruktionerna i varje mapp. Postman använder den senaste inloggade sessionen. Cookies måste vara aktiverade. CSRF-token hämtas automatiskt före varje skrivande anrop. API:t tillåter fem inloggningsanrop per minut och IP; låt 61 sekunder gå utan inloggningsanrop om gränsen nås. Använd endast en lokal testdatabas. Samlingen är inte avsedd för en automatisk Newman-körning i sin helhet.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000" },
-    { "key": "auctionId", "value": "" },
-    { "key": "shortAuctionId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "auctionId",
+      "value": ""
+    },
+    {
+      "key": "shortAuctionId",
+      "value": ""
+    },
+    {
+      "key": "exploratoryRunId",
+      "value": ""
+    },
+    {
+      "key": "sellerEmail",
+      "value": ""
+    },
+    {
+      "key": "buyerEmail",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "PostmanTest123!"
+    },
+    {
+      "key": "futureEndTime",
+      "value": ""
+    },
+    {
+      "key": "shortEndTime",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -17,74 +50,157 @@
           "name": "Registrera säljare",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/users",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"saljare@test.se\",\n  \"password\": \"test123\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Registrera köpare",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/users",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"kopare@test.se\",\n  \"password\": \"test123\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Login säljare",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"saljare@test.se\",\n  \"password\": \"test123\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
-        },
-        {
-          "name": "Login köpare",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/api/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"kopare@test.se\",\n  \"password\": \"test123\"\n}", "options": { "raw": { "language": "json" } } }
-          }
-        },
-        {
-          "name": "Vem är inloggad?",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/login" }
-        },
-        {
-          "name": "Logga ut",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/auth/login" }
         },
         {
           "name": "Skapa auktion (som säljare)",
           "event": [
             {
               "listen": "test",
-              "script": { "type": "text/javascript", "exec": [
-                "if (pm.response.code === 201) {",
-                "  pm.collectionVariables.set(\"auctionId\", pm.response.json().id);",
-                "}"
-              ] }
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"auctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "  // Only keep the ID of an auction created successfully.",
+                  "  pm.collectionVariables.set(\"auctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions",
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Racercykel Crescent\",\n  \"endTime\": \"2026-12-31T18:00:00Z\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Utforskande\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Visa auktion",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions/{{auctionId}}" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
+          }
         },
         {
           "name": "Lista auktioner",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions"
+          }
+        },
+        {
+          "name": "Login köpare",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vem är inloggad?",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Logga ut",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
         }
-      ]
+      ],
+      "description": "Registrera säljare och köpare (201; 409 om samma testkonto redan finns). Logga in som säljare, skapa auktionen (201), visa och lista den. Logga sedan in som köpare vid behov. Logga ut endast när du vill avsluta sessionen. För en ny uppsättning testkonton, rensa exploratoryRunId, auctionId och shortAuctionId i samlingens variabler och kör Setup igen."
     },
     {
       "name": "TM-01 Dubblett av auktion (som säljare)",
@@ -93,25 +209,55 @@
           "name": "Skapa auktion 1",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions",
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dubblettcykel\",\n  \"endTime\": \"2026-12-31T18:00:00Z\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Dubblett\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Skapa auktion 2 (identisk)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions",
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dubblettcykel\",\n  \"endTime\": \"2026-12-31T18:00:00Z\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Dubblett\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Lista auktioner",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions"
+          }
         }
-      ]
+      ],
+      "description": "Logga in som säljare via Setup. Skapa två identiska auktioner och observera om båda accepteras eller om en dubblett nekas; detta är en utforskande kontroll."
     },
     {
       "name": "TM-02..05 Felaktiga bud (som köpare)",
@@ -120,66 +266,149 @@
           "name": "TM-02 Bud 0 kr",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 0\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "TM-03 Negativt bud",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": -100\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "TM-04 steg 1: Bud 500",
+          "name": "TM-04 steg 1: Bud 1000",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 500\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "TM-04 steg 2: Lägre bud 300",
+          "name": "TM-04 steg 2: Lägre bud 900",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 300\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 900\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "TM-05 Lika bud 500",
+          "name": "TM-05 Lika bud 1000",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 500\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Visa auktion (kolla currentPrice och bids)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions/{{auctionId}}" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
+          }
         }
-      ]
+      ],
+      "description": "Logga in som köpare via Setup. Använd en ny auktion från Setup med startpris 1000 kr och utan tidigare bud. Bud 0 och negativa bud ska nekas. Första budet 1000 kr ska kunna accepteras, därefter ska ett lägre eller lika stort bud nekas."
     },
     {
       "name": "TM-06 Bud på egen auktion (som säljare)",
       "item": [
         {
-          "name": "Bud 600 som säljaren",
+          "name": "Bud 2000 som säljaren",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 600\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
-      ]
+      ],
+      "description": "Logga in som säljaren som skapade auctionId via Setup. Ett annars giltigt bud på egen auktion ska nekas med 403."
     },
     {
       "name": "TM-07 Bud efter sluttid",
@@ -189,68 +418,136 @@
           "event": [
             {
               "listen": "prerequest",
-              "script": { "type": "text/javascript", "exec": [
-                "const end = new Date(Date.now() + 2 * 60 * 1000).toISOString();",
-                "pm.collectionVariables.set(\"shortEndTime\", end);"
-              ] }
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const end = new Date(Date.now() + 2 * 60 * 1000).toISOString();",
+                  "pm.collectionVariables.set(\"shortEndTime\", end);"
+                ]
+              }
             },
             {
               "listen": "test",
-              "script": { "type": "text/javascript", "exec": [
-                "if (pm.response.code === 201) {",
-                "  pm.collectionVariables.set(\"shortAuctionId\", pm.response.json().id);",
-                "}"
-              ] }
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"shortAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "  // Only keep the ID of an auction created successfully.",
+                  "  pm.collectionVariables.set(\"shortAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions",
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Kort auktion\",\n  \"endTime\": \"{{shortEndTime}}\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Kort auktion\",\n  \"endTime\": \"{{shortEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "Steg 2: Bud 500 innan sluttid (som köpare)",
+          "name": "Steg 2: Bud 1000 innan sluttid (som köpare)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 500\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "Steg 4: Bud 600 EFTER sluttid (vänta 2 min först)",
+          "name": "Steg 4: Bud 2000 EFTER sluttid (vänta tills shortEndTime passerat)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 600\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Steg 5: Visa auktion (kolla ended och winnerId)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}"
+          }
         }
-      ]
+      ],
+      "description": "Logga in som säljare och skapa den korta auktionen. Byt till köpare via Setup och lägg första budet innan sluttid. Vänta tills shortEndTime har passerat (två minuter från skapandet) innan nästa bud. Budet efter sluttid ska nekas. Om tiden hinner passera före första budet, skapa en ny kort auktion."
     },
     {
       "name": "TM-08 Bud utan inloggning",
       "item": [
         {
           "name": "Logga ut",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/auth/login" }
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
         },
         {
-          "name": "Bud 700 utan inloggning",
+          "name": "Bud 1000 utan inloggning",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 700\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
-      ]
+      ],
+      "description": "Logga ut innan budet skickas. Bud utan autentiserad session ska nekas med 401, även om CSRF-token är giltig."
     },
     {
       "name": "Gränsvärden (som köpare)",
@@ -259,48 +556,154 @@
           "name": "Bud 0.01",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 0.01\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0.01\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Bud med tre decimaler 500.999",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 500.999\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500.999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Bud med text abc",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": \"abc\"\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Bud utan amount",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Bud väldigt stort 99999999999",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 99999999999\n}", "options": { "raw": { "language": "json" } } }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 99999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
-      ]
+      ],
+      "description": "Logga in som köpare via Setup igen. Utforska ogiltiga belopp, decimaler och mycket stora belopp. Observera svarskod, meddelande och om auktionens tillstånd ändras. Kör det stora budet sist eftersom ett giltigt bud kan påverka fortsatta tester."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Initialize disposable test accounts once for this collection.",
+          "if (!pm.collectionVariables.get('exploratoryRunId')) {",
+          "  const runId = Date.now();",
+          "  pm.collectionVariables.set('exploratoryRunId', String(runId));",
+          "  pm.collectionVariables.set('sellerEmail', `exploratory-seller-${runId}@example.test`);",
+          "  pm.collectionVariables.set('buyerEmail', `exploratory-buyer-${runId}@example.test`);",
+          "}",
+          "pm.collectionVariables.set('futureEndTime', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());",
+          "",
+          "// Fetch a fresh CSRF token for every state-changing request.",
+          "// Postman/Newman must keep the authentication and antiforgery cookies enabled.",
+          "const csrfMethod = pm.request.method.toUpperCase();",
+          "if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(csrfMethod)) {",
+          "  pm.request.headers.remove('X-CSRF-TOKEN');",
+          "  const csrfBaseUrl = pm.variables.replaceIn('{{baseUrl}}').replace(/\\/+$/, '');",
+          "  pm.sendRequest({",
+          "    url: csrfBaseUrl + '/api/auth/csrf',",
+          "    method: 'GET',",
+          "    header: { Accept: 'application/json' }",
+          "  }, function (error, response) {",
+          "    if (error || !response || response.code !== 200) {",
+          "      throw new Error('CSRF token request failed: ' + (error ? error.message : (response ? response.code : 'no response')));",
+          "    }",
+          "    const token = response.json().token;",
+          "    if (typeof token !== 'string' || !token.trim()) {",
+          "      throw new Error('The API did not return a valid CSRF token.');",
+          "    }",
+          "    pm.request.headers.upsert({ key: 'X-CSRF-TOKEN', value: token });",
+          "  });",
+          "}"
+        ]
+      }
     }
   ]
 }
