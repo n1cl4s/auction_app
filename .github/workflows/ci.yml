@@ -148,8 +148,11 @@ jobs:
       - name: Create CI test administrator
         env:
           ADMIN_EMAIL: admin-ci@example.test
-          ADMIN_PASSWORD: CiAdminPassword123!
         run: |
+          # Random password for each run, so no password is stored in the code.
+          ADMIN_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
           TOKEN=$(curl -sf -c cookies.txt -b cookies.txt http://localhost:5000/api/auth/csrf | jq -r .token)
           curl -sf -c cookies.txt -b cookies.txt -X POST http://localhost:5000/api/users \
             -H "Content-Type: application/json" -H "X-CSRF-TOKEN: $TOKEN" \
@@ -185,7 +188,7 @@ jobs:
           --folder "Admin management and session revocation"
           --env-var baseUrl=http://localhost:5000
           --env-var adminEmail=admin-ci@example.test
-          --env-var adminPassword=CiAdminPassword123!
+          --env-var "adminPassword=${{ env.ADMIN_PASSWORD }}"
           --timeout-script 90000
           --reporters cli,junit
           --reporter-junit-export newman/security-admin-results.xml
