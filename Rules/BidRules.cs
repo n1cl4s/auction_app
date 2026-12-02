@@ -19,7 +19,7 @@ public static class BidRules
         if (amount <= 0)
             return "Amount must be greater than zero.";
 
-        if (amount < (highestBid ?? 0) + 1000)
+        if (amount < (highestBid ?? 0) + 500)
             return "Bid must be at least 1000 kr higher than the highest bid.";
             
         return null;
