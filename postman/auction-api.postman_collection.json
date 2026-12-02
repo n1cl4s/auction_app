@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MalmoCodeLab Auction - API tests",
-    "description": "Automated API tests for the auction API (TASK-19).\n\nRun the whole collection from top to bottom (Run collection in Postman, or Newman). Every run creates new users, so it can be run many times against the same database.\n\nRules that are tested (from Rules/BidRules.cs and AuctionEndpoints.cs):\n- Starting price at least 1000 kr, whole kronor\n- Buy now price must be higher than the starting price\n- First bid at least the starting price\n- Every new bid at least 1000 kr above the highest bid, whole kronor\n- The seller cannot bid on their own auction (403)\n- You must be logged in to create auctions and bids (401)",
+    "description": "Automated API tests for the auction API (TASK-19).\n\nRun the whole collection from top to bottom (Run collection in Postman, or Newman). Every run creates new users, so it can be run many times against the same database.\n\nRules that are tested (from Rules/BidRules.cs and AuctionEndpoints.cs):\n- Starting price at least 1000 kr, whole kronor\n- Buy now price must be higher than the starting price\n- First bid at least the starting price\n- Every new bid at least 1000 kr above the highest bid, whole kronor\n- The seller cannot bid on their own auction (403)\n- You must be logged in to create auctions and bids (401)\n\nSecurity additions: unauthorized and forbidden admin operations, safe login response, and a 61-second pause before the sixth login. Run against a fresh or idle test API with no concurrent login traffic. Newman: use --timeout-script 90000. Admin success, lockout and rate-limit scenarios are in auction-security.postman_collection.json.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -490,7 +490,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login returns the seller without password data\", () => {",
+                  "  const user = pm.response.json().user;",
+                  "  pm.expect(user.id).to.eql(pm.collectionVariables.get(\"sellerId\"));",
+                  "  pm.expect(user.email).to.eql(pm.collectionVariables.get(\"sellerEmail\"));",
+                  "  pm.expect(user).to.not.have.property(\"password\");",
+                  "  pm.expect(user).to.not.have.property(\"passwordHash\");",
+                  "});"
                 ]
               }
             }
@@ -1456,6 +1463,18 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Allow the fixed one-minute login rate-limit window to expire.",
+                  "// Keep the production security policy unchanged.",
+                  "console.log(\"Waiting for the login rate-limit window to reset.\");",
+                  "setTimeout(function () {}, 61000);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2041,6 +2060,111 @@
           ]
         },
         {
+          "name": "User list without login gives 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Block without login gives 401",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{sellerId}}/block",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{sellerId}}",
+                "block"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Postman authorization test.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unblock without login gives 401",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{sellerId}}/unblock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{sellerId}}",
+                "unblock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Log in as buyer",
           "request": {
             "method": "POST",
@@ -2097,6 +2221,111 @@
                 "api",
                 "auth",
                 "admin"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Normal user cannot list users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Normal user cannot block another user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{sellerId}}/block",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{sellerId}}",
+                "block"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Postman authorization test.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Normal user cannot unblock another user",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{sellerId}}/unblock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{sellerId}}",
+                "unblock"
               ]
             }
           },

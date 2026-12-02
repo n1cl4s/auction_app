@@ -17,6 +17,7 @@ public static class AuthEndpoints
             LoginDto data,
             HttpContext context,
             UserRepository repository,
+            AuditLogRepository auditLogRepository,
             IPasswordHasher<User> hasher) =>
         {
             if (string.IsNullOrWhiteSpace(data.Email)
@@ -33,23 +34,82 @@ public static class AuthEndpoints
             var user = await repository.GetByEmail(
                 data.Email.Trim().ToLowerInvariant());
 
-            if (user is null ||
-                hasher.VerifyHashedPassword(
-                    user,
-                    user.PasswordHash,
-                    data.Password) == PasswordVerificationResult.Failed)
+            // Reject unknown users
+            if (user is null)
             {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    details: "Unknown user");
+
                 return Results.Unauthorized();
             }
 
+            // Reject users blocked by an administrator
+            if (user.IsBlocked)
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Account blocked");
+
+                return Results.Unauthorized();
+            }
+
+            // Reject temporarily locked accounts
+            if (user.LockoutEnd.HasValue &&
+                user.LockoutEnd.Value > DateTime.UtcNow)
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Account temporarily locked");
+
+                return Results.Unauthorized();
+            }
+
+            // Verify password and record failed login attempts
+            if (hasher.VerifyHashedPassword(
+                user,
+                user.PasswordHash,
+                data.Password) == PasswordVerificationResult.Failed)
+            {
+                await repository.IncrementFailedLoginAttemptsAsync(user.Id);
+
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Invalid password");
+
+                return Results.Unauthorized();
+            }
+
+            // Reset failed attempts after successful authentication
+            if (!await repository.ResetFailedLoginAttemptsAsync(user.Id))
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGIN_FAILED",
+                    targetUserId: user.Id,
+                    details: "Account access denied");
+
+                return Results.Unauthorized();
+            }
+
+            // Record the successful authentication in the audit log
+            await auditLogRepository.CreateAsync(
+                "LOGIN_SUCCEEDED",
+                actorUserId: user.Id);
+
+            // Create authenticated session with the current session version
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
+            context.Session.SetInt32("SessionVersion", user.SessionVersion);
 
             return Results.Ok(new
             {
                 user = new UserResponseDto(user.Id, user.Email)
             });
-        });
+        })
+        .RequireRateLimiting("LoginPolicy");
 
         // Get currently authenticated user
         group.MapGet("", async (
@@ -63,20 +123,39 @@ public static class AuthEndpoints
 
             var user = await repository.GetById(id.Value);
 
-            return user is null
-                ? Results.Unauthorized()
-                : Results.Ok(new
-                {
-                    authenticated = true,
-                    user = new UserResponseDto(user.Id, user.Email)
-                });
+            // Reject deleted or blocked users
+            if (user is null || user.IsBlocked)
+            {
+                context.Session.Clear();
+
+                return Results.Unauthorized();
+            }
+
+            return Results.Ok(new
+            {
+                authenticated = true,
+                user = new UserResponseDto(user.Id, user.Email)
+            });
         });
 
-        // Log out user and clear session
-        group.MapDelete("", (HttpContext context) =>
+        // Log out user, clear session and record the logout event
+        group.MapDelete("", async (
+            HttpContext context,
+            AuditLogRepository auditLogRepository) =>
         {
+            int? userId = context.Session.GetInt32("UserId");
+
+            // Clear the session and remove the session cookie
             context.Session.Clear();
             context.Response.Cookies.Delete("SimpleAuctions.Session");
+
+            // Record logout only for authenticated users
+            if (userId.HasValue)
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGOUT",
+                    actorUserId: userId.Value);
+            }
 
             return Results.NoContent();
         });
@@ -94,9 +173,13 @@ public static class AuthEndpoints
 
             var user = await repository.GetById(userId.Value);
 
-            // Return 401 if the user no longer exists
-            if (user is null)
+            // Reject deleted or blocked users
+            if (user is null || user.IsBlocked)
+            {
+                context.Session.Clear();
+
                 return Results.Unauthorized();
+            }
 
             // Return 403 if the user is not an administrator
             if (!user.IsAdmin)

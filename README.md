@@ -12,6 +12,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 - [Test database and test data](#test-database-and-test-data)
 - [Deployed API](#deployed-api)
 - [Auction rules](#auction-rules)
+- [Authentication and security](#authentication-and-security)
 - [Endpoints](#endpoints)
 - [Project folders](#project-folders)
 - [Not done yet and risks](#not-done-yet-and-risks)
@@ -25,6 +26,7 @@ More documents:
 | [Test.md](Test.md) | The automated tests |
 | [DatabaseTest.md](DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
+| [Documentation/Security.md](Documentation/Security.md) | Authentication and security features |
 
 ## What you need
 
@@ -32,6 +34,7 @@ More documents:
 - Docker (for the database and for the tests)
 - MySQL 8.4, we run it in Docker
 - Postman if you want to test the API by hand
+- Node.js and npm if you want to run the Postman tests with Newman
 
 ## Getting started
 
@@ -60,6 +63,14 @@ docker exec -it auction-mysql mysql -uroot -p -e "source /tmp/car-auctions.sql"
 ```
 
 If you want to start over with an empty database, run `Database/reset-car-auctions.sql` first. **It deletes all data in the database.**
+
+For an existing database created before the security changes, apply the missing scripts in `Database/migrations/` in order:
+
+- `001-add-user-security.sql`
+- `002-add-session-version.sql`
+- `003-add-audit-logs.sql`
+
+Back up existing data first. A fresh database created with `car-auctions.sql` already includes these changes; do not run the migrations again.
 
 ### 4. Create a user for the API
 
@@ -118,24 +129,41 @@ The tests start their own MySQL container with an empty database, so your normal
 | `BidRulesTests.cs` | Unit test | The bid rules, without a database |
 | `UserRoleTests.cs` | Unit test | If a user is admin |
 | `TestDatabaseTests.cs` | Integration test | The reset script and buy now against the test database |
-| `UserAuthenticationTests.cs` | API test | Register, log in and out, admin |
+| `UserAuthenticationTests.cs` | API test | Register, log in and out, admin, rate limiting and account lockout |
+| `AdminUserManagementTests.cs` | API test | List, block and unblock users, and revoke old sessions |
+| `AuditLoggingTests.cs` | Integration test | Security events recorded in the database |
 | `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
 | `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
 | `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
 
 ### Postman tests
 
-Start the API and run:
+Start the API against a dedicated test database and run:
 
 ```bash
-npx newman run postman/auction-api.postman_collection.json
+npx --yes newman run postman/auction-api.postman_collection.json --env-var baseUrl=http://localhost:5000 --timeout-script 90000
 ```
+
+The main collection includes a 61-second pause for the login rate limit. The separate security collection tests account protection and administrator actions. Run its folders separately, with at least 61 seconds since the last login request before each run:
+
+```bash
+npx --yes newman run postman/auction-security.postman_collection.json --folder "Rate limiting and account lockout" --env-var baseUrl=http://localhost:5000 --timeout-script 90000
+```
+
+For the administrator folder, first register and promote a dedicated test administrator as described above. Supply its credentials through the `adminEmail` and `adminPassword` variables:
+
+```bash
+npx --yes newman run postman/auction-security.postman_collection.json --folder "Admin management and session revocation" --env-var baseUrl=http://localhost:5000 --env-var adminEmail=admin@example.test --env-var adminPassword='your-test-password' --timeout-script 90000
+```
+
+Local verification: 85 requests and 109 assertions passed across three Newman runs (0 failures). The security collection is not yet integrated into CI.
 
 You can also import the file in Postman and choose **Run collection**. See [postman/README.md](postman/README.md).
 
 ## Test database and test data
 
-- For **the automated tests** you do not need to prepare anything. They create their own database.
+- For **the automated xUnit tests** you do not need to prepare anything. They create their own database.
+- For **Postman tests**, use a dedicated test database. The administrator tests require a test administrator.
 - When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](DatabaseTest.md). Only put test data in a database that is meant for testing.
 
 ## Deployed API
@@ -171,6 +199,16 @@ The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs
 
 All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 
+## Authentication and security
+
+- Passwords are hashed using ASP.NET Core Identity's password hasher. Passwords and password hashes are not returned by the authentication or administrator endpoints.
+- Authentication uses an HTTP-only session cookie with SameSite Strict and a secure cookie policy outside Development. Sessions have a 30-minute idle timeout.
+- Login is limited to five requests per IP address per minute. Further requests return `429 Too Many Requests`.
+- Five failed password attempts lock an account for 15 minutes. A successful login resets the failed attempt counter when access is allowed.
+- Administrators can list users, block regular users with a reason and unblock them. Unauthenticated requests return `401`; regular users attempting administrator actions receive `403`.
+- Blocking an account invalidates its existing sessions. Unblocking does not restore old sessions; the user must log in again.
+- Security events are stored in `audit_logs` with UTC timestamps: `LOGIN_SUCCEEDED`, `LOGIN_FAILED`, `ACCOUNT_LOCKED`, `USER_BLOCKED`, `USER_UNBLOCKED`, `SESSION_REVOKED` and `LOGOUT`. Audit records do not store passwords or session cookies.
+
 ## Endpoints
 
 | Method | Address | What it does | Login |
@@ -182,6 +220,9 @@ All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 | GET | `/api/auth/login` | Show who is logged in | Yes |
 | DELETE | `/api/auth/login` | Log out | No |
 | GET | `/api/auth/admin` | Check if you are admin | Admin |
+| GET | `/api/admin/users` | List registered users | Admin |
+| PATCH | `/api/admin/users/{id}/block` | Block a user with a reason | Admin |
+| PATCH | `/api/admin/users/{id}/unblock` | Unblock a user | Admin |
 | GET | `/api/auctions` | List auctions, with filters and sorting | No |
 | GET | `/api/auctions/mine` | List your own auctions | Yes |
 | GET | `/api/auctions/{id}` | Show an auction with bids and result | No |
@@ -212,6 +253,12 @@ Register or log in:
 
 ```json
 { "email": "seller@example.test", "password": "DemoPassword123!" }
+```
+
+Block a user (administrator only):
+
+```json
+{ "reason": "Violation of auction rules." }
 ```
 
 Create an auction:
@@ -247,10 +294,12 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 | `Program.cs` | Starts the API and connects everything |
 | `Endpoints/` | Receives the requests and sends back responses |
 | `Repositories/` | SQL queries against the database |
+| `Middleware/` | Checks whether authenticated sessions are still valid |
 | `Rules/BidRules.cs` | The bid rules, which can be tested without a database |
 | `Models/` | User, auction, bid, buy now and images |
 | `DTOs/` | What is sent in and out, never passwords |
 | `Database/` | SQL scripts, test data and sample images |
+| `Database/migrations/` | Security schema updates for existing databases |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
 | `Documentation/` | Design, architecture and class diagram |
@@ -258,10 +307,10 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 ## Not done yet and risks
 
 - **Buy now** is saved in the database, but there is no endpoint to buy yet.
-- **Admin** can only be checked. There is no admin function yet, for example to cancel an auction.
+- **Admin** can list, block and unblock users. Cancelling an auction as an administrator is not implemented.
 - **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
 - **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
-- **Security:** there is no CSRF protection and no limit on how many times you can try to log in.
+- **Security:** login rate limiting and account lockout are implemented. SameSite cookies help mitigate CSRF, but dedicated CSRF protection is not implemented.
 - **Mac:** AirPlay also uses port 5000. If you get `403 Forbidden` with an empty response and the header `Server: AirTunes`, turn off AirPlay Receiver in System Settings.
 
 ## Team
