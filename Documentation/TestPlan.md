@@ -2,7 +2,7 @@
 
 This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
 
-Last updated: 2 December 2026 (afternoon).
+Last updated: 2 December 2026 (evening).
 
 ## 1. What we test
 
@@ -56,12 +56,17 @@ We test the parts where a bug would hurt the most first.
 | `UserRoleTests.cs` | Unit | 2 |
 | `TestDatabaseTests.cs` | Integration | 2 |
 | `AuditLoggingTests.cs` | Integration / API | 8 |
-| `UserAuthenticationTests.cs` | API | 8 |
+| `DatabaseMigrationTests.cs` | Integration | 1 |
+| `UserAuthenticationTests.cs` | API | 9 |
 | `AdminUserManagementTests.cs` | API | 8 |
+| `CsrfProtectionTests.cs` | API | 1 |
 | `AuctionApiTests.cs` | API | 12 |
 | `AuctionListingTests.cs` | API | 5 |
 | `BidApiTests.cs` | API | 6 |
-| **Total xUnit** | | **60** |
+| `BuyNowApiTests.cs` | API | 11 |
+| **Total xUnit** | | **74 tests, 76 test runs** |
+
+Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 76.
 
 Plus the Postman collections in [postman/](../postman/README.md). Numbers are for `dev` on the date above.
 
@@ -78,7 +83,7 @@ All users and data are made up. We use `@example.test` emails, which can never b
 
 ## 5. CI
 
-Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests, Postman tests and CodeQL. A PR should not be merged if any check is red.
+Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests, Postman tests (main collection and security collection) and CodeQL. A PR should not be merged if any check is red.
 
 ## 6. Results
 
@@ -91,6 +96,11 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | 2 Dec | CI on PR #19 after the fix | All green |
 | 2 Dec | Intentional error in PR #20 (minimum raise changed from 1000 to 500) | Red as expected: 2 failed, 58 passed (`MinRaiseTest`, `LowRaiseApiTest`) |
 | 2 Dec | CI on PR #18 after `DatabaseMigrator.cs` was added | All green |
+| 2 Dec | CI on PR #22, security collection added to CI | All green |
+| 2 Dec | Postman collection with new folder "07 Buy now", locally against `dev` | Red: 86 passed, 10 failed (all buy now requests gave `500`, see section 7) |
+| 2 Dec | Same run after the fix | 96/96 passed |
+| 2 Dec | `dotnet test` locally on `dev` after PR #23 | 76/76 passed |
+| 2 Dec | CI on PR #23 (buy now tests and fix) | All green |
 
 ## 7. Problems found and what we did
 
@@ -107,6 +117,8 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | CI failed: "Lost connection to MySQL" before any test ran | CI log on PR #19 | Environment (MySQL reported healthy before it accepted TCP connections) | Added a "Wait for MySQL" step in CI |
 | Build failed in CI but worked locally: `SimpleAuctions.Database` not found | CI log on PR #18 | Environment (`.gitignore` ignored `Database/DatabaseMigrator.cs`, so it was never committed) | File committed, `.gitignore` updated |
 | Two people fixed the same CI problem at the same time | Merge conflict in `ci.yml` on PR #18 | Process | Kept one "Wait for MySQL" step. Lesson: tell the group before changing shared files |
+| API did not start locally: "ALTER command denied" | Manual testing after `git pull` | Environment (the local database user could not change tables, and the new `DatabaseMigrator` needs that) | Gave the user all rights on `simple_car_auctions` |
+| Buy now always gave `500` on `dev` | New Postman tests (folder "07 Buy now") | Code (PR #15 read the logged in user with `context.Session`, but PR #18 had removed sessions and added `AuthenticationSession`. Both PRs were green on their own, and the problem only showed after both were merged) | One line fixed in `BuyNowEndpoints.cs` (PR #23). Lesson: update the branch with the latest `dev` and run all tests before merging |
 
 ### Intentional error (mutation check)
 
@@ -124,5 +136,4 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - **Load and performance:** not tested.
 - **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
 - **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
-- **Security Postman collection not in CI:** `auction-security.postman_collection.json` is only run by hand. CI runs `auction-api.postman_collection.json` only.
-- **Buy now not in Postman:** buy now is tested in xUnit, but not yet in the Postman collection.
+- **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
