@@ -148,8 +148,8 @@ app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
 app.MapBidEndpoints();
 app.MapAuctionImageEndpoints();
+app.MapBuyNowEndpoints();
 app.MapAdminEndpoints();
-
 app.Run();
 
 public partial class Program { }
