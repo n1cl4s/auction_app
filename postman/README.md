@@ -271,6 +271,7 @@ The folder verifies:
 | 04 Bids | Own auction (403), first bid at least starting price, raise at least 1000 kr, decimals, negative, 404, no login (401) |
 | 05 Admin | `/api/auth/admin` without login (401) and as a normal user (403) |
 | 06 Images | List images, 404 for unknown auction |
+| 07 Buy now | No login (401), own auction (403), no buy now price (400), unknown auction (404), bid at buy now price closes buy now (400), buy now (201), buy again (409), bid after buy now (400), buyer is the winner |
 
 Boundaries are tested on both sides where a rule has a limit:
 

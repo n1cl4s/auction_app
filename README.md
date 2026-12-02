@@ -252,7 +252,7 @@ The script timeout of 90 seconds allows the deliberate pauses in the collections
 | **Security subtotal** | **56** | **93** | **0** |
 | **Total** | **157** | **170** | **0** |
 
-These results are from separate successful local runs and include the requests used to obtain CSRF tokens. The security collection is not yet integrated into CI. The CI workflow still needs to be verified against the updated collections and their script timeouts.
+These results are from separate successful local runs and include the requests used to obtain CSRF tokens. The security collection also runs in CI, with a 61 second pause before each folder because of the login rate limit.
 
 You can also import the collections in Postman and choose **Run collection** for the main API collection. Run the security folders separately as described above.
 
