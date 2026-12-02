@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -294,6 +293,127 @@ public sealed class AuditLoggingTests(AuctionApiFixture fixture)
         command.Parameters.AddWithValue("@adminId", admin.Id);
         command.Parameters.AddWithValue("@userId", user.Id);
         command.Parameters.AddWithValue("@reason", reason);
+
+        var count = Convert.ToInt64(
+            await command.ExecuteScalarAsync());
+
+        Assert.Equal(1L, count);
+    }
+
+    [Fact]
+    public async Task AdminUnblockingUser_ShouldCreateAuditLog()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        using var adminRegistration =
+            await adminClient.PostAsJsonAsync(
+                "/api/users",
+                new
+                {
+                    email = adminEmail,
+                    password = TestData.Password
+                });
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            adminRegistration.StatusCode);
+
+        using var userRegistration =
+            await userClient.PostAsJsonAsync(
+                "/api/users",
+                new
+                {
+                    email = userEmail,
+                    password = TestData.Password
+                });
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+
+        Assert.True(
+            await repository.SetAdminAsync(admin.Id, true));
+
+        using var adminLogin =
+            await adminClient.PostAsJsonAsync(
+                "/api/auth/login",
+                new
+                {
+                    email = adminEmail,
+                    password = TestData.Password
+                });
+
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        // Block the user before attempting to unblock the account
+        using var blockResponse =
+            await adminClient.PatchAsJsonAsync(
+                $"/api/admin/users/{user.Id}/block",
+                new
+                {
+                    reason = "Violation of auction rules."
+                });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            blockResponse.StatusCode);
+
+        // Act - Unblock the user
+        using var unblockResponse =
+            await adminClient.PatchAsync(
+                $"/api/admin/users/{user.Id}/unblock",
+                null);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            unblockResponse.StatusCode);
+
+        // Verify that the user is no longer blocked
+        var updatedUser = await repository.GetById(user.Id);
+
+        Assert.NotNull(updatedUser);
+        Assert.False(updatedUser.IsBlocked);
+
+        // Assert - Verify that the unblocking event was recorded
+        await using var connection =
+            new MySqlConnection(fixture.ConnectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM audit_logs
+            WHERE event_type = 'USER_UNBLOCKED'
+                AND actor_user_id = @adminId
+                AND target_user_id = @userId
+                AND details = @details;
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@adminId", admin.Id);
+        command.Parameters.AddWithValue("@userId", user.Id);
+        command.Parameters.AddWithValue(
+            "@details",
+            "Account unblocked by administrator.");
 
         var count = Convert.ToInt64(
             await command.ExecuteScalarAsync());

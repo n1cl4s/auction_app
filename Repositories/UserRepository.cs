@@ -266,11 +266,15 @@ public class UserRepository(IConfiguration configuration)
     }
 
     // Removes an administrator block from a user account.
-    // Temporary account lockout remains unaffected.
+    // Temporary account lockout and session version remain unaffected.
+    // Records the unblocking event within the same transaction.
     public async Task<bool> UnblockUserAsync(int userId, int adminId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+
+        await using var transaction =
+            await connection.BeginTransactionAsync();
 
         await using var command = new MySqlCommand(
             """
@@ -285,12 +289,49 @@ public class UserRepository(IConfiguration configuration)
                 AND actor.is_admin = TRUE
                 AND actor.is_blocked = FALSE;
             """,
-            connection);
+            connection,
+            transaction);
 
         command.Parameters.AddWithValue("@userId", userId);
         command.Parameters.AddWithValue("@adminId", adminId);
 
-        return await command.ExecuteNonQueryAsync() > 0;
+        var affectedRows = await command.ExecuteNonQueryAsync();
+
+        if (affectedRows == 0)
+        {
+            await transaction.RollbackAsync();
+            return false;
+        }
+
+        // Record only successful administrator unblocks.
+        await using var auditCommand = new MySqlCommand(
+            """
+            INSERT INTO audit_logs (
+                event_type,
+                actor_user_id,
+                target_user_id,
+                details,
+                created_at
+            )
+            VALUES (
+                'USER_UNBLOCKED',
+                @adminId,
+                @userId,
+                'Account unblocked by administrator.',
+                UTC_TIMESTAMP(6)
+            );
+            """,
+            connection,
+            transaction);
+
+        auditCommand.Parameters.AddWithValue("@adminId", adminId);
+        auditCommand.Parameters.AddWithValue("@userId", userId);
+
+        await auditCommand.ExecuteNonQueryAsync();
+
+        await transaction.CommitAsync();
+
+        return true;
     }
 
     // Returns registered users without exposing sensitive password information.
