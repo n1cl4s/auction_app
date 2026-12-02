@@ -1,5 +1,6 @@
 using MySqlConnector;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -10,7 +11,7 @@ public static class BuyNowEndpoints
         app.MapPost("/api/auctions/{id:int}/buy-now", async (int id, HttpContext context,
             AuctionRepository auctions, BuyNowPurchaseRepository purchases, BidRepository bids) =>
         {
-            int? buyerId = context.Session.GetInt32("UserId");
+            int? buyerId = AuthenticationSession.GetUserId(context);
             if (buyerId is null) return Results.Unauthorized();
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
