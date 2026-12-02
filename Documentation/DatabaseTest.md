@@ -1,6 +1,6 @@
 # Test database and sample sellers
 
-The automated tests use a fresh, isolated MySQL container and create their own data. The optional [sample car script](Database/car-test-data.sql) is for a separate test database and is not run automatically.
+The automated tests use a fresh, isolated MySQL container and create their own data. The optional [sample car script](../Database/car-test-data.sql) is for a separate test database and is not run automatically.
 
 ## Set up the database in Docker
 
@@ -18,11 +18,11 @@ After creating a seller through the API, optionally run the script with that sel
 bash Database/setup-docker.sh CONTAINER_NAME SELLER_ID
 ```
 
-The script checks that the seller exists and asks for confirmation before adding the eleven sample auctions. Each confirmed run adds another copy. Images are not included. See the root [README](README.md) for configuring the API database account and connection.
+The script checks that the seller exists and asks for confirmation before adding the eleven sample auctions. Each confirmed run adds another copy. Images are not included. See the root [README](../README.md) for configuring the API database account and connection.
 
 ## Load the sample cars
 
-1. Create a test database using [car-auctions.sql](Database/car-auctions.sql), separate from any production database.
+1. Create a test database using [car-auctions.sql](../Database/car-auctions.sql), separate from any production database.
 2. Connect the API to that test database and create a test user with `POST /api/users`. Note the user ID in the response.
 3. Connect your SQL client to the same test database. Set the following variable in the SQL session, replacing `1` with the actual test user ID:
 
