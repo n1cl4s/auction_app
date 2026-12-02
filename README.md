@@ -319,7 +319,6 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 
 ## Not done yet and risks
 
-- **Buy now** is saved in the database, but there is no endpoint to buy yet.
 - **Admin** can list, block and unblock users. Cancelling an auction as an administrator is not implemented.
 - **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
 - **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
