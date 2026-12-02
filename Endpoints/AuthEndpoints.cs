@@ -138,11 +138,24 @@ public static class AuthEndpoints
             });
         });
 
-        // Log out user and clear session
-        group.MapDelete("", (HttpContext context) =>
+        // Log out user, clear session and record the logout event
+        group.MapDelete("", async (
+            HttpContext context,
+            AuditLogRepository auditLogRepository) =>
         {
+            int? userId = context.Session.GetInt32("UserId");
+
+            // Clear the session and remove the session cookie
             context.Session.Clear();
             context.Response.Cookies.Delete("SimpleAuctions.Session");
+
+            // Record logout only for authenticated users
+            if (userId.HasValue)
+            {
+                await auditLogRepository.CreateAsync(
+                    "LOGOUT",
+                    actorUserId: userId.Value);
+            }
 
             return Results.NoContent();
         });

@@ -550,4 +550,107 @@ public sealed class AuditLoggingTests(AuctionApiFixture fixture)
 
         Assert.Equal(1L, count);
     }
+
+
+    [Fact]
+    public async Task Logout_ShouldCreateAuditLog()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var client = fixture.CreateClient();
+
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var user = await repository.GetByEmail(email);
+
+        Assert.NotNull(user);
+
+        using var login = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act - Log out the authenticated user
+        using var logout = await client.DeleteAsync(
+            "/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+
+        // Verify that the session is no longer authenticated
+        using var profile = await client.GetAsync(
+            "/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, profile.StatusCode);
+
+        // Assert - Verify that the logout was recorded
+        await using var connection =
+            new MySqlConnection(fixture.ConnectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM audit_logs
+            WHERE event_type = 'LOGOUT'
+                AND actor_user_id = @userId
+                AND target_user_id IS NULL
+                AND details IS NULL;
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@userId", user.Id);
+
+        var count = Convert.ToInt64(
+            await command.ExecuteScalarAsync());
+
+        Assert.Equal(1L, count);
+    }
+
+    [Fact]
+    public async Task UnauthenticatedLogout_ShouldNotCreateAuditLog()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var client = fixture.CreateClient();
+
+        // Act - Log out without an authenticated session
+        using var logout = await client.DeleteAsync(
+            "/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+
+        // Assert - Verify that no logout event was recorded
+        await using var connection =
+            new MySqlConnection(fixture.ConnectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM audit_logs
+            WHERE event_type = 'LOGOUT';
+            """,
+            connection);
+
+        var count = Convert.ToInt64(
+            await command.ExecuteScalarAsync());
+
+        Assert.Equal(0L, count);
+    }
 }
