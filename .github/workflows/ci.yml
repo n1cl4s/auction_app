@@ -1,3 +1,4 @@
+
 name: CI
 
 # Runs on every push and pull request to dev and main.
@@ -77,10 +78,11 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -pci-test-password"
+          --health-cmd="mysql --protocol=TCP -h 127.0.0.1 -uroot -pci-test-password -e 'SELECT 1'"
           --health-interval=5s
           --health-timeout=5s
-          --health-retries=20
+          --health-retries=30
+          --health-start-period=30s
     env:
       # Throwaway database that only lives during this job
       ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=root;Password=ci-test-password;"
@@ -91,6 +93,25 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # Wait until MySQL accepts TCP connections and SQL queries.
+      - name: Wait for MySQL
+        timeout-minutes: 5
+        run: |
+          for i in $(seq 1 30); do
+            if mysql --protocol=TCP -h 127.0.0.1 -P 3306 \
+              -uroot -pci-test-password --connect-timeout=3 \
+              -e "SELECT 1"; then
+              echo "MySQL is ready."
+              exit 0
+            fi
+
+            echo "Waiting for MySQL ($i/30)..."
+            sleep 5
+          done
+
+          echo "::error::MySQL failed to become ready."
+          exit 1
 
       - name: Create the test database
         run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password < Database/car-auctions.sql
