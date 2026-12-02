@@ -1,0 +1,44 @@
+# CI pipeline
+
+Our pipeline is in [.github/workflows/ci.yml](../.github/workflows/ci.yml). It runs with GitHub Actions on every pull request and every push to `dev` and `main`.
+
+## What it does
+
+The pipeline has 3 jobs:
+
+| Job | What it does |
+| --- | --- |
+| **Build and xUnit tests** | Builds the app, runs the dependency gate and runs all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
+| **Postman API tests (Newman)** | Starts a real MySQL and the API, then runs our Postman collection with Newman. Runs after the first job is green. |
+| **Static analysis (CodeQL)** | GitHub's CodeQL checks the C# code for bugs and security problems. |
+
+If one job fails, the PR gets a red cross and should not be merged.
+
+## Dependency gate
+
+Rule: **the pipeline stops if any package (direct or transitive) has a known vulnerability with severity High or Critical.**
+
+It uses `dotnet list package --vulnerable --include-transitive`. Low and Moderate are shown in the log but do not stop the pipeline.
+
+## Test results
+
+Test results are saved as artifacts on every run:
+
+- `xunit-test-results`: the `.trx` file from `dotnet test`
+- `postman-test-results`: the JUnit report from Newman and the API log
+
+You find them under **Actions → the run → Artifacts**. CodeQL findings are under **Security and quality → Code scanning**.
+
+## Secrets
+
+The pipeline does not need any secrets right now. The MySQL databases in CI only live while the job runs, and they use throwaway test passwords. Real passwords must never be in the code. Locally we use `dotnet user-secrets`.
+
+## How to check a PR
+
+1. Open the PR and click the **Checks** tab.
+2. All 3 jobs should have a green check.
+3. If something is red, click the job to read the log, or download the artifacts.
+
+## Not done yet
+
+- **Deploy** to a cloud service after all checks pass. We have not chosen a cloud service yet.

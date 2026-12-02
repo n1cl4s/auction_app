@@ -48,6 +48,11 @@ public class BidRepository(IConfiguration configuration)
         }
         if (sellerId == buyerId)
         return (null, "You cannot bid on your own auction.", true, true);
+        await using var soldCommand = new MySqlCommand(
+            "SELECT COUNT(*) FROM buy_now_purchases WHERE auction_id = @id;", connection);
+        soldCommand.Parameters.AddWithValue("@id", auctionId);
+        if (Convert.ToInt32(await soldCommand.ExecuteScalarAsync()) > 0)
+            return (null, "Auction is already sold.", true, false);
         await using var maxCommand = new MySqlCommand(
         "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection);
         maxCommand.Parameters.AddWithValue("@id", auctionId);

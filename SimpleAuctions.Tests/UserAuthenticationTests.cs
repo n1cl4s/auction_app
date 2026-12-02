@@ -1,7 +1,9 @@
+
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Tests;
@@ -173,5 +175,295 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         // Assert
         Assert.NotNull(user);
         Assert.False(user.IsAdmin);
+    }
+
+    [Fact]
+    public async Task Login_ShouldReturnTooManyRequests_AfterFiveAttempts()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // Act - Perform five failed login attempts
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { email, password = "wrong-password" });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        // Perform the sixth login attempt
+        using var blockedLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = "wrong-password" });
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.TooManyRequests,
+            blockedLogin.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_ShouldLockAccount_AfterFiveFailedAttempts()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // Perform five failed login attempts
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { email, password = "wrong-password" });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        // Create a fresh application to isolate rate limiting state
+        await using var freshFactory =
+            new AuctionApiFactory(fixture.ConnectionString);
+
+        using var freshClient = freshFactory.CreateClient();
+
+        // Act - Attempt to log in with the correct password
+        using var login = await freshClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        // Assert - The account should remain locked
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_ShouldSucceed_AfterLockoutExpires()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // Lock the account
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { email, password = "wrong-password" });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        // Verify that the account is locked
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var user = await repository.GetByEmail(email);
+
+        Assert.NotNull(user);
+        Assert.Equal(5, user.FailedLoginAttempts);
+        Assert.NotNull(user.LockoutEnd);
+        Assert.True(user.LockoutEnd.Value > DateTime.UtcNow);
+
+        // Simulate an expired lockout
+        await using var connection =
+            new MySqlConnection(fixture.ConnectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            UPDATE users
+            SET lockout_end =
+                DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 MINUTE)
+            WHERE email = @email;
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@email", email);
+
+        await command.ExecuteNonQueryAsync();
+
+        // Create a fresh application to isolate rate limiting state
+        await using var freshFactory =
+            new AuctionApiFactory(fixture.ConnectionString);
+
+        using var freshClient = freshFactory.CreateClient();
+
+        // Act
+        using var login = await freshClient.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        var updatedUser = await repository.GetByEmail(email);
+
+        Assert.NotNull(updatedUser);
+        Assert.Equal(0, updatedUser.FailedLoginAttempts);
+        Assert.Null(updatedUser.LockoutEnd);
+    }
+
+    [Fact]
+    public async Task SuccessfulLogin_ShouldResetFailedLoginAttempts()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        var email = TestData.UniqueEmail();
+
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // Perform three failed login attempts
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync(
+                "/api/auth/login",
+                new { email, password = "wrong-password" });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var user = await repository.GetByEmail(email);
+
+        Assert.NotNull(user);
+        Assert.Equal(3, user.FailedLoginAttempts);
+
+        // Act
+        using var login = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestData.Password });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        var updatedUser = await repository.GetByEmail(email);
+
+        Assert.NotNull(updatedUser);
+        Assert.Equal(0, updatedUser.FailedLoginAttempts);
+        Assert.Null(updatedUser.LockoutEnd);
+    }
+
+    [Fact]
+    public async Task Login_ShouldRotateSessionAndInvalidatePreviousSession()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var firstEmail = TestData.UniqueEmail();
+        var secondEmail = TestData.UniqueEmail();
+
+        using var firstRegistration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email = firstEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, firstRegistration.StatusCode);
+
+        using var secondRegistration = await client.PostAsJsonAsync(
+            "/api/users",
+            new { email = secondEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.Created, secondRegistration.StatusCode);
+
+        // Authenticate the first user and capture the session cookie.
+        using var firstLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = firstEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, firstLogin.StatusCode);
+
+        var oldCookie = firstLogin.Headers
+            .GetValues("Set-Cookie")
+            .Single(cookie => cookie.StartsWith(
+                "SimpleAuctions.Session=", StringComparison.Ordinal))
+            .Split(';')[0];
+
+        // Verify that the captured cookie grants access before rotation.
+        using var originalClient = fixture.CreateClient();
+        originalClient.DefaultRequestHeaders.Add("Cookie", oldCookie);
+
+        using var originalProfile = await originalClient.GetAsync(
+            "/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.OK, originalProfile.StatusCode);
+
+        using var originalJson = JsonDocument.Parse(
+            await originalProfile.Content.ReadAsStringAsync());
+
+        Assert.Equal(
+            firstEmail,
+            originalJson.RootElement.GetProperty("user")
+                .GetProperty("email").GetString());
+
+        // Act - Authenticate another user using the same client.
+        using var secondLogin = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = secondEmail, password = TestData.Password });
+
+        Assert.Equal(HttpStatusCode.OK, secondLogin.StatusCode);
+
+        // Verify that the current session belongs to the second user.
+        using var newProfile = await client.GetAsync("/api/auth/login");
+        Assert.Equal(HttpStatusCode.OK, newProfile.StatusCode);
+
+        using var profileJson = JsonDocument.Parse(
+            await newProfile.Content.ReadAsStringAsync());
+
+        Assert.Equal(
+            secondEmail,
+            profileJson.RootElement.GetProperty("user")
+                .GetProperty("email").GetString());
+
+        // Assert - The previous session must no longer grant access.
+        using var replayClient = fixture.CreateClient();
+        replayClient.DefaultRequestHeaders.Add("Cookie", oldCookie);
+
+        using var oldProfile = await replayClient.GetAsync("/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, oldProfile.StatusCode);
+
+        // Verify that a different, non-empty session cookie was issued.
+        var newCookie = secondLogin.Headers
+            .GetValues("Set-Cookie")
+            .Where(cookie => cookie.StartsWith(
+                "SimpleAuctions.Session=", StringComparison.Ordinal))
+            .Select(cookie => cookie.Split(';')[0])
+            .Last(cookie => cookie.Length > "SimpleAuctions.Session=".Length);
+
+        Assert.NotEqual(oldCookie, newCookie);
     }
 }

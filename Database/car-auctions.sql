@@ -1,12 +1,22 @@
--- Fresh database for car auctions; this script does not migrate existing tables.
-CREATE DATABASE IF NOT EXISTS simple_car_auctions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE DATABASE IF NOT EXISTS simple_car_auctions
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
 USE simple_car_auctions;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(254) NOT NULL UNIQUE,
     password_hash VARCHAR(512) NOT NULL,
-    is_admin BOOLEAN NOT NULL DEFAULT FALSE
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+    failed_login_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    lockout_end DATETIME(6) NULL COMMENT 'UTC',
+    is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+    blocked_at DATETIME(6) NULL COMMENT 'UTC',
+    blocked_by INT NULL,
+    block_reason VARCHAR(500) NULL,
+    session_version INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS auctions (
@@ -57,4 +67,19 @@ CREATE TABLE IF NOT EXISTS buy_now_purchases (
     FOREIGN KEY (auction_id) REFERENCES auctions(id),
     FOREIGN KEY (buyer_id) REFERENCES users(id),
     CHECK (price >= 0)
+) ENGINE=InnoDB;
+
+-- Stores security-related events for auditing.
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    event_type VARCHAR(50) NOT NULL,
+    actor_user_id INT NULL,
+    target_user_id INT NULL,
+    details VARCHAR(500) NULL,
+    created_at DATETIME(6) NOT NULL
+        DEFAULT CURRENT_TIMESTAMP(6) COMMENT 'UTC',
+
+    INDEX audit_event_type (event_type),
+    INDEX audit_actor_user (actor_user_id),
+    INDEX audit_created_at (created_at)
 ) ENGINE=InnoDB;

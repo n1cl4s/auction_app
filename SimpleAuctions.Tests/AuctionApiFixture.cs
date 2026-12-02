@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 using Testcontainers.MySql;
@@ -30,7 +31,9 @@ public sealed class AuctionApiFixture : IAsyncLifetime
         await database.StartAsync();
         factory = new AuctionApiFactory(database.GetConnectionString());
 
-        await using var connection = new MySqlConnection(database.GetConnectionString());
+        await using var connection = new MySqlConnection(
+            database.GetConnectionString());
+
         await connection.OpenAsync();
 
         var schema = await File.ReadAllTextAsync(
@@ -40,17 +43,25 @@ public sealed class AuctionApiFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    public HttpClient CreateClient() => factory.CreateClient();
+    // Creates a client with optional automatic CSRF token handling.
+    public HttpClient CreateClient(bool includeCsrfToken = true)
+        => factory.CreateClient(includeCsrfToken);
 
     public string ConnectionString => database.GetConnectionString();
 
     public async Task ResetDatabaseAsync()
     {
-        await using var connection = new MySqlConnection(database.GetConnectionString());
+        // Dispose the existing test application to reset in-memory state.
+        await factory.DisposeAsync();
+
+        await using var connection = new MySqlConnection(
+            database.GetConnectionString());
+
         await connection.OpenAsync();
 
         foreach (var table in new[]
         {
+            "audit_logs",
             "buy_now_purchases",
             "auction_images",
             "bids",
@@ -63,6 +74,9 @@ public sealed class AuctionApiFixture : IAsyncLifetime
 
             await command.ExecuteNonQueryAsync();
         }
+
+        // Create an isolated application for the next test.
+        factory = new AuctionApiFactory(database.GetConnectionString());
     }
 
     public async Task DisposeAsync()
@@ -75,6 +89,20 @@ public sealed class AuctionApiFixture : IAsyncLifetime
 internal sealed class AuctionApiFactory(string connectionString)
     : WebApplicationFactory<Program>
 {
+    // Enable automatic CSRF handling for existing integration tests.
+    public new HttpClient CreateClient()
+        => CreateClient(true);
+
+    public HttpClient CreateClient(bool includeCsrfToken)
+    {
+        if (!includeCsrfToken)
+            return base.CreateClient();
+
+        return CreateDefaultClient(
+            new CsrfTokenHandler(),
+            new CookieContainerHandler());
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");

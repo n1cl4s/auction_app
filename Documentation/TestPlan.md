@@ -1,0 +1,111 @@
+# Test plan
+
+This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
+
+Last updated: 2 December 2026.
+
+## 1. What we test
+
+The API for an English (rising) car auction with buy now. The main parts are:
+
+- Users: register, log in, log out, sessions
+- Auctions: create, list, filter, sort, view, own auctions
+- Bids: the bid rules (see [README](../README.md#auction-rules))
+- Buy now
+- Admin: block and unblock users
+- Security: access control, CSRF, login limits, audit log
+
+## 2. Risks we prioritize
+
+We test the parts where a bug would hurt the most first.
+
+| Priority | Risk | Why it matters | How we test it |
+| --- | --- | --- | --- |
+| High | Wrong bid is accepted (too low, negative, own auction, after end time) | Wrong winner and wrong price | Unit tests on `BidRules`, API tests, Postman boundary tests |
+| High | User can do things without logging in, or as another user | Security | API tests (401/403), Postman, security collection |
+| High | Buy now and bids at the same time | Two winners or a crash | API tests for buy now, concurrent buy test |
+| Medium | Wrong data in the database | Lost or wrong auctions and bids | Integration tests against a real test database |
+| Medium | Wrong status or winner shown | Users see wrong result | API tests on `GET /api/auctions/{id}` |
+| Medium | Filter and sort give wrong list | Users cannot find auctions | API tests and Postman |
+| Low | Images | Not part of the core rules | API tests for upload and list |
+
+## 3. Test levels and methods
+
+| Level | Tool | What it covers | Why |
+| --- | --- | --- | --- |
+| Unit tests | xUnit | `BidRules` and other rules, without a database | Fast, tests the rules on their own |
+| Integration tests | xUnit + Testcontainers (MySQL 8.4) | Repositories and SQL against a real database | Checks that the code and the database work together |
+| API tests | xUnit + `WebApplicationFactory` | Endpoints, status codes, responses, sessions | Tests the API the way a client uses it |
+| API tests | Postman / Newman | The whole API from the outside, with boundaries | Same tests can run by hand and in CI |
+| Security tests | Postman security collection | CSRF, login limits, blocked users, sessions | Checks the security rules from the outside |
+| Exploratory testing | Postman (manual) | Trying things and looking for surprises | Finds problems we did not think of |
+| Static analysis | CodeQL in CI | Security problems in the C# code | Finds issues without running the code |
+| Dependency check | `dotnet list package --vulnerable` in CI | Known vulnerabilities in packages | Stops the pipeline on High/Critical |
+
+### Test techniques
+
+- **Boundary values:** we test on both sides of each limit, for example starting price 999 / 1000 kr, first bid just below / exactly the starting price, raise 999 / 1000 kr.
+- **Equivalence classes:** valid input, invalid input (negative, decimals, empty, missing) and not allowed (own auction, not logged in).
+- **Negative tests:** every rule has a test that checks the request is rejected with the right status code.
+
+### Automated tests today
+
+| Test file | Level | Tests |
+| --- | --- | --- |
+| `BidRulesTests.cs` | Unit | 9 |
+| `UserRoleTests.cs` | Unit | 2 |
+| `TestDatabaseTests.cs` | Integration | 2 |
+| `AuditLoggingTests.cs` | Integration / API | 8 |
+| `UserAuthenticationTests.cs` | API | 8 |
+| `AdminUserManagementTests.cs` | API | 8 |
+| `AuctionApiTests.cs` | API | 12 |
+| `AuctionListingTests.cs` | API | 5 |
+| `BidApiTests.cs` | API | 6 |
+| **Total xUnit** | | **60** |
+
+Plus the Postman collections in [postman/](../postman/README.md). Numbers are for `dev` on the date above.
+
+## 4. Test data and test environment
+
+| Environment | Database | Test data |
+| --- | --- | --- |
+| xUnit tests | Own MySQL 8.4 container from Testcontainers | Empty database from `car-auctions.sql`, cleared before each test |
+| Postman, local | Local MySQL in Docker (`simple_car_auctions`) | New users are created on every run (`seller-<time>@example.test`) |
+| CI | MySQL service container in GitHub Actions | Same as above, thrown away after the job |
+| Manual testing | Local database | Optional sample cars from `car-test-data.sql` |
+
+All users and data are made up. We use `@example.test` emails, which can never be real addresses.
+
+## 5. CI
+
+Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests, Postman tests and CodeQL. A PR should not be merged if any check is red.
+
+## 6. Results
+
+| Date | What | Result |
+| --- | --- | --- |
+| 1 Dec | Postman collection, locally against `dev` | 70/70 passed |
+| 1 Dec | First CI runs on PR #14 | All green |
+| 2 Dec | CI on `dev` after PR #14 was merged | All green |
+
+## 7. Problems found and what we did
+
+| Problem | Found by | Where was the error | What we did |
+| --- | --- | --- | --- |
+| API got "Access denied" to MySQL | Manual testing | Environment (database user had an old password) | Set the password with `ALTER USER`, added note in README |
+| Requests got `403` with empty body | Manual testing in Postman | Environment (macOS AirPlay used port 5000) | Turned off AirPlay Receiver, added note in README |
+| README said "no starting price" and "two decimals" | Review | Documentation out of date | Rewrote README to match the code |
+| Buy now: two buyers at the same time gave `500` | Code review of PR #15 | Code | Fixed to return `409`, test added |
+| Buy now: auction still showed as ongoing | Code review of PR #15 | Code | Fixed so the buyer is the winner, test added |
+| Buy now possible when bids were higher | Code review of PR #15 | Missing rule | Rule added, test added |
+| CI warnings about old action versions | CI log | Pipeline | Updated action versions, 4 warnings to 0 |
+| Test name says "two decimal places" but rule is whole kronor | Review | Test | Not fixed yet |
+
+## 8. Not covered and remaining risks
+
+- **Mocking:** our unit tests do not use mocks or other test doubles yet.
+- **"Auctions I have bid on":** no endpoint yet, so it is not tested.
+- **Intentional error:** we have not yet shown that CI turns red on a real bug.
+- **Deploy:** the API is not deployed, so there are no tests against a cloud environment.
+- **Load and performance:** not tested.
+- **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
