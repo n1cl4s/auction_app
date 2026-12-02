@@ -77,7 +77,7 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -pci-test-password"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-test-password"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
@@ -91,6 +91,20 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # MySQL can report healthy before it accepts TCP connections, so wait until it does.
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password -e "SELECT 1" > /dev/null 2>&1; then
+              echo "MySQL is ready"
+              exit 0
+            fi
+            echo "Waiting for MySQL ($i)..."
+            sleep 2
+          done
+          echo "::error::MySQL did not start"
+          exit 1
 
       - name: Create the test database
         run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password < Database/car-auctions.sql
