@@ -10,10 +10,10 @@ coverage-report/
 
 # Database files
 /Database/*
+!/Database/*.cs
 !/Database/car-auctions.sql
 !/Database/reset-car-auctions.sql
 !/Database/car-test-data.sql
 !/Database/car-test-image.sql
 !/Database/setup-docker.sh
-!/Database/sample-images/
 !/Database/sample-images/

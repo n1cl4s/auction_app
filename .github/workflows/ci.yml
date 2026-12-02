@@ -1,3 +1,4 @@
+
 name: CI
 
 # Runs on every push and pull request to dev and main.
@@ -69,6 +70,7 @@ jobs:
     name: Postman API tests (Newman)
     runs-on: ubuntu-latest
     needs: build-and-test
+
     services:
       mysql:
         image: mysql:8.4
@@ -77,14 +79,17 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-test-password"
+          --health-cmd="mysql --protocol=TCP -h 127.0.0.1 -uroot -pci-test-password -e 'SELECT 1'"
           --health-interval=5s
           --health-timeout=5s
-          --health-retries=20
+          --health-retries=30
+          --health-start-period=30s
+
     env:
       # Throwaway database that only lives during this job
       ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=root;Password=ci-test-password;"
       ASPNETCORE_ENVIRONMENT: Development
+
     steps:
       - uses: actions/checkout@v5
 
@@ -92,18 +97,23 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # MySQL can report healthy before it accepts TCP connections, so wait until it does.
+      # Wait until MySQL accepts TCP connections and SQL queries.
       - name: Wait for MySQL
+        timeout-minutes: 5
         run: |
           for i in $(seq 1 30); do
-            if mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password -e "SELECT 1" > /dev/null 2>&1; then
-              echo "MySQL is ready"
+            if mysql --protocol=TCP -h 127.0.0.1 -P 3306 \
+              -uroot -pci-test-password --connect-timeout=3 \
+              -e "SELECT 1"; then
+              echo "MySQL is ready."
               exit 0
             fi
-            echo "Waiting for MySQL ($i)..."
-            sleep 2
+
+            echo "Waiting for MySQL ($i/30)..."
+            sleep 5
           done
-          echo "::error::MySQL did not start"
+
+          echo "::error::MySQL failed to become ready."
           exit 1
 
       - name: Create the test database
@@ -127,8 +137,61 @@ jobs:
         run: >
           npx --yes newman run postman/auction-api.postman_collection.json
           --env-var baseUrl=http://localhost:5000
+          --timeout-script 90000
           --reporters cli,junit
           --reporter-junit-export newman/postman-results.xml
+
+      # Security collection. Login is rate limited to 5 requests per minute per IP,
+      # so we wait 61 seconds before each folder (see postman/README.md).
+
+      # Throwaway admin that only exists in this job's database.
+      - name: Create CI test administrator
+        env:
+          ADMIN_EMAIL: admin-ci@example.test
+        run: |
+          # Random password for each run, so no password is stored in the code.
+          ADMIN_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          TOKEN=$(curl -sf -c cookies.txt -b cookies.txt http://localhost:5000/api/auth/csrf | jq -r .token)
+          curl -sf -c cookies.txt -b cookies.txt -X POST http://localhost:5000/api/users \
+            -H "Content-Type: application/json" -H "X-CSRF-TOKEN: $TOKEN" \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci-test-password simple_car_auctions \
+            -e "UPDATE users SET is_admin = TRUE WHERE email = '$ADMIN_EMAIL';"
+          rm cookies.txt
+
+      - name: Security tests - CSRF protection
+        run: >
+          sleep 61 &&
+          npx --yes newman run postman/auction-security.postman_collection.json
+          --folder "CSRF protection"
+          --env-var baseUrl=http://localhost:5000
+          --timeout-script 90000
+          --reporters cli,junit
+          --reporter-junit-export newman/security-csrf-results.xml
+
+      - name: Security tests - Rate limiting and account lockout
+        run: >
+          sleep 61 &&
+          npx --yes newman run postman/auction-security.postman_collection.json
+          --folder "Rate limiting and account lockout"
+          --env-var baseUrl=http://localhost:5000
+          --timeout-script 90000
+          --reporters cli,junit
+          --reporter-junit-export newman/security-ratelimit-results.xml
+
+      - name: Security tests - Admin management and session revocation
+        run: >
+          sleep 61 &&
+          npx --yes newman run postman/auction-security.postman_collection.json
+          --folder "Admin management and session revocation"
+          --env-var baseUrl=http://localhost:5000
+          --env-var adminEmail=admin-ci@example.test
+          --env-var "adminPassword=${{ env.ADMIN_PASSWORD }}"
+          --timeout-script 90000
+          --reporters cli,junit
+          --reporter-junit-export newman/security-admin-results.xml
 
       - name: Upload Postman results
         if: always()
@@ -146,6 +209,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+
     steps:
       - uses: actions/checkout@v5
 

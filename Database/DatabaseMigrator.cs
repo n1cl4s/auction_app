@@ -1,0 +1,98 @@
+using MySqlConnector;
+
+namespace SimpleAuctions.Database;
+
+public static class DatabaseMigrator
+{
+    // Defines the security columns required by the user repository.
+    private static readonly (string Name, string Definition)[] UserColumns =
+    [
+        ("is_admin", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("failed_login_attempts", "INT UNSIGNED NOT NULL DEFAULT 0"),
+        ("lockout_end", "DATETIME(6) NULL COMMENT 'UTC'"),
+        ("is_blocked", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("blocked_at", "DATETIME(6) NULL COMMENT 'UTC'"),
+        ("blocked_by", "INT NULL"),
+        ("block_reason", "VARCHAR(500) NULL"),
+        ("session_version", "INT NOT NULL DEFAULT 0")
+    ];
+
+    // Updates existing databases without removing stored data.
+    public static async Task MigrateAsync(
+        string connectionString)
+    {
+        await using var connection =
+            new MySqlConnection(connectionString);
+
+        await connection.OpenAsync();
+
+        foreach (var column in UserColumns)
+        {
+            await EnsureColumnExistsAsync(
+                connection,
+                column.Name,
+                column.Definition);
+        }
+
+        await EnsureAuditLogsTableExistsAsync(connection);
+    }
+
+    // Adds a column only when it is missing.
+    private static async Task EnsureColumnExistsAsync(
+        MySqlConnection connection,
+        string columnName,
+        string definition)
+    {
+        await using var checkCommand = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = 'users'
+                AND COLUMN_NAME = @columnName;
+            """,
+            connection);
+
+        checkCommand.Parameters.AddWithValue(
+            "@columnName", columnName);
+
+        var exists = Convert.ToInt32(
+            await checkCommand.ExecuteScalarAsync()) > 0;
+
+        if (exists)
+        {
+            return;
+        }
+
+        await using var alterCommand = new MySqlCommand(
+            $"ALTER TABLE users ADD COLUMN `{columnName}` {definition};",
+            connection);
+
+        await alterCommand.ExecuteNonQueryAsync();
+    }
+
+    // Creates the audit log table when it does not exist.
+    private static async Task EnsureAuditLogsTableExistsAsync(
+        MySqlConnection connection)
+    {
+        await using var command = new MySqlCommand(
+            """
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                event_type VARCHAR(50) NOT NULL,
+                actor_user_id INT NULL,
+                target_user_id INT NULL,
+                details VARCHAR(500) NULL,
+                created_at DATETIME(6) NOT NULL
+                    DEFAULT CURRENT_TIMESTAMP(6) COMMENT 'UTC',
+
+                INDEX audit_event_type (event_type),
+                INDEX audit_actor_user (actor_user_id),
+                INDEX audit_created_at (created_at)
+            ) ENGINE=InnoDB;
+            """,
+            connection);
+
+        await command.ExecuteNonQueryAsync();
+    }
+}

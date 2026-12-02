@@ -1,6 +1,6 @@
-
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 using Testcontainers.MySql;
@@ -43,7 +43,9 @@ public sealed class AuctionApiFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    public HttpClient CreateClient() => factory.CreateClient();
+    // Creates a client with optional automatic CSRF token handling.
+    public HttpClient CreateClient(bool includeCsrfToken = true)
+        => factory.CreateClient(includeCsrfToken);
 
     public string ConnectionString => database.GetConnectionString();
 
@@ -87,6 +89,20 @@ public sealed class AuctionApiFixture : IAsyncLifetime
 internal sealed class AuctionApiFactory(string connectionString)
     : WebApplicationFactory<Program>
 {
+    // Enable automatic CSRF handling for existing integration tests.
+    public new HttpClient CreateClient()
+        => CreateClient(true);
+
+    public HttpClient CreateClient(bool includeCsrfToken)
+    {
+        if (!includeCsrfToken)
+            return base.CreateClient();
+
+        return CreateDefaultClient(
+            new CsrfTokenHandler(),
+            new CookieContainerHandler());
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");

@@ -1,5 +1,6 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -17,16 +18,17 @@ public static class AuctionEndpoints
         // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
         {
-            int? sellerId = context.Session.GetInt32("UserId");
+            int? sellerId = AuthenticationSession.GetUserId(context);
             if (sellerId is null) return Results.Unauthorized();
             return Results.Ok(await repository.GetBySeller(sellerId.Value));
         });
-        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
+        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids, BuyNowPurchaseRepository purchases) =>
         {
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
             var history = await bids.GetByAuction(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
+            var purchase = await purchases.GetByAuction(id);
+            bool ended = purchase is not null || DateTimeOffset.UtcNow >= auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
@@ -45,13 +47,13 @@ public static class AuctionEndpoints
                 auction.BuyNowPrice,
                 ended,
                 currentPrice = highest?.Amount,
-                winnerId = ended ? highest?.BuyerId : null,
+                winnerId = purchase?.BuyerId ?? (ended ? highest?.BuyerId : null),
                 bids = history
             });
         });
         group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
         {
-            int? sellerId = context.Session.GetInt32("UserId");
+            int? sellerId = AuthenticationSession.GetUserId(context);
             if (sellerId is null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
                 || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)

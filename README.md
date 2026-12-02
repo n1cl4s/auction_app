@@ -8,6 +8,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 
 - [What you need](#what-you-need)
 - [Getting started](#getting-started)
+- [Database migration](#database-migration)
 - [Running the tests](#running-the-tests)
 - [Test database and test data](#test-database-and-test-data)
 - [Deployed API](#deployed-api)
@@ -23,6 +24,7 @@ More documents:
 | File | What it is about |
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
+| [Documentation/class-diagram.md](Documentation/class-diagram.md) | Class diagram |
 | [Test.md](Documentation/Test.md) | The automated tests |
 | [DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
@@ -64,13 +66,7 @@ docker exec -it auction-mysql mysql -uroot -p -e "source /tmp/car-auctions.sql"
 
 If you want to start over with an empty database, run `Database/reset-car-auctions.sql` first. **It deletes all data in the database.**
 
-For an existing database created before the security changes, apply the missing scripts in `Database/migrations/` in order:
-
-- `001-add-user-security.sql`
-- `002-add-session-version.sql`
-- `003-add-audit-logs.sql`
-
-Back up existing data first. A fresh database created with `car-auctions.sql` already includes these changes; do not run the migrations again.
+If you already have a database created before the authentication and security changes, the API now applies the required security schema updates automatically on startup. Back up existing data first and make sure the API database user has the permissions described below. See [Database migration](#database-migration).
 
 ### 4. Create a user for the API
 
@@ -79,11 +75,20 @@ The API should not log in as root, so we create its own user:
 ```sql
 CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simple_car_auctions.* TO 'auctionuser'@'%';
+GRANT CREATE, ALTER ON simple_car_auctions.* TO 'auctionuser'@'%';
 ```
 
 Write `'%'` and not `'localhost'` when MySQL runs in Docker. Otherwise the API is not let in.
 
-If the user already exists, change the password with:
+The current startup migration requires `CREATE` and `ALTER` permissions in addition to the normal data access permissions. These grants are scoped to the application database. For an existing API user, run the additional grant as a database administrator before starting the updated API:
+
+```sql
+GRANT CREATE, ALTER ON simple_car_auctions.* TO 'auctionuser'@'%';
+```
+
+For production, schema changes should ideally be applied separately using a dedicated migration account so the runtime API account can have fewer privileges. The current implementation uses the same connection for migrations and normal API access. See the [MySQL privilege documentation](https://dev.mysql.com/doc/refman/8.4/en/privileges-provided.html).
+
+If the user already exists and you need to change its password, use:
 
 ```sql
 ALTER USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
@@ -91,12 +96,14 @@ ALTER USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
 
 ### 5. Connect the API to the database and start it
 
-The password is saved with user-secrets, so it never ends up on GitHub.
+Use .NET user-secrets to keep the local connection string outside the repository. User-secrets are intended for development and are not an encrypted secret store. Replace the example password with your own local database password; never commit real credentials.
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=127.0.0.1;Port=3306;Database=simple_car_auctions;User ID=auctionuser;Password=your-password;"
 dotnet run
 ```
+
+If the database uses a different host port, such as `3307` for a dedicated Postman test container, adjust the port in the connection string. A connection string provided through the environment variable `ConnectionStrings__AuctionDatabase` takes precedence over user-secrets. Keep the terminal in which the API is running open while testing.
 
 Now the API runs on `http://localhost:5000`. Check that it answers:
 
@@ -106,11 +113,28 @@ curl http://localhost:5000/
 
 ### 6. Make someone admin (if you need it)
 
-There is no endpoint for this. First register a user, then run this in the database:
+There is no endpoint for this. First register a user through `POST /api/users` with a valid CSRF token and its matching cookie (see [Authentication and security](#authentication-and-security)). An authorized database operator can then assign administrator privileges:
+
+For local tests, use a disposable account in the dedicated test database.
 
 ```sql
 UPDATE simple_car_auctions.users SET is_admin = TRUE WHERE email = 'admin@example.test';
 ```
+
+## Database migration
+
+`Database/DatabaseMigrator.cs` runs automatically when the API starts, before it accepts requests.
+
+- Checks the existing `users` table and adds missing authentication and security columns: `is_admin`, `failed_login_attempts`, `lockout_end`, `is_blocked`, `blocked_at`, `blocked_by`, `block_reason` and `session_version`.
+- Creates the `audit_logs` table if it does not exist.
+- Preserves existing user data and values in columns that already exist.
+- Can be run repeatedly without adding duplicate columns or resetting existing values.
+
+The database and the base `users` table must already exist. For a new installation, first run `Database/car-auctions.sql` as described above. The migration only covers the authentication and security schema, not changes to the auction, bid or image tables.
+
+The previous manual SQL migration scripts are no longer required for these security updates. Do not apply them again after the automatic migration has added the columns.
+
+The migration is verified by `DatabaseMigrationTests.cs` using a separate MySQL 8.4 Testcontainer. The test starts the API twice against a legacy database and checks the eight security columns, preservation of an existing user and creation of the audit log table.
 
 ## Running the tests
 
@@ -122,51 +146,125 @@ Start Docker and run this in the project folder:
 dotnet test SimpleAuctions.slnx
 ```
 
-The tests start their own MySQL container with an empty database, so your normal database is not touched. The database is emptied before every test, and the container is removed when the tests are done. You can read more in [Test.md](Documentation/Test.md).
+The tests start their own MySQL container with an empty database, so your normal database is not touched. The shared API test database is emptied between tests that use the reset fixture. The migration test uses a separate container with a legacy schema. The test containers are removed when the tests are done. You can read more in [Test.md](Documentation/Test.md).
 
 | Test file | Type of test | What it tests |
 | --- | --- | --- |
 | `BidRulesTests.cs` | Unit test | The bid rules, without a database |
 | `UserRoleTests.cs` | Unit test | If a user is admin |
 | `TestDatabaseTests.cs` | Integration test | The reset script and buy now against the test database |
-| `UserAuthenticationTests.cs` | API test | Register, log in and out, admin, rate limiting and account lockout |
+| `UserAuthenticationTests.cs` | API test | Register, log in and out, admin, rate limiting, account lockout and session ID rotation |
 | `AdminUserManagementTests.cs` | API test | List, block and unblock users, and revoke old sessions |
 | `AuditLoggingTests.cs` | Integration test | Security events recorded in the database |
+| `CsrfProtectionTests.cs` | API test | Missing, invalid and valid CSRF tokens |
+| `DatabaseMigrationTests.cs` | Integration test | Automatic security schema migration, preservation of existing user data and repeated startup |
 | `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
 | `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
 | `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
+| `BuyNowApiTests.cs` | API test | Buy now, its error cases and the winner after a purchase |
+
+To run only the database migration test:
+
+```bash
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~DatabaseMigrationTests
+```
+
+The migration test and the full xUnit test suite passed after the automatic migration was added. The authentication integration tests also cover session ID rotation. `CsrfTokenHandler.cs` obtains CSRF tokens automatically for unsafe requests in integration tests; explicit CSRF validation tests can disable this behavior.
+
+To run only the CSRF tests:
+
+```bash
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~CsrfProtectionTests
+```
+
+To collect code coverage (using the test project's Coverlet collector):
+
+```bash
+dotnet test SimpleAuctions.slnx --collect:"XPlat Code Coverage"
+```
+
+The coverage report is written under the test project's `TestResults/` directory. See [Test.md](Documentation/Test.md) for test documentation.
 
 ### Postman tests
 
-Start the API against a dedicated test database and run:
+Start the API against a dedicated test database and keep it running in a separate terminal. Run the following commands from the repository root in Git Bash:
 
 ```bash
-npx --yes newman run postman/auction-api.postman_collection.json --env-var baseUrl=http://localhost:5000 --timeout-script 90000
+sleep 61 && npx --yes newman run postman/auction-api.postman_collection.json \
+  --env-var baseUrl=http://localhost:5000 \
+  --timeout-script 90000
 ```
 
-The main collection includes a 61-second pause for the login rate limit. The separate security collection tests account protection and administrator actions. Run its folders separately, with at least 61 seconds since the last login request before each run:
+Run the main API collection from top to bottom. It automatically obtains CSRF tokens before unsafe requests and includes a 61-second pause for the login rate limit.
+
+The separate security collection tests CSRF protection, rate limiting, account lockout, administrator management and session revocation.
+
+Run the security folders separately. Allow at least 61 seconds without login requests before each run to avoid interference from previous tests.
+
+**CSRF protection:**
 
 ```bash
-npx --yes newman run postman/auction-security.postman_collection.json --folder "Rate limiting and account lockout" --env-var baseUrl=http://localhost:5000 --timeout-script 90000
+sleep 61 && npx --yes newman run postman/auction-security.postman_collection.json \
+  --folder "CSRF protection" \
+  --env-var baseUrl=http://localhost:5000 \
+  --timeout-script 90000
 ```
 
-For the administrator folder, first register and promote a dedicated test administrator as described above. Supply its credentials through the `adminEmail` and `adminPassword` variables:
+**Rate limiting and account lockout:**
 
 ```bash
-npx --yes newman run postman/auction-security.postman_collection.json --folder "Admin management and session revocation" --env-var baseUrl=http://localhost:5000 --env-var adminEmail=admin@example.test --env-var adminPassword='your-test-password' --timeout-script 90000
+sleep 61 && npx --yes newman run postman/auction-security.postman_collection.json \
+  --folder "Rate limiting and account lockout" \
+  --env-var baseUrl=http://localhost:5000 \
+  --timeout-script 90000
 ```
 
-Local verification: 85 requests and 109 assertions passed across three Newman runs (0 failures). The security collection is not yet integrated into CI.
+**Admin management and session revocation:**
 
-You can also import the file in Postman and choose **Run collection**. See [postman/README.md](postman/README.md).
+First register and promote a disposable test administrator as described above. Supply the administrator's API account email and password through the `adminEmail` and `adminPassword` variables. Replace the example email with your test account's email.
+
+```bash
+read -s -p "Admin password: " ADMIN_PASSWORD
+echo
+
+sleep 61 && npx --yes newman run postman/auction-security.postman_collection.json \
+  --folder "Admin management and session revocation" \
+  --env-var baseUrl=http://localhost:5000 \
+  --env-var adminEmail=admin@example.test \
+  --env-var "adminPassword=$ADMIN_PASSWORD" \
+  --timeout-script 90000 --bail
+
+unset ADMIN_PASSWORD
+```
+
+Use disposable test credentials only. The password is not displayed while typing, but the expanded command-line argument may be visible to local process inspection. Do not commit credentials to Git.
+
+The script timeout of 90 seconds allows the deliberate pauses in the collections to complete.
+
+#### Local verification results
+
+| Collection / folder | HTTP requests | Assertions passed | Failures |
+| --- | ---: | ---: | ---: |
+| Main API collection | 101 | 77 | 0 |
+| CSRF protection | 15 | 27 | 0 |
+| Rate limiting and account lockout | 16 | 24 | 0 |
+| Admin management and session revocation | 25 | 42 | 0 |
+| **Security subtotal** | **56** | **93** | **0** |
+| **Total** | **157** | **170** | **0** |
+
+These results are from separate successful local runs and include the requests used to obtain CSRF tokens. The security collection also runs in CI, with a 61 second pause before each folder because of the login rate limit.
+
+You can also import the collections in Postman and choose **Run collection** for the main API collection. Run the security folders separately as described above.
+
+The exploratory collection is intended for manual testing. It has been updated for the current auction model and CSRF protection, but still requires manual verification.
+
+See [postman/README.md](postman/README.md) for detailed test instructions, administrator setup and troubleshooting.
 
 ## Test database and test data
 
-- For **the automated tests** you do not need to prepare anything. They create their own database.
-- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](Documentation/DatabaseTest.md). Only put test data in a database that is meant for testing.
 - For **the automated xUnit tests** you do not need to prepare anything. They create their own database.
 - For **Postman tests**, use a dedicated test database. The administrator tests require a test administrator.
-- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](DatabaseTest.md). Only put test data in a database that is meant for testing.
+- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](Documentation/DatabaseTest.md). Only put test data in a database that is meant for testing.
 
 ## Deployed API
 
@@ -174,7 +272,7 @@ You can also import the file in Postman and choose **Run collection**. See [post
 
 ## Auction rules
 
-The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs) and [BidRules.cs](Rules/BidRules.cs).
+The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs), [BidRules.cs](Rules/BidRules.cs) and [BuyNowEndpoints.cs](Endpoints/BuyNowEndpoints.cs).
 
 **Create an auction**
 
@@ -192,30 +290,61 @@ The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs
 - The bid must be in whole kronor and more than 0.
 - The first bid must be at least as big as the starting price.
 - Every new bid must be at least 1000 kr higher than the highest bid.
+- You cannot bid when the auction has been bought with buy now.
+
+**Buy now**
+
+- You must be logged in.
+- You cannot buy your own auction.
+- The auction must have a buy now price.
+- You cannot buy when the auction has ended.
+- Buy now closes when the highest bid is the same as or higher than the buy now price.
+- An auction can only be bought once. If two people buy at the same time, one gets the car and the other gets `409 Conflict`.
 
 **Result**
 
-- An auction is ongoing until its end time.
+- An auction is ongoing until its end time, or until someone buys it with buy now.
 - The highest bid is the current price. When the auction has ended, the highest bidder wins.
+- If the auction was bought with buy now, the buyer wins.
 - If nobody has bid, there is no winner.
 
 All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 
 ## Authentication and security
 
+- Missing authentication and security columns are added automatically on startup without deleting existing user data. See [Database migration](#database-migration).
 - Passwords are hashed using ASP.NET Core Identity's password hasher. Passwords and password hashes are not returned by the authentication or administrator endpoints.
-- Authentication uses an HTTP-only session cookie with SameSite Strict and a secure cookie policy outside Development. Sessions have a 30-minute idle timeout.
+- Authentication uses ASP.NET Core Cookie Authentication and server-side session validation. The `SimpleAuctions.Session` cookie is HTTP-only, uses SameSite Strict and requires HTTPS outside Development. Sessions have a 30-minute sliding expiration.
+- Successful login generates a new session ID and revokes the previous session presented by the client, if one exists. Logout also revokes the current session ID.
+- CSRF protection uses ASP.NET Core Antiforgery. Unsafe requests, including registration, login and logout, require an `X-CSRF-TOKEN` header and the matching `SimpleAuctions.Csrf` cookie.
 - Login is limited to five requests per IP address per minute. Further requests return `429 Too Many Requests`.
 - Five failed password attempts lock an account for 15 minutes. A successful login resets the failed attempt counter when access is allowed.
 - Administrators can list users, block regular users with a reason and unblock them. Unauthenticated requests return `401`; regular users attempting administrator actions receive `403`.
 - Blocking an account invalidates its existing sessions. Unblocking does not restore old sessions; the user must log in again.
 - Security events are stored in `audit_logs` with UTC timestamps: `LOGIN_SUCCEEDED`, `LOGIN_FAILED`, `ACCOUNT_LOCKED`, `USER_BLOCKED`, `USER_UNBLOCKED`, `SESSION_REVOKED` and `LOGOUT`. Audit records do not store passwords or session cookies.
 
+### CSRF protection for API clients
+
+Before sending an unsafe HTTP request (for example POST, PUT, PATCH or DELETE):
+
+1. Send `GET /api/auth/csrf`.
+2. Keep the `SimpleAuctions.Csrf` cookie returned by the API.
+3. Read the `token` value from the JSON response.
+4. Send that value in the `X-CSRF-TOKEN` header and include the matching cookie in the next request.
+5. Include the authentication cookie when authentication is required.
+
+Obtain a fresh token after login or logout, as the token must match the current authentication context. Missing or invalid tokens and missing matching cookies are rejected with `400 Bad Request` when the request reaches CSRF validation. A valid CSRF token does not replace authentication or authorization.
+
+The main Postman collection handles token retrieval automatically.
+
+See [Documentation/Security.md](Documentation/Security.md) for implementation details and current limitations.
+
 ## Endpoints
 
 | Method | Address | What it does | Login |
 | --- | --- | --- | --- |
 | GET | `/` | Checks that the API is running | No |
+| GET | `/api/auth/csrf` | Obtain a CSRF request token and matching cookie | No |
 | POST | `/api/users` | Register a user | No |
 | GET | `/api/users/{id}` | Show your own user | Yes |
 | POST | `/api/auth/login` | Log in | No |
@@ -231,9 +360,12 @@ All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 | POST | `/api/auctions` | Create an auction | Yes |
 | GET | `/api/auctions/{id}/bids` | List bids, highest first | No |
 | POST | `/api/auctions/{id}/bids` | Place a bid | Yes |
+| POST | `/api/auctions/{id}/buy-now` | Buy the auction at the buy now price | Yes |
 | GET | `/api/auctions/{id}/images` | List images | No |
 | GET | `/api/auctions/{id}/images/{imageId}` | Get one image | No |
 | POST | `/api/auctions/{id}/images` | Upload an image (PNG or JPEG, max 5 MB) | Seller |
+
+Unsafe HTTP methods require CSRF validation even when the Login column says No. See [CSRF protection for API clients](#csrf-protection-for-api-clients).
 
 ### Filters and sorting
 
@@ -250,6 +382,8 @@ You can add these to the address of `GET /api/auctions`:
 | `order` | `?order=desc` | `asc` = ascending (default), `desc` = descending |
 
 ### Examples
+
+The examples below show request bodies. Obtain a CSRF token and include the required cookies and header before sending these requests. The credentials shown are examples only.
 
 Register or log in:
 
@@ -287,7 +421,7 @@ Place a bid:
 { "amount": 101000 }
 ```
 
-Examples of how to upload images are in [AuctionImages.http](AuctionImages.http).
+Examples of how to upload images are in [AuctionImages.http](AuctionImages.http). Include a valid CSRF token and matching cookie when uploading images; older HTTP examples may need to be adapted.
 
 ## Project folders
 
@@ -296,23 +430,26 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 | `Program.cs` | Starts the API and connects everything |
 | `Endpoints/` | Receives the requests and sends back responses |
 | `Repositories/` | SQL queries against the database |
-| `Middleware/` | Checks whether authenticated sessions are still valid |
+| `Middleware/` | Validates authenticated sessions and CSRF tokens |
+| `Security/` | Cookie authentication, session ID rotation and session revocation |
 | `Rules/BidRules.cs` | The bid rules, which can be tested without a database |
 | `Models/` | User, auction, bid, buy now and images |
-| `DTOs/` | What is sent in and out, never passwords |
+| `DTOs/` | Request and response data; passwords are accepted for authentication but are not returned |
 | `Database/` | SQL scripts, test data and sample images |
-| `Database/migrations/` | Security schema updates for existing databases |
+| `Database/DatabaseMigrator.cs` | Automatic authentication and security schema migration on startup |
+| `Database/migrations/` | Previous manual security schema migration scripts (if retained) |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
 | `Documentation/` | Design, architecture and class diagram |
 
 ## Not done yet and risks
 
-- **Buy now** is saved in the database, but there is no endpoint to buy yet.
 - **Admin** can list, block and unblock users. Cancelling an auction as an administrator is not implemented.
 - **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
-- **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
-- **Security:** login rate limiting and account lockout are implemented. SameSite cookies help mitigate CSRF, but dedicated CSRF protection is not implemented.
+- **Login and scaling:** active session IDs and IP-based rate-limit counters are kept in application memory. A restart invalidates active sessions and resets rate-limit counters. Users must log in again. Account lockouts, administrator blocks and session versions remain in MySQL. Multiple API instances would need shared session storage and coordinated rate limiting.
+- **Security:** session ID rotation, CSRF protection, rate limiting and account lockout are implemented and covered by local tests. Deployment behind a reverse proxy requires careful configuration of trusted forwarded headers. Audit retention and monitoring remain future improvements.
+- **Testing and CI:** the updated automated Postman collections have passed locally in separate runs. The security collection still needs CI integration, and the exploratory collection requires manual verification.
+- **Database migration:** automatic authentication-related migrations require schema modification permissions. Concurrent migrations from multiple API instances are not coordinated; start one instance at a time when upgrading the database. A separate migration account is a future improvement.
 - **Mac:** AirPlay also uses port 5000. If you get `403 Forbidden` with an empty response and the header `Server: AirTunes`, turn off AirPlay Receiver in System Settings.
 
 ## Team
