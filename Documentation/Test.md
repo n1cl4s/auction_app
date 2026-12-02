@@ -4,10 +4,10 @@
 
 An `.slnx` file is a .NET solution file in XML format. It groups related projects but does not contain their source code. It is a newer alternative to the older `.sln` format.
 
-[SimpleAuctions.slnx](SimpleAuctions.slnx) includes two projects:
+[SimpleAuctions.slnx](../SimpleAuctions.slnx) includes two projects:
 
-- [SimpleAuctions.csproj](SimpleAuctions.csproj): the API.
-- [SimpleAuctions.Tests.csproj](SimpleAuctions.Tests/SimpleAuctions.Tests.csproj): the test project, which references the API project.
+- [SimpleAuctions.csproj](../SimpleAuctions.csproj): the API.
+- [SimpleAuctions.Tests.csproj](../SimpleAuctions.Tests/SimpleAuctions.Tests.csproj): the test project, which references the API project.
 
 The command `dotnet test SimpleAuctions.slnx` builds the projects and runs the tests in the solution.
 
@@ -19,7 +19,7 @@ You need the .NET 10 SDK and a working Docker installation. Start Docker, then r
 dotnet test SimpleAuctions.slnx
 ```
 
-The integration tests use xUnit and Testcontainers. They start a separate MySQL 8.4 container; Docker may need to download the image the first time. The empty test database is created using [Database/car-auctions.sql](Database/car-auctions.sql). The tests call the API through a test server and do not use your regular database.
+The integration tests use xUnit and Testcontainers. They start a separate MySQL 8.4 container; Docker may need to download the image the first time. The empty test database is created using [Database/car-auctions.sql](../Database/car-auctions.sql). The tests call the API through a test server and do not use your regular database.
 
 The tests share the container but do not run in parallel with one another. The test database is cleared before each test, and the container is removed when the test run finishes.
 
@@ -27,7 +27,7 @@ The tests share the container but do not run in parallel with one another. The t
 
 [DatabaseTest.md](DatabaseTest.md) explains how to set up a test seller and load the sample data.
 
-[Database/car-test-data.sql](Database/car-test-data.sql) contains eleven sample auctions. It is not loaded by the automated tests. Run it only against a separate, isolated test database with the car-auction schema, never against a production database.
+[Database/car-test-data.sql](../Database/car-test-data.sql) contains eleven sample auctions. It is not loaded by the automated tests. Run it only against a separate, isolated test database with the car-auction schema, never against a production database.
 
 In your SQL client, connect to the test database and select an existing test user's ID. In the same SQL session, set the variable below, replacing `1` with that ID, then run `car-test-data.sql`:
 
@@ -39,7 +39,7 @@ The script requires that user to exist and adds eleven rows each time it runs. T
 
 ### Optional sample images
 
-The supplied [Ferrari image](Database/sample-images/ferrari-812-superfast.png), [Mercedes image](Database/sample-images/mercedes-benz-w128.png), [DeSoto image](Database/sample-images/desoto-firesweep.jpg), [Buick image](Database/sample-images/buick-special.jpg), [Pontiac image](Database/sample-images/pontiac-streamliner.jpg), [Cadillac image](Database/sample-images/cadillac-series-62.jpg), [Dodge image](Database/sample-images/dodge.jpg), [Plymouth image](Database/sample-images/plymouth-fury.jpg), [Chevrolet image](Database/sample-images/chevrolet-impala-sport.jpg), [Ford Thunderbird image](Database/sample-images/ford-thunderbird.jpg), and [Morris Minor image](Database/sample-images/morris-minor.jpg) can be stored in MySQL with [car-test-image.sql](Database/car-test-image.sql). After creating the sample auctions, run the following in the same SQL session connected to the isolated test database:
+The supplied [Ferrari image](../Database/sample-images/ferrari-812-superfast.png), [Mercedes image](../Database/sample-images/mercedes-benz-w128.png), [DeSoto image](../Database/sample-images/desoto-firesweep.jpg), [Buick image](../Database/sample-images/buick-special.jpg), [Pontiac image](../Database/sample-images/pontiac-streamliner.jpg), [Cadillac image](../Database/sample-images/cadillac-series-62.jpg), [Dodge image](../Database/sample-images/dodge.jpg), [Plymouth image](../Database/sample-images/plymouth-fury.jpg), [Chevrolet image](../Database/sample-images/chevrolet-impala-sport.jpg), [Ford Thunderbird image](../Database/sample-images/ford-thunderbird.jpg), and [Morris Minor image](../Database/sample-images/morris-minor.jpg) can be stored in MySQL with [car-test-image.sql](../Database/car-test-image.sql). After creating the sample auctions, run the following in the same SQL session connected to the isolated test database:
 
 1. Find the appropriate auction ID in `auctions` and set `@sample_auction_id` to that ID.
 2. Make the image available to the MySQL server and set `@sample_image_server_path` to its absolute server-side path.

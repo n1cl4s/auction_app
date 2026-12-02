@@ -47,4 +47,4 @@ The alternative [car-auction schema](../Database/car-auctions.sql) adds car deta
 
 The [test project](../SimpleAuctions.Tests) uses xUnit and an ASP.NET Core test server to call the API. Testcontainers starts a separate MySQL container using the car-auction schema. Data is cleared between tests, and the container is removed after the run. The optional sample data is not loaded automatically.
 
-See [Test.md](../Test.md) for running the tests and [DatabaseTest.md](../DatabaseTest.md) for sample database setup.
+See [Test.md](Test.md) for running the tests and [DatabaseTest.md](DatabaseTest.md) for sample database setup.

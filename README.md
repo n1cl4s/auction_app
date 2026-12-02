@@ -23,8 +23,8 @@ More documents:
 | File | What it is about |
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
-| [Test.md](Test.md) | The automated tests |
-| [DatabaseTest.md](DatabaseTest.md) | Sample cars and images for the test database |
+| [Test.md](Documentation/Test.md) | The automated tests |
+| [DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
 | [Documentation/Security.md](Documentation/Security.md) | Authentication and security features |
 
@@ -122,7 +122,7 @@ Start Docker and run this in the project folder:
 dotnet test SimpleAuctions.slnx
 ```
 
-The tests start their own MySQL container with an empty database, so your normal database is not touched. The database is emptied before every test, and the container is removed when the tests are done. You can read more in [Test.md](Test.md).
+The tests start their own MySQL container with an empty database, so your normal database is not touched. The database is emptied before every test, and the container is removed when the tests are done. You can read more in [Test.md](Documentation/Test.md).
 
 | Test file | Type of test | What it tests |
 | --- | --- | --- |
@@ -162,6 +162,8 @@ You can also import the file in Postman and choose **Run collection**. See [post
 
 ## Test database and test data
 
+- For **the automated tests** you do not need to prepare anything. They create their own database.
+- When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](Documentation/DatabaseTest.md). Only put test data in a database that is meant for testing.
 - For **the automated xUnit tests** you do not need to prepare anything. They create their own database.
 - For **Postman tests**, use a dedicated test database. The administrator tests require a test administrator.
 - When you **test by hand** you use your local database. If you want the eleven sample cars and their images, follow [DatabaseTest.md](DatabaseTest.md). Only put test data in a database that is meant for testing.
