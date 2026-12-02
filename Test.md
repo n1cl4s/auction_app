@@ -21,7 +21,19 @@ dotnet test SimpleAuctions.slnx
 
 The integration tests use xUnit and Testcontainers. They start a separate MySQL 8.4 container; Docker may need to download the image the first time. The empty test database is created using [Database/car-auctions.sql](Database/car-auctions.sql). The tests call the API through a test server and do not use your regular database.
 
-The tests share the container but do not run in parallel with one another. The test database is cleared before each test, and the container is removed when the test run finishes.
+The tests in the shared API test collection do not run in parallel with one another. Tests that use the database reset fixture clear the test data between runs. The database migration test uses its own container with a legacy schema. The test containers are removed when the tests finish under normal cleanup conditions.
+
+### Running specific test classes
+
+```bash
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~UserAuthenticationTests
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~AdminUserManagementTests
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~AuditLoggingTests
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~CsrfProtectionTests
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~DatabaseMigrationTests
+```
+
+These commands are useful when investigating a failure or working on a specific feature. Run the entire solution before considering the changes ready for review.
 
 ## Optional sample cars
 
@@ -52,15 +64,161 @@ Repeat these steps for each image. MySQL's `LOAD_FILE` requires the server to be
 
 The tests check behavior that is currently implemented:
 
-1. **User creation and login:** The existing `POST /api/users` endpoint creates a user, an incorrect password is rejected, and the user can log in and log out. The test also checks that the creation response does not include the password hash.
+1. **User creation and login:** The `POST /api/users` endpoint creates a user, an incorrect password is rejected, and the user can log in and log out. The creation response must not include the password hash.
 2. **Creating and reading an auction:** An anonymous request is rejected, while a logged-in seller can create an auction. The auction can then be retrieved and appears in the list, with the expected name and no current price before the first bid.
 3. **Invalid auction:** A blank name and an end time in the past each return `400 Bad Request`.
 4. **Placing a bid:** A buyer places a bid that can be read back from bid history and appears as the auction's current price.
-5. **Bid validation:** An anonymous request is rejected, and a bid with more than two decimal places is rejected.
-
+5. **Bid validation:** The current API enforces authentication, positive whole-krona bids, the starting price, a minimum raise of 1000 kr, and restrictions on bidding on one's own auction or an ended auction. See the bid tests and the auction rules in [README.md](README.md) for the applicable rules.
 6. **Car auction fields:** Model year, mileage, transmission, fuel type, description, color and prices are stored and returned by the API.
 7. **Auction images:** The authenticated seller can upload an image; the public image list and download endpoint return its metadata and bytes. Anonymous uploads and unsupported content types are rejected.
-8. **Buy Now persistence:** The repository can store and retrieve a purchase record. Purchase eligibility rules and a public REST endpoint are not implemented here.
+8. **Buy Now persistence:** The repository can store and retrieve a purchase record. Purchase eligibility rules and a public REST endpoint are not covered by this persistence test.
 9. **Test database reset:** Data in the car-auction, image, purchase, bid and user tables can be removed between tests.
+10. **Auction discovery:** The API tests cover listing, filtering, sorting and retrieving the seller's own auctions.
+11. **Authentication and security:** The security tests described below verify account protection, administrator operations, session management, audit logging, CSRF validation and database migration.
 
-The tests do not imply that registration or auction rules are complete. For example, the current bid rule only checks decimal places; rules for ended auctions and other bidding restrictions are not covered or enforced by that rule.
+### Unit and integration test overview
+
+| Test file | Main purpose |
+| --- | --- |
+| `BidRulesTests.cs` | Bid rules without a database |
+| `UserRoleTests.cs` | Default user role |
+| `TestDatabaseTests.cs` | Database reset and Buy Now persistence |
+| `AuctionApiTests.cs` | Auction creation, car fields and images |
+| `AuctionListingTests.cs` | Own auctions, filtering and sorting |
+| `BidApiTests.cs` | Bid placement and validation |
+| `UserAuthenticationTests.cs` | Registration, authentication, authorization, login protection and session rotation |
+| `AdminUserManagementTests.cs` | Administrator operations and session revocation |
+| `AuditLoggingTests.cs` | Security audit records in the database |
+| `CsrfProtectionTests.cs` | CSRF token validation |
+| `DatabaseMigrationTests.cs` | Automatic security schema migration |
+
+## Security integration tests
+
+### Authentication and account protection
+
+`UserAuthenticationTests.cs` covers authentication, authorization, rate limiting and account lockout. It also checks that a successful login issues a new session and that the previous session presented by the client can no longer be reused.
+
+### Administrator management and session revocation
+
+`AdminUserManagementTests.cs` covers listing, blocking and unblocking users, access restrictions, and invalidation of previous sessions. Unblocking an account must not restore an invalidated session. The user must authenticate again.
+
+### Audit logging
+
+`AuditLoggingTests.cs` verifies security events stored in the database. Audit records are inspected directly by the integration tests rather than through a public audit endpoint.
+
+### CSRF protection
+
+`CsrfProtectionTests.cs` verifies the logout endpoint with a missing, invalid or valid CSRF token. Rejected logout requests preserve a valid session, while a successful logout invalidates it.
+
+`CsrfTokenHandler.cs` is a test helper that automatically obtains a token and includes it with unsafe requests. The shared `AuctionApiFixture` uses the handler by default. Explicit CSRF tests can disable automatic token handling using `fixture.CreateClient(false)`. The handler also preserves explicitly supplied CSRF headers, which allows tests to exercise specific security scenarios.
+
+The Postman security collection additionally verifies registration and login with valid tokens, rejection of missing or invalid tokens on registration, and rejection of a valid logout token when its matching antiforgery cookie is missing.
+
+### Automatic database migration
+
+`DatabaseMigrationTests.cs` starts the API against a legacy database containing an existing user and verifies that:
+
+- The eight required authentication and security columns are added to the `users` table.
+- The `audit_logs` table is created.
+- Existing user data is preserved.
+- Starting the API a second time does not attempt to add duplicate columns.
+
+This test uses a separate MySQL Testcontainer and does not upgrade the developer's local database.
+
+See [Documentation/Security.md](Documentation/Security.md) for details about the security rules and current limitations.
+
+## Code coverage
+
+Code coverage measures how much of the application code is executed while the tests run. Line coverage shows which executable lines were reached, and branch coverage shows which decision paths were exercised.
+
+High coverage does not guarantee that the application is free of bugs or that its security controls are complete. Meaningful assertions and negative test cases are still necessary.
+
+### Collect coverage
+
+Run this command from the project root with Docker running:
+
+```bash
+dotnet test SimpleAuctions.slnx --collect:"XPlat Code Coverage"
+```
+
+The Coverlet data collector produces a Cobertura XML report, normally located at:
+
+```text
+SimpleAuctions.Tests/TestResults/<run-id>/coverage.cobertura.xml
+```
+
+Use the path printed by the test run to locate the report. The run ID changes for each execution. The command assumes the test project has the `coverlet.collector` package installed.
+
+To locate existing Cobertura reports in Git Bash:
+
+```bash
+find SimpleAuctions.Tests/TestResults -name 'coverage.cobertura.xml'
+```
+
+### Interpreting the results
+
+Review line and branch coverage separately. Pay particular attention to security-sensitive paths, including unsuccessful authentication, denied authorization, blocked and revoked sessions, invalid CSRF requests and migration behavior.
+
+### Code coverage results
+
+Local coverage results recorded on 2 December 2026, comparing the earlier and latest Cobertura reports.
+
+| Metric | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Line coverage | 92.19% | 92.35% | +0.16 pp |
+| Branch coverage | 82.14% | 82.20% | +0.06 pp |
+| Coverable lines | 1320 | 1583 | +263 |
+| Covered lines | 1217 | 1462 | +245 |
+| Total branches | 504 | 562 | +58 |
+| Covered branches | 414 | 462 | +48 |
+
+Percentages are taken from the reported `line-rate` and `branch-rate` values. The abbreviation `pp` means percentage points.
+
+Following the security changes, both reported coverage percentages increased while the amount of coverable code grew. The latest full xUnit run passed. The automated Postman collections also passed all 170 assertions in separate local runs.
+
+The latest report still contains 121 uncovered lines and 100 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
+
+## Postman and Newman tests
+
+The Postman collections exercise the API over HTTP using a running application and a dedicated test database. They complement the xUnit tests and do not replace them.
+
+| Collection | Purpose |
+| --- | --- |
+| `auction-api.postman_collection.json` | Automated API tests |
+| `auction-security.postman_collection.json` | Automated security scenarios |
+| `simple-auctions-utforskande.postman_collection.json` | Manual exploratory testing |
+
+The main API collection automatically retrieves CSRF tokens before unsafe requests. The security collection tests CSRF validation explicitly and includes account protection and administrator scenarios.
+
+Run the main collection in order. Run the security folders separately, allowing at least 61 seconds without login requests between runs because they share the IP-based login rate limit. Use a Newman script timeout of 90000 ms to accommodate the deliberate rate-limit pauses.
+
+Full commands, test administrator setup and troubleshooting are documented in [postman/README.md](postman/README.md).
+
+### Local verification results
+
+The following results summarize separate successful local Newman runs:
+
+| Collection / folder | HTTP requests | Assertions passed | Failures |
+| --- | ---: | ---: | ---: |
+| Main API collection | 101 | 77 | 0 |
+| CSRF protection | 15 | 27 | 0 |
+| Rate limiting and account lockout | 16 | 24 | 0 |
+| Admin management and session revocation | 25 | 42 | 0 |
+| **Security subtotal** | **56** | **93** | **0** |
+| **Total** | **157** | **170** | **0** |
+
+HTTP request counts include token retrieval requests. Newman assertions are individual checks and are not directly equivalent to xUnit test cases.
+
+The updated exploratory collection still requires manual verification.
+
+## Continuous integration
+
+The project uses GitHub Actions for automated checks. The main API and xUnit test suites are intended to run in CI. The security collection has been verified locally but still requires CI integration and verification, including test administrator setup, migration permissions and rate-limit isolation.
+
+Local test results do not replace a successful CI run. A full local xUnit and coverage run has been completed for the updated security changes; the results are recorded in the Code coverage section above. CI verification and manual exploratory testing remain outstanding.
+
+## Scope and limitations
+
+The tests verify selected implemented behavior. They do not prove that every input, concurrent request or security scenario is handled correctly. In particular, test coverage must not be interpreted as a complete security assessment.
+
+See [README.md](README.md) for current auction rules and outstanding features, [Documentation/Security.md](Documentation/Security.md) for security limitations, and [postman/README.md](postman/README.md) for HTTP test instructions.
