@@ -1,7 +1,7 @@
-
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using SimpleAuctions.Database;
 using SimpleAuctions.Endpoints;
 using SimpleAuctions.Middleware;
 using SimpleAuctions.Models;
@@ -33,7 +33,7 @@ builder.Services.AddSession(options =>
     options.IdleTimeout = TimeSpan.FromMinutes(30);
 });
 
-// Configure rate limiting for login requests
+// Configure rate limiting for login requests.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -55,6 +55,14 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+// Apply database migrations before accepting requests.
+var connectionString =
+    app.Configuration.GetConnectionString("AuctionDatabase")
+    ?? throw new InvalidOperationException(
+        "Missing ConnectionStrings:AuctionDatabase.");
+
+await DatabaseMigrator.MigrateAsync(connectionString);
 
 app.UseExceptionHandler();
 app.UseRouting();

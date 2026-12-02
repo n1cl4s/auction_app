@@ -8,6 +8,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 
 - [What you need](#what-you-need)
 - [Getting started](#getting-started)
+- [Database migration](#database-migration)
 - [Running the tests](#running-the-tests)
 - [Test database and test data](#test-database-and-test-data)
 - [Deployed API](#deployed-api)
@@ -64,13 +65,7 @@ docker exec -it auction-mysql mysql -uroot -p -e "source /tmp/car-auctions.sql"
 
 If you want to start over with an empty database, run `Database/reset-car-auctions.sql` first. **It deletes all data in the database.**
 
-For an existing database created before the security changes, apply the missing scripts in `Database/migrations/` in order:
-
-- `001-add-user-security.sql`
-- `002-add-session-version.sql`
-- `003-add-audit-logs.sql`
-
-Back up existing data first. A fresh database created with `car-auctions.sql` already includes these changes; do not run the migrations again.
+If you already have a database created before the authentication and security changes, the API now applies the required security schema updates automatically on startup. Back up existing data first and make sure the API database user has the permissions described below. See [Database migration](#database-migration).
 
 ### 4. Create a user for the API
 
@@ -79,11 +74,20 @@ The API should not log in as root, so we create its own user:
 ```sql
 CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simple_car_auctions.* TO 'auctionuser'@'%';
+GRANT CREATE, ALTER ON simple_car_auctions.* TO 'auctionuser'@'%';
 ```
 
 Write `'%'` and not `'localhost'` when MySQL runs in Docker. Otherwise the API is not let in.
 
-If the user already exists, change the password with:
+The current startup migration requires `CREATE` and `ALTER` permissions in addition to the normal data access permissions. These grants are scoped to the application database. For an existing API user, run the additional grant as a database administrator before starting the updated API:
+
+```sql
+GRANT CREATE, ALTER ON simple_car_auctions.* TO 'auctionuser'@'%';
+```
+
+For production, schema changes should ideally be applied separately using a dedicated migration account so the runtime API account can have fewer privileges. The current implementation uses the same connection for migrations and normal API access. See the [MySQL privilege documentation](https://dev.mysql.com/doc/refman/8.4/en/privileges-provided.html).
+
+If the user already exists and you need to change its password, use:
 
 ```sql
 ALTER USER 'auctionuser'@'%' IDENTIFIED BY 'your-password';
@@ -112,6 +116,21 @@ There is no endpoint for this. First register a user, then run this in the datab
 UPDATE simple_car_auctions.users SET is_admin = TRUE WHERE email = 'admin@example.test';
 ```
 
+## Database migration
+
+`Database/DatabaseMigrator.cs` runs automatically when the API starts, before it accepts requests.
+
+- Checks the existing `users` table and adds missing authentication and security columns: `is_admin`, `failed_login_attempts`, `lockout_end`, `is_blocked`, `blocked_at`, `blocked_by`, `block_reason` and `session_version`.
+- Creates the `audit_logs` table if it does not exist.
+- Preserves existing user data and values in columns that already exist.
+- Can be run repeatedly without adding duplicate columns or resetting existing values.
+
+The database and the base `users` table must already exist. For a new installation, first run `Database/car-auctions.sql` as described above. The migration only covers the authentication and security schema, not changes to the auction, bid or image tables.
+
+The previous manual SQL migration scripts are no longer required for these security updates. Do not apply them again after the automatic migration has added the columns.
+
+The migration is verified by `DatabaseMigrationTests.cs` using a separate MySQL 8.4 Testcontainer. The test starts the API twice against a legacy database and checks the eight security columns, preservation of an existing user and creation of the audit log table.
+
 ## Running the tests
 
 ### xUnit tests
@@ -122,7 +141,7 @@ Start Docker and run this in the project folder:
 dotnet test SimpleAuctions.slnx
 ```
 
-The tests start their own MySQL container with an empty database, so your normal database is not touched. The database is emptied before every test, and the container is removed when the tests are done. You can read more in [Test.md](Test.md).
+The tests start their own MySQL container with an empty database, so your normal database is not touched. The shared API test database is emptied between tests that use the reset fixture. The migration test uses a separate container with a legacy schema. The test containers are removed when the tests are done. You can read more in [Test.md](Test.md).
 
 | Test file | Type of test | What it tests |
 | --- | --- | --- |
@@ -132,9 +151,18 @@ The tests start their own MySQL container with an empty database, so your normal
 | `UserAuthenticationTests.cs` | API test | Register, log in and out, admin, rate limiting and account lockout |
 | `AdminUserManagementTests.cs` | API test | List, block and unblock users, and revoke old sessions |
 | `AuditLoggingTests.cs` | Integration test | Security events recorded in the database |
+| `DatabaseMigrationTests.cs` | Integration test | Automatic security schema migration, preservation of existing user data and repeated startup |
 | `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
 | `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
 | `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
+
+To run only the database migration test:
+
+```bash
+dotnet test SimpleAuctions.slnx --filter FullyQualifiedName~DatabaseMigrationTests
+```
+
+The migration test and the full xUnit test suite passed after the automatic migration was added.
 
 ### Postman tests
 
@@ -201,6 +229,7 @@ All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 
 ## Authentication and security
 
+- Missing authentication and security columns are added automatically on startup without deleting existing user data. See [Database migration](#database-migration).
 - Passwords are hashed using ASP.NET Core Identity's password hasher. Passwords and password hashes are not returned by the authentication or administrator endpoints.
 - Authentication uses an HTTP-only session cookie with SameSite Strict and a secure cookie policy outside Development. Sessions have a 30-minute idle timeout.
 - Login is limited to five requests per IP address per minute. Further requests return `429 Too Many Requests`.
@@ -299,7 +328,8 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 | `Models/` | User, auction, bid, buy now and images |
 | `DTOs/` | What is sent in and out, never passwords |
 | `Database/` | SQL scripts, test data and sample images |
-| `Database/migrations/` | Security schema updates for existing databases |
+| `Database/DatabaseMigrator.cs` | Automatic authentication and security schema migration on startup |
+| `Database/migrations/` | Previous manual security schema migration scripts (if retained) |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
 | `Documentation/` | Design, architecture and class diagram |
@@ -310,7 +340,8 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 - **Admin** can list, block and unblock users. Cancelling an auction as an administrator is not implemented.
 - **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
 - **Login:** sessions are kept in memory and disappear when the API restarts. Because of that you can get the error `CryptographicException: The payload was invalid` in the log after a restart. It is harmless, you just need to log in again.
-- **Security:** login rate limiting and account lockout are implemented. SameSite cookies help mitigate CSRF, but dedicated CSRF protection is not implemented.
+- **Security:** login rate limiting and account lockout are implemented. SameSite cookies help mitigate CSRF, but dedicated CSRF protection is not implemented. Session identifier rotation on login still needs to be verified and improved if necessary.
+- **Database migration:** automatic authentication-related migrations require schema modification permissions. Concurrent migrations from multiple API instances are not coordinated; start one instance at a time when upgrading the database. A separate migration account is a future improvement.
 - **Mac:** AirPlay also uses port 5000. If you get `403 Forbidden` with an empty response and the header `Server: AirTunes`, turn off AirPlay Receiver in System Settings.
 
 ## Team
