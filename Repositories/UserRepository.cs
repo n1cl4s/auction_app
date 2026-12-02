@@ -91,13 +91,18 @@ public class UserRepository(IConfiguration configuration)
 
     // Records a failed login attempt and locks the account
     // for 15 minutes after five failed attempts.
+    // Records the lockout event within the same transaction.
     public async Task IncrementFailedLoginAttemptsAsync(int id)
     {
-        await using var connection = new MySqlConnection(connectionString);
+        await using var connection =
+            new MySqlConnection(connectionString);
+
         await connection.OpenAsync();
 
+        await using var transaction =
+            await connection.BeginTransactionAsync();
+
         // MySQL evaluates single-table UPDATE assignments from left to right.
-        // The lockout condition uses the updated attempt count.
         await using var command = new MySqlCommand(
             """
             UPDATE users
@@ -121,11 +126,43 @@ public class UserRepository(IConfiguration configuration)
                     OR lockout_end <= UTC_TIMESTAMP(6)
                 );
             """,
-            connection);
+            connection,
+            transaction);
 
         command.Parameters.AddWithValue("@id", id);
 
-        await command.ExecuteNonQueryAsync();
+        var affectedRows = await command.ExecuteNonQueryAsync();
+
+        // Record the event only when this update triggers a lockout.
+        if (affectedRows > 0)
+        {
+            await using var auditCommand = new MySqlCommand(
+                """
+                INSERT INTO audit_logs (
+                    event_type,
+                    target_user_id,
+                    details,
+                    created_at
+                )
+                SELECT
+                    'ACCOUNT_LOCKED',
+                    id,
+                    'Account locked for 15 minutes after five failed login attempts.',
+                    UTC_TIMESTAMP(6)
+                FROM users
+                WHERE id = @id
+                    AND failed_login_attempts >= 5
+                    AND lockout_end > UTC_TIMESTAMP(6);
+                """,
+                connection,
+                transaction);
+
+            auditCommand.Parameters.AddWithValue("@id", id);
+
+            await auditCommand.ExecuteNonQueryAsync();
+        }
+
+        await transaction.CommitAsync();
     }
 
     // Resets failed login attempts after a successful login,
