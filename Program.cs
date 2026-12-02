@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using SimpleAuctions.Database;
@@ -6,6 +7,7 @@ using SimpleAuctions.Endpoints;
 using SimpleAuctions.Middleware;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,25 +20,53 @@ builder.Services.AddScoped<AuditLogRepository>();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
-builder.Services.AddDistributedMemoryCache();
+// Store active authentication sessions in memory.
+builder.Services.AddMemoryCache();
 
-builder.Services.AddSession(options =>
-{
-    options.Cookie.Name = "SimpleAuctions.Session";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.IsEssential = true;
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-        ? CookieSecurePolicy.SameAsRequest
-        : CookieSecurePolicy.Always;
+// Configure cookie-based authentication.
+builder.Services
+    .AddAuthentication(
+        CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = AuthenticationSession.CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
 
-    options.IdleTimeout = TimeSpan.FromMinutes(30);
-});
+        options.Cookie.SecurePolicy =
+            builder.Environment.IsDevelopment()
+                ? CookieSecurePolicy.SameAsRequest
+                : CookieSecurePolicy.Always;
+
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.SlidingExpiration = true;
+
+        // Return API status codes instead of redirects.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode =
+                StatusCodes.Status401Unauthorized;
+
+            return Task.CompletedTask;
+        };
+
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode =
+                StatusCodes.Status403Forbidden;
+
+            return Task.CompletedTask;
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 // Configure rate limiting for login requests.
 builder.Services.AddRateLimiter(options =>
 {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
 
     options.AddPolicy("LoginPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -47,7 +77,8 @@ builder.Services.AddRateLimiter(options =>
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueProcessingOrder =
+                    QueueProcessingOrder.OldestFirst,
                 AutoReplenishment = true
             }));
 });
@@ -67,10 +98,16 @@ await DatabaseMigrator.MigrateAsync(connectionString);
 app.UseExceptionHandler();
 app.UseRouting();
 app.UseRateLimiter();
-app.UseSession();
-app.UseMiddleware<SessionSecurityMiddleware>();
 
-app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
+// Authenticate and validate incoming sessions.
+app.UseAuthentication();
+app.UseMiddleware<SessionSecurityMiddleware>();
+app.UseAuthorization();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    message = "Simple Auctions API"
+}));
 
 app.MapUserEndpoints();
 app.MapAuthEndpoints();

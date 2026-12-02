@@ -1,8 +1,8 @@
-
 using Microsoft.AspNetCore.Identity;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -94,15 +94,13 @@ public static class AuthEndpoints
                 return Results.Unauthorized();
             }
 
+            // Rotate the authentication session after successful login
+            await AuthenticationSession.SignInAsync(context, user);
+
             // Record the successful authentication in the audit log
             await auditLogRepository.CreateAsync(
                 "LOGIN_SUCCEEDED",
                 actorUserId: user.Id);
-
-            // Create authenticated session with the current session version
-            context.Session.Clear();
-            context.Session.SetInt32("UserId", user.Id);
-            context.Session.SetInt32("SessionVersion", user.SessionVersion);
 
             return Results.Ok(new
             {
@@ -116,7 +114,7 @@ public static class AuthEndpoints
             HttpContext context,
             UserRepository repository) =>
         {
-            int? id = context.Session.GetInt32("UserId");
+            int? id = AuthenticationSession.GetUserId(context);
 
             if (id is null)
                 return Results.Unauthorized();
@@ -126,7 +124,7 @@ public static class AuthEndpoints
             // Reject deleted or blocked users
             if (user is null || user.IsBlocked)
             {
-                context.Session.Clear();
+                await AuthenticationSession.SignOutAsync(context);
 
                 return Results.Unauthorized();
             }
@@ -138,16 +136,15 @@ public static class AuthEndpoints
             });
         });
 
-        // Log out user, clear session and record the logout event
+        // Log out user, revoke session and record the logout event
         group.MapDelete("", async (
             HttpContext context,
             AuditLogRepository auditLogRepository) =>
         {
-            int? userId = context.Session.GetInt32("UserId");
+            int? userId = AuthenticationSession.GetUserId(context);
 
-            // Clear the session and remove the session cookie
-            context.Session.Clear();
-            context.Response.Cookies.Delete("SimpleAuctions.Session");
+            // Revoke the authentication session and remove the cookie
+            await AuthenticationSession.SignOutAsync(context);
 
             // Record logout only for authenticated users
             if (userId.HasValue)
@@ -165,7 +162,7 @@ public static class AuthEndpoints
             HttpContext context,
             UserRepository repository) =>
         {
-            int? userId = context.Session.GetInt32("UserId");
+            int? userId = AuthenticationSession.GetUserId(context);
 
             // Return 401 if the user is not logged in
             if (userId is null)
@@ -176,7 +173,7 @@ public static class AuthEndpoints
             // Reject deleted or blocked users
             if (user is null || user.IsBlocked)
             {
-                context.Session.Clear();
+                await AuthenticationSession.SignOutAsync(context);
 
                 return Results.Unauthorized();
             }
