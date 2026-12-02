@@ -198,4 +198,106 @@ public sealed class AuditLoggingTests(AuctionApiFixture fixture)
 
         Assert.Equal(1L, count);
     }
+
+    [Fact]
+    public async Task AdminBlockingUser_ShouldCreateAuditLog()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+
+        var adminEmail = TestData.UniqueEmail();
+        var userEmail = TestData.UniqueEmail();
+
+        const string reason = "Violation of auction rules.";
+
+        using var adminRegistration =
+            await adminClient.PostAsJsonAsync(
+                "/api/users",
+                new
+                {
+                    email = adminEmail,
+                    password = TestData.Password
+                });
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            adminRegistration.StatusCode);
+
+        using var userRegistration =
+            await userClient.PostAsJsonAsync(
+                "/api/users",
+                new
+                {
+                    email = userEmail,
+                    password = TestData.Password
+                });
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            userRegistration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+
+        Assert.True(
+            await repository.SetAdminAsync(admin.Id, true));
+
+        using var adminLogin =
+            await adminClient.PostAsJsonAsync(
+                "/api/auth/login",
+                new
+                {
+                    email = adminEmail,
+                    password = TestData.Password
+                });
+
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        // Act - Block the user
+        using var blockResponse =
+            await adminClient.PatchAsJsonAsync(
+                $"/api/admin/users/{user.Id}/block",
+                new { reason });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            blockResponse.StatusCode);
+
+        // Assert - Verify that the blocking event was recorded
+        await using var connection =
+            new MySqlConnection(fixture.ConnectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM audit_logs
+            WHERE event_type = 'USER_BLOCKED'
+                AND actor_user_id = @adminId
+                AND target_user_id = @userId
+                AND details = @reason;
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("@adminId", admin.Id);
+        command.Parameters.AddWithValue("@userId", user.Id);
+        command.Parameters.AddWithValue("@reason", reason);
+
+        var count = Convert.ToInt64(
+            await command.ExecuteScalarAsync());
+
+        Assert.Equal(1L, count);
+    }
 }

@@ -191,13 +191,16 @@ public class UserRepository(IConfiguration configuration)
         return await command.ExecuteNonQueryAsync() > 0;
     }
 
-    // Blocks a regular user and records the administrator,
-    // blocking reason and timestamp, and invalidates existing sessions.
+    // Blocks a regular user, invalidates existing sessions and
+    // records the administrator action within the same transaction.
     public async Task<bool> BlockUserAsync(
         int userId, int adminId, string reason)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+
+        await using var transaction =
+            await connection.BeginTransactionAsync();
 
         await using var command = new MySqlCommand(
             """
@@ -215,13 +218,51 @@ public class UserRepository(IConfiguration configuration)
                 AND actor.is_admin = TRUE
                 AND actor.is_blocked = FALSE;
             """,
-            connection);
+            connection,
+            transaction);
 
         command.Parameters.AddWithValue("@userId", userId);
         command.Parameters.AddWithValue("@adminId", adminId);
         command.Parameters.AddWithValue("@reason", reason);
 
-        return await command.ExecuteNonQueryAsync() > 0;
+        var affectedRows = await command.ExecuteNonQueryAsync();
+
+        if (affectedRows == 0)
+        {
+            await transaction.RollbackAsync();
+            return false;
+        }
+
+        // Record only successful administrator blocks.
+        await using var auditCommand = new MySqlCommand(
+            """
+            INSERT INTO audit_logs (
+                event_type,
+                actor_user_id,
+                target_user_id,
+                details,
+                created_at
+            )
+            VALUES (
+                'USER_BLOCKED',
+                @adminId,
+                @userId,
+                @reason,
+                UTC_TIMESTAMP(6)
+            );
+            """,
+            connection,
+            transaction);
+
+        auditCommand.Parameters.AddWithValue("@adminId", adminId);
+        auditCommand.Parameters.AddWithValue("@userId", userId);
+        auditCommand.Parameters.AddWithValue("@reason", reason);
+
+        await auditCommand.ExecuteNonQueryAsync();
+
+        await transaction.CommitAsync();
+
+        return true;
     }
 
     // Removes an administrator block from a user account.
