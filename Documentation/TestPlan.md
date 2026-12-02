@@ -123,3 +123,6 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - **Deploy:** the API is not deployed, so there are no tests against a cloud environment.
 - **Load and performance:** not tested.
 - **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
+- **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
+- **Security Postman collection not in CI:** `auction-security.postman_collection.json` is only run by hand. CI runs `auction-api.postman_collection.json` only.
+- **Buy now not in Postman:** buy now is tested in xUnit, but not yet in the Postman collection.
