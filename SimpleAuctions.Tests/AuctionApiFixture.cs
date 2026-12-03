@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -46,6 +48,17 @@ public sealed class AuctionApiFixture : IAsyncLifetime
     // Creates a client with optional automatic CSRF token handling.
     public HttpClient CreateClient(bool includeCsrfToken = true)
         => factory.CreateClient(includeCsrfToken);
+
+    // Creates a client that uses mocked services.
+    public HttpClient CreateClientWithServices(Action<IServiceCollection> configureServices)
+    {
+        var customFactory = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(configureServices));
+
+        return customFactory.CreateDefaultClient(
+            new CsrfTokenHandler(),
+            new CookieContainerHandler());
+    }
 
     public string ConnectionString => database.GetConnectionString();
 
