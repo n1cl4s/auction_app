@@ -224,4 +224,17 @@ public async Task StartPriceApiTest()
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Single(json.RootElement.EnumerateArray());
     }
+
+    
+    // My bids requires login
+    [Fact]
+    public async Task MyBidsLoginTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        using var response = await client.GetAsync("/api/auctions/bidded");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }
