@@ -7,6 +7,7 @@
 # Test results and code coverage
 **/TestResults/
 coverage-report/
+coveragereport/
 
 # Database files
 /Database/*
