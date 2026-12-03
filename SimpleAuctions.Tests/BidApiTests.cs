@@ -217,6 +217,7 @@ public async Task StartPriceApiTest()
         var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
         await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
         using var first = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         using var second = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 6000m });
         Assert.Equal(HttpStatusCode.Created, second.StatusCode);
 
@@ -236,5 +237,39 @@ public async Task StartPriceApiTest()
         using var response = await client.GetAsync("/api/auctions/bidded");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    
+    // Auctions where only someone else has bid are not in my list
+    [Fact]
+    public async Task MyBidsOnlyMineTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var me = fixture.CreateClient();
+        using var other = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var mine = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70", endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
+        });
+        var mineId = int.Parse(mine.Headers.Location!.ToString().Split('/').Last());
+        var others = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Saab 900", endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
+        });
+        var othersId = int.Parse(others.Headers.Location!.ToString().Split('/').Last());
+
+        await TestData.RegisterAndLoginAsync(me, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(other, TestData.UniqueEmail());
+        using var myBid = await me.PostAsJsonAsync($"/api/auctions/{mineId}/bids", new { amount = 5000m });
+        using var otherBid = await other.PostAsJsonAsync($"/api/auctions/{othersId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, otherBid.StatusCode);
+
+        using var response = await me.GetAsync("/api/auctions/bidded");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var auction = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(mineId, auction.GetProperty("id").GetInt32());
     }
 }
