@@ -46,4 +46,34 @@ public sealed class AuctionResultTests(AuctionApiFixture fixture)
         Assert.True(json.RootElement.GetProperty("ended").GetBoolean());
         Assert.Equal(bidderBId, json.RootElement.GetProperty("winnerId").GetInt32());
     }
+
+    
+    // An ended auction without bids has no winner
+    [Fact]
+    public async Task NoBidsNoWinnerTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET end_time = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = @id", connection);
+        command.Parameters.AddWithValue("@id", auctionId);
+        await command.ExecuteNonQueryAsync();
+
+        using var response = await seller.GetAsync($"/api/auctions/{auctionId}");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(json.RootElement.GetProperty("ended").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("winnerId").ValueKind);
+    }
 }
