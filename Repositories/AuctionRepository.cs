@@ -96,6 +96,27 @@ public class AuctionRepository(IConfiguration configuration)
         return auctions;
     }
 
+    
+    public async Task<List<Auction>> GetByBidder(int bidderId)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            """
+            SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
+                   transmission, fuel_type, description, color, starting_price, buy_now_price
+            FROM auctions
+            WHERE id IN (SELECT auction_id FROM bids WHERE buyer_id = @bidderId)
+            ORDER BY end_time;
+            """, connection);
+        command.Parameters.AddWithValue("@bidderId", bidderId);
+        await using var reader = await command.ExecuteReaderAsync();
+        List<Auction> auctions = [];
+        while (await reader.ReadAsync())
+            auctions.Add(ReadAuction(reader));
+        return auctions;
+    }
+
     public async Task<Auction?> GetById(int id, CancellationToken cancellationToken = default)
     {
         await using var connection = new MySqlConnection(connectionString);

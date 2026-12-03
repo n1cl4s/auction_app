@@ -160,7 +160,7 @@ The tests start their own MySQL container with an empty database, so your normal
 | `DatabaseMigrationTests.cs` | Integration test | Automatic security schema migration, preservation of existing user data and repeated startup |
 | `AuctionApiTests.cs` | API test | Create auctions, car fields and images |
 | `AuctionListingTests.cs` | API test | My auctions, filters and sorting |
-| `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise and starting price |
+| `BidApiTests.cs` | API test | Place bids, bid on own auction, minimum raise, starting price and auctions you have bid on |
 | `BuyNowApiTests.cs` | API test | Buy now, its error cases and the winner after a purchase |
 
 To run only the database migration test:
@@ -356,6 +356,7 @@ See [Documentation/Security.md](Documentation/Security.md) for implementation de
 | PATCH | `/api/admin/users/{id}/unblock` | Unblock a user | Admin |
 | GET | `/api/auctions` | List auctions, with filters and sorting | No |
 | GET | `/api/auctions/mine` | List your own auctions | Yes |
+| GET | `/api/auctions/bidded` | List auctions you have bid on | Yes |
 | GET | `/api/auctions/{id}` | Show an auction with bids and result | No |
 | POST | `/api/auctions` | Create an auction | Yes |
 | GET | `/api/auctions/{id}/bids` | List bids, highest first | No |
