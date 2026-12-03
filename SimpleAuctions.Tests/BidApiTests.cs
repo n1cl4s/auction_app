@@ -198,4 +198,30 @@ public async Task StartPriceApiTest()
         var auction = Assert.Single(json.RootElement.EnumerateArray());
         Assert.Equal(auctionId, auction.GetProperty("id").GetInt32());
     }
+
+      // Several bids on the same auction show it only once
+    [Fact]
+    public async Task MyBidsOnlyOnceTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var first = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        using var second = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 6000m });
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+
+        using var response = await bidder.GetAsync("/api/auctions/bidded");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Single(json.RootElement.EnumerateArray());
+    }
 }
