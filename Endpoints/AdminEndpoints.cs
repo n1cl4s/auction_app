@@ -14,7 +14,7 @@ public static class AdminEndpoints
         // List all registered users
         group.MapGet("", async (
             HttpContext context,
-            UserRepository repository) =>
+            IUserRepository repository) =>
         {
             int? adminId = AuthenticationSession.GetUserId(context);
 
@@ -41,7 +41,7 @@ public static class AdminEndpoints
             int id,
             BlockUserRequest data,
             HttpContext context,
-            UserRepository repository) =>
+            IUserRepository repository) =>
         {
             int? adminId = AuthenticationSession.GetUserId(context);
 
@@ -112,7 +112,7 @@ public static class AdminEndpoints
         group.MapPatch("/{id:int}/unblock", async (
             int id,
             HttpContext context,
-            UserRepository repository) =>
+            IUserRepository repository) =>
         {
             int? adminId = AuthenticationSession.GetUserId(context);
 
