@@ -113,7 +113,7 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | Buy now: auction still showed as ongoing | Code review of PR #15 | Code | Fixed so the buyer is the winner, test added |
 | Buy now possible when bids were higher | Code review of PR #15 | Missing rule | Rule added, test added |
 | CI warnings about old action versions | CI log | Pipeline | Updated action versions, 4 warnings to 0 |
-| Test name says "two decimal places" but rule is whole kronor | Review | Test | Not fixed yet |
+| Test name says "two decimal places" but rule is whole kronor. The test also sent 12.345 kr, which is below the starting price, so the whole kronor rule was never checked | Review | Test | Renamed to `BidRequiresLoginAndRejectsDecimals` and changed the bid to 1000.50 kr, so only the whole kronor rule can reject it |
 | CI failed: "Lost connection to MySQL" before any test ran | CI log on PR #19 | Environment (MySQL reported healthy before it accepted TCP connections) | Added a "Wait for MySQL" step in CI |
 | Build failed in CI but worked locally: `SimpleAuctions.Database` not found | CI log on PR #18 | Environment (`.gitignore` ignored `Database/DatabaseMigrator.cs`, so it was never committed) | File committed, `.gitignore` updated |
 | Two people fixed the same CI problem at the same time | Merge conflict in `ci.yml` on PR #18 | Process | Kept one "Wait for MySQL" step. Lesson: tell the group before changing shared files |

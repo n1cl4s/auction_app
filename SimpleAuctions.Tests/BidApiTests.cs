@@ -40,7 +40,7 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
     }
 
     [Fact]
-    public async Task BidRequiresLoginAndAcceptsOnlyTwoDecimalPlaces()
+    public async Task BidRequiresLoginAndRejectsDecimals()
     {
         await fixture.ResetDatabaseAsync();
         using var seller = fixture.CreateClient();
@@ -55,13 +55,15 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
 
         using var anonymousBid = await buyer.PostAsJsonAsync(
-            $"/api/auctions/{auctionId}/bids", new { amount = 12.34m });
+            $"/api/auctions/{auctionId}/bids", new { amount = 1000m });
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousBid.StatusCode);
 
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        // 1000.50 is above the starting price, so only the whole kronor rule can reject it.
         using var invalidBid = await buyer.PostAsJsonAsync(
-            $"/api/auctions/{auctionId}/bids", new { amount = 12.345m });
+            $"/api/auctions/{auctionId}/bids", new { amount = 1000.50m });
         Assert.Equal(HttpStatusCode.BadRequest, invalidBid.StatusCode);
+        Assert.Contains("whole kronor", await invalidBid.Content.ReadAsStringAsync());
     }
 
     [Fact]
