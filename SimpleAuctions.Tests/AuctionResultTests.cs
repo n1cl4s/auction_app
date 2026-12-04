@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MySqlConnector;
@@ -24,12 +25,13 @@ public sealed class AuctionResultTests(AuctionApiFixture fixture)
             startingPrice = 5000m
         });
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
-
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         await TestData.RegisterAndLoginAsync(bidderA, TestData.UniqueEmail());
-        await bidderA.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        using var bidA = await bidderA.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, bidA.StatusCode);
         await TestData.RegisterAndLoginAsync(bidderB, TestData.UniqueEmail());
-        await bidderB.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 6000m });
-
+        using var bidB = await bidderB.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 6000m });
+        Assert.Equal(HttpStatusCode.Created, bidB.StatusCode);
         await using var connection = new MySqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
@@ -63,6 +65,7 @@ public sealed class AuctionResultTests(AuctionApiFixture fixture)
             startingPrice = 5000m
         });
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
 
         await using var connection = new MySqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
