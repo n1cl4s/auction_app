@@ -79,4 +79,42 @@ public sealed class AuctionResultTests(AuctionApiFixture fixture)
         Assert.True(json.RootElement.GetProperty("ended").GetBoolean());
         Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("winnerId").ValueKind);
     }
+
+     // An ended auction with only one bid is won by that bidder
+    [Fact]
+    public async Task OneBidWinsTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, bid.StatusCode);
+        using var bidJson = JsonDocument.Parse(await bid.Content.ReadAsStringAsync());
+        int bidderId = bidJson.RootElement.GetProperty("buyerId").GetInt32();
+
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET end_time = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = @id", connection);
+        command.Parameters.AddWithValue("@id", auctionId);
+        await command.ExecuteNonQueryAsync();
+
+        using var response = await seller.GetAsync($"/api/auctions/{auctionId}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(json.RootElement.GetProperty("ended").GetBoolean());
+        Assert.Equal(bidderId, json.RootElement.GetProperty("winnerId").GetInt32());
+    }
 }

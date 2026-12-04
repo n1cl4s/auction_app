@@ -64,4 +64,21 @@ public sealed class BidHistoryTests(AuctionApiFixture fixture)
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Empty(json.RootElement.EnumerateArray());
     }
+
+    
+    // Bid history for an auction that does not exist gives 404
+    [Fact]
+    public async Task BidHistoryMissingAuctionTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var visitor = fixture.CreateClient();
+
+        using var list = await visitor.GetAsync("/api/auctions");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using var listJson = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        Assert.Equal(0, listJson.RootElement.GetArrayLength());
+
+        using var response = await visitor.GetAsync("/api/auctions/999/bids");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
