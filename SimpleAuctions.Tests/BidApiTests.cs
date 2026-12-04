@@ -272,4 +272,42 @@ public async Task StartPriceApiTest()
         var auction = Assert.Single(json.RootElement.EnumerateArray());
         Assert.Equal(mineId, auction.GetProperty("id").GetInt32());
     }
+
+    
+    // Four bids of the same amount at the same time: only one is accepted
+    [Fact]
+    public async Task ConcurrentBidsTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+
+        var bidders = new List<HttpClient>();
+        for (int i = 0; i < 4; i++)
+        {
+            var bidder = fixture.CreateClient();
+            await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+            bidders.Add(bidder);
+        }
+
+        var results = await Task.WhenAll(bidders.Select(b =>
+            b.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m })));
+
+        Assert.Single(results, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Equal(3, results.Count(r => r.StatusCode == HttpStatusCode.BadRequest));
+
+        using var history = await seller.GetAsync($"/api/auctions/{auctionId}/bids");
+        using var json = JsonDocument.Parse(await history.Content.ReadAsStringAsync());
+        Assert.Single(json.RootElement.EnumerateArray());
+
+        foreach (var b in bidders) b.Dispose();
+    }
 }
