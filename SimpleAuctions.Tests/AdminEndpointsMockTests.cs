@@ -78,6 +78,31 @@ public sealed class AdminEndpointsMockTests(AuctionApiFixture fixture)
             Times.Once);
     }
 
+    // Admins shall not be able to block other admins. Checks 403 and that nothing gets blocked.
+    [Fact]
+    public async Task BlockUser_ShouldReturnForbidden_WhenTargetIsAdmin()
+    {
+        // Arrange
+        var (client, repository, admin) = await CreateAdminClientAsync();
+        using var _ = client;
+
+        var otherAdmin = new User(99, "other-admin@example.test", "hash", IsAdmin: true);
+
+        repository.Setup(r => r.GetById(otherAdmin.Id)).ReturnsAsync(otherAdmin);
+
+        // Act
+        using var response = await client.PatchAsJsonAsync(
+            $"/api/admin/users/{otherAdmin.Id}/block",
+            new { reason = "Spam" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        repository.Verify(
+            r => r.BlockUserAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()),
+            Times.Never);
+    }
+
     // Logs in as regular user and mocks the repository so they gets treated as an admin
     private async Task<(HttpClient Client, Mock<IUserRepository> Repository, User Admin)> CreateAdminClientAsync()
     {
