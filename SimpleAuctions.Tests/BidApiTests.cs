@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using MySqlConnector;
 
 namespace SimpleAuctions.Tests;
 
@@ -40,7 +41,7 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
     }
 
     [Fact]
-    public async Task BidRequiresLoginAndAcceptsOnlyTwoDecimalPlaces()
+    public async Task BidRequiresLoginAndWholeKronor()
     {
         await fixture.ResetDatabaseAsync();
         using var seller = fixture.CreateClient();
@@ -55,12 +56,12 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
 
         using var anonymousBid = await buyer.PostAsJsonAsync(
-            $"/api/auctions/{auctionId}/bids", new { amount = 12.34m });
+            $"/api/auctions/{auctionId}/bids", new { amount = 1000.5m });
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousBid.StatusCode);
 
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
         using var invalidBid = await buyer.PostAsJsonAsync(
-            $"/api/auctions/{auctionId}/bids", new { amount = 12.345m });
+            $"/api/auctions/{auctionId}/bids", new { amount = 1000.5m });
         Assert.Equal(HttpStatusCode.BadRequest, invalidBid.StatusCode);
     }
 
@@ -138,4 +139,137 @@ public async Task StartPriceApiTest()
 
     Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
 }
+
+
+    // A user can see the auctions they have bid on
+    [Fact]
+    public async Task MyBidsTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+
+        using var response = await bidder.GetAsync("/api/auctions/bidded");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var auction = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(auctionId, auction.GetProperty("id").GetInt32());
+    }
+
+        // Ended auctions still show up in my bids
+    [Fact]
+    public async Task MyBidsEndedTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET end_time = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = @id", connection);
+        command.Parameters.AddWithValue("@id", auctionId);
+        await command.ExecuteNonQueryAsync();
+
+        using var response = await bidder.GetAsync("/api/auctions/bidded");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var auction = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(auctionId, auction.GetProperty("id").GetInt32());
+    }
+
+      // Several bids on the same auction show it only once
+    [Fact]
+    public async Task MyBidsOnlyOnceTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var first = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        using var second = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 6000m });
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+
+        using var response = await bidder.GetAsync("/api/auctions/bidded");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Single(json.RootElement.EnumerateArray());
+    }
+
+    
+    // My bids requires login
+    [Fact]
+    public async Task MyBidsLoginTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        using var response = await client.GetAsync("/api/auctions/bidded");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    
+    // Auctions where only someone else has bid are not in my list
+    [Fact]
+    public async Task MyBidsOnlyMineTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var me = fixture.CreateClient();
+        using var other = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var mine = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70", endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
+        });
+        var mineId = int.Parse(mine.Headers.Location!.ToString().Split('/').Last());
+        var others = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Saab 900", endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
+        });
+        var othersId = int.Parse(others.Headers.Location!.ToString().Split('/').Last());
+
+        await TestData.RegisterAndLoginAsync(me, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(other, TestData.UniqueEmail());
+        using var myBid = await me.PostAsJsonAsync($"/api/auctions/{mineId}/bids", new { amount = 5000m });
+        using var otherBid = await other.PostAsJsonAsync($"/api/auctions/{othersId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.Created, otherBid.StatusCode);
+
+        using var response = await me.GetAsync("/api/auctions/bidded");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var auction = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(mineId, auction.GetProperty("id").GetInt32());
+    }
 }
