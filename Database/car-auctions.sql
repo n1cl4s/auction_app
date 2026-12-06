@@ -1,9 +1,4 @@
 
-CREATE DATABASE IF NOT EXISTS simple_car_auctions
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE simple_car_auctions;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
