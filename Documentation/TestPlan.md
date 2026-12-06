@@ -134,7 +134,7 @@ To check that our tests really protect the rules, we changed the minimum raise i
 
 ## 8. Not covered and remaining risks
 
-- **Mocking:** our unit tests do not use mocks or other test doubles yet.
+- **Mocking:** only `AdminEndpoints` uses a mocked repository (see [Test.md](Test.md#mocking)). Other endpoints are tested only against the real database, so some of their error paths are still uncovered.
 - **"Auctions I have bid on":** no endpoint yet, so it is not tested.
 - **Deploy:** the API is not deployed, so there are no tests against a cloud environment.
 - **Load and performance:** not tested.
