@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using SimpleAuctions.Models;
@@ -101,6 +103,36 @@ public sealed class AdminEndpointsMockTests(AuctionApiFixture fixture)
         repository.Verify(
             r => r.BlockUserAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()),
             Times.Never);
+    }
+    // If admin tries to block a non-existing user, a 404 error should be returned.
+
+    [Fact]
+    public async Task
+    BlockUser_ShouldReturnNotFound_WhenUserDoesNotExist()
+    {
+        // Arrange
+        var (client, repository, _) = await
+        CreateAdminClientAsync();
+        using var __ = client;
+
+        const int missingUserId = 99;
+
+        repository.Setup(r => r.GetById(missingUserId))
+            .ReturnsAsync((User?)null);
+
+        // Act
+        using var response = await client.PatchAsJsonAsync(
+            $"/api/admin/users{missingUserId}/block",
+            new { reason = "Spam " });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound,
+        response.StatusCode);
+
+        repository.Verify(
+            r => r.BlockUserAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()),
+            Times.Never);
+
     }
 
     // Logs in as regular user and mocks the repository so they gets treated as an admin
