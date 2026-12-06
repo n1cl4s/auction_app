@@ -122,7 +122,7 @@ public sealed class AdminEndpointsMockTests(AuctionApiFixture fixture)
 
         // Act
         using var response = await client.PatchAsJsonAsync(
-            $"/api/admin/users{missingUserId}/block",
+            $"/api/admin/users/{missingUserId}/block",
             new { reason = "Spam " });
 
         // Assert
