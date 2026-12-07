@@ -192,4 +192,33 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         // A fuel type no car has gives an empty list
         Assert.Empty(await GetAuctionNamesAsync(client, "/api/auctions?fuelType=Electric"));
     }
+
+        // Auctions can be sorted by name, model year and mileage
+    [Theory]
+    [InlineData("name", "Audi,Saab,Volvo")]
+    [InlineData("year", "Volvo,Saab,Audi")]
+    [InlineData("mileage", "Saab,Volvo,Audi")]
+    public async Task AuctionListCanBeSortedByCarDetails(string sort, string expected)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // Every sort gives a different order, and none is the same as the id order (Volvo, Audi, Saab)
+        foreach (var (name, modelYear, mileageKm) in new[] { ("Volvo", 2010, 200000u), ("Audi", 2020, 300000u), ("Saab", 2015, 100000u) })
+        {
+            using var response = await client.PostAsJsonAsync("/api/auctions", new
+            {
+                name,
+                endTime = DateTimeOffset.UtcNow.AddDays(1),
+                startingPrice = 1000m,
+                modelYear,
+                mileageKm
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        Assert.Equal(expected.Split(','),
+            await GetAuctionNamesAsync(client, $"/api/auctions?sort={sort}"));
+    }
 }
