@@ -161,22 +161,37 @@ Review line and branch coverage separately. Pay particular attention to security
 
 ### Code coverage results
 
-Local coverage results recorded on 2 December 2026, comparing the earlier and latest Cobertura reports.
+Local coverage results recorded on 6 December 2026. The baseline was measured on 3 December 2026, before the mock tests were added. Both runs used the full xUnit suite with all tests passing (76 tests before, 80 after).
 
-| Metric | Before | After | Change |
+| Metric | Before (3 Dec) | After (6 Dec) | Change |
 | --- | ---: | ---: | ---: |
-| Line coverage | 92.19% | 92.35% | +0.16 pp |
-| Branch coverage | 82.14% | 82.20% | +0.06 pp |
-| Coverable lines | 1320 | 1583 | +263 |
-| Covered lines | 1217 | 1462 | +245 |
-| Total branches | 504 | 562 | +58 |
-| Covered branches | 414 | 462 | +48 |
+| Line coverage | 92.53% (1499/1620) | 93.21% (1511/1621) | +0.68 pp |
+| Branch coverage | 83.27% (488/586) | 83.78% (491/586) | +0.51 pp |
+| `AdminEndpoints` line coverage | 72.18% | 79.47% | +7.29 pp |
+| `AdminEndpoints` branch coverage | 56.8% (25/44) | 63.6% (28/44) | +3 branches |
 
-Percentages are taken from the reported `line-rate` and `branch-rate` values. The abbreviation `pp` means percentage points.
+Percentages are taken from the reported `line-rate` and `branch-rate` values. The abbreviation `pp` means percentage points. Branches inside the endpoint lambdas are reported by Coverlet as separate compiler-generated classes; the `AdminEndpoints` branch figures are the sum of those classes.
 
-Following the security changes, both reported coverage percentages increased while the amount of coverable code grew. The latest full xUnit run passed. The automated Postman collections also passed all 170 assertions in separate local runs.
+The latest report still contains 110 uncovered lines and 95 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
 
-The latest report still contains 121 uncovered lines and 100 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
+The full coverage report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). It was generated with ReportGenerator:
+
+```bash
+reportgenerator -reports:"<path to coverage.cobertura.xml>" -targetdir:Documentation/coverage -reporttypes:"Html;MarkdownSummaryGithub"
+```
+
+### Mocking
+
+Most tests are integration tests that run against a real MySQL database in a Testcontainer. Some error paths cannot be reached that way, for example when the repository reports that a block or unblock did not update any row. To test those paths, `AdminEndpoints` depends on the `IUserRepository` interface instead of the concrete `UserRepository`, and [AdminEndpointsMockTests.cs](../SimpleAuctions.Tests/AdminEndpointsMockTests.cs) replaces it with a Moq mock through `CreateClientWithServices`.
+
+| Test | Scenario | Expected result |
+| --- | --- | --- |
+| `BlockUser_ShouldReturnConflict_WhenRepositoryFailsToBlock` | Repository fails to block | `409 Conflict`, `BlockUserAsync` called once |
+| `UnblockUser_ShouldReturnConflict_WhenRepositoryFailsToUnblock` | Repository fails to unblock | `409 Conflict`, `UnblockUserAsync` called once |
+| `BlockUser_ShouldReturnForbidden_WhenTargetIsAdmin` | Admin tries to block another admin | `403 Forbidden`, `BlockUserAsync` never called |
+| `BlockUser_ShouldReturnNotFound_WhenUserDoesNotExist` | Target user does not exist | `404 Not Found`, `BlockUserAsync` never called |
+
+The tests still send real HTTP requests through the full middleware pipeline. Only the user repository used by the admin endpoints is mocked. The logged-in user is real, so authentication, session validation and CSRF protection are exercised as usual. `Verify` with `Times.Once` or `Times.Never` checks that the endpoint took the intended path, not only that it returned the expected status code.
 
 ## Postman and Newman tests
 
@@ -222,3 +237,5 @@ Local test results do not replace a successful CI run. A full local xUnit and co
 The tests verify selected implemented behavior. They do not prove that every input, concurrent request or security scenario is handled correctly. In particular, test coverage must not be interpreted as a complete security assessment.
 
 See [README.md](README.md) for current auction rules and outstanding features, [Documentation/Security.md](Documentation/Security.md) for security limitations, and [postman/README.md](postman/README.md) for HTTP test instructions.
+
+

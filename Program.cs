@@ -13,6 +13,7 @@ using SimpleAuctions.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<AuctionRepository>();
 builder.Services.AddScoped<BidRepository>();
 builder.Services.AddScoped<AuctionImageRepository>();
