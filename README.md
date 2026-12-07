@@ -287,6 +287,9 @@ The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs
 - You must be logged in.
 - You cannot bid on your own auction.
 - You cannot bid when the auction has ended.
+- A bid placed exactly at the end time is too late.
+- Two bids of the same amount are not allowed, because a new bid must be 1000 kr higher. The first one saved wins.
+- If several people bid at the same time, the bids are checked one at a time. Only one of the same amount is accepted, the others get `400`.
 - The bid must be in whole kronor and more than 0.
 - The first bid must be at least as big as the starting price.
 - Every new bid must be at least 1000 kr higher than the highest bid.
@@ -307,6 +310,7 @@ The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs
 - The highest bid is the current price. When the auction has ended, the highest bidder wins.
 - If the auction was bought with buy now, the buyer wins.
 - If nobody has bid, there is no winner.
+- If there is only one bid, that bidder wins.
 
 All times are saved in UTC. Send `endTime` like this: `2030-01-01T12:00:00Z`.
 
@@ -446,7 +450,6 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 ## Not done yet and risks
 
 - **Admin** can list, block and unblock users. Cancelling an auction as an administrator is not implemented.
-- **Bids at the same time:** if two people bid at exactly the same time, both bids can be accepted.
 - **Login and scaling:** active session IDs and IP-based rate-limit counters are kept in application memory. A restart invalidates active sessions and resets rate-limit counters. Users must log in again. Account lockouts, administrator blocks and session versions remain in MySQL. Multiple API instances would need shared session storage and coordinated rate limiting.
 - **Security:** session ID rotation, CSRF protection, rate limiting and account lockout are implemented and covered by local tests. Deployment behind a reverse proxy requires careful configuration of trusted forwarded headers. Audit retention and monitoring remain future improvements.
 - **Testing and CI:** the updated automated Postman collections have passed locally in separate runs. The security collection still needs CI integration, and the exploratory collection requires manual verification.
