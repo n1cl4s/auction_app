@@ -466,4 +466,65 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
 
         Assert.NotEqual(oldCookie, newCookie);
     }
+
+    
+    // A user can see their own profile, not someone else's, and must be logged in
+    [Fact]
+    public async Task ProfileOnlyForOwnUserTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var me = fixture.CreateClient();
+        using var other = fixture.CreateClient();
+        using var anonymous = fixture.CreateClient();
+
+        // Register myself and read my id from the response
+        string myEmail = TestData.UniqueEmail();
+        using var register = await me.PostAsJsonAsync("/api/users", new { email = myEmail, password = TestData.Password });
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        using var registerJson = JsonDocument.Parse(await register.Content.ReadAsStringAsync());
+        int myId = registerJson.RootElement.GetProperty("id").GetInt32();
+        using var login = await me.PostAsJsonAsync("/api/auth/login", new { email = myEmail, password = TestData.Password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // My own profile: 200 with my email and no password
+        using var mine = await me.GetAsync($"/api/users/{myId}");
+        Assert.Equal(HttpStatusCode.OK, mine.StatusCode);
+        string body = await mine.Content.ReadAsStringAsync();
+        Assert.Contains(myEmail, body);
+        Assert.DoesNotContain("password", body, StringComparison.OrdinalIgnoreCase);
+
+        // Another logged in user: 403
+        await TestData.RegisterAndLoginAsync(other, TestData.UniqueEmail());
+        using var notMine = await other.GetAsync($"/api/users/{myId}");
+        Assert.Equal(HttpStatusCode.Forbidden, notMine.StatusCode);
+
+        // Not logged in: 401
+        using var notLoggedIn = await anonymous.GetAsync($"/api/users/{myId}");
+        Assert.Equal(HttpStatusCode.Unauthorized, notLoggedIn.StatusCode);
+    }
+
+    
+    // Registration is rejected for a used email (409) and for invalid input (400)
+    [Theory]
+    [InlineData("not-an-email", "TestPassword123!")]
+    [InlineData("", "TestPassword123!")]
+    [InlineData("valid@example.test", "")]
+    public async Task RegistrationRejectedTest(string badEmail, string badPassword)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        // First registration works
+        string email = TestData.UniqueEmail();
+        using var first = await client.PostAsJsonAsync("/api/users", new { email, password = TestData.Password });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+        // Same email again: 409
+        using var again = await client.PostAsJsonAsync("/api/users", new { email, password = TestData.Password });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
+        // Invalid email or empty password: 400
+        using var invalid = await client.PostAsJsonAsync("/api/users", new { email = badEmail, password = badPassword });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
 }
