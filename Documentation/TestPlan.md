@@ -141,3 +141,25 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
 - **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
+- **Manual run by script:** the 7 December manual run sent the requests with a script, not through Postman. The Postman exploratory collection (TM-01 to TM-08) has not been run and recorded yet.
+- **Candidate tests not written yet:** registration validation (unit or API) and duplicate email (integration). See [ManualTesting.md](ManualTesting.md) section 7.
+
+## 9. Requirement coverage
+
+Status of the assignment requirements on 7 December 2026.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Manual testing with equivalence classes and boundary values, valid and invalid requests | Done | [ManualTesting.md](ManualTesting.md) sections 2 and 3. 62 requests run against the API. |
+| Document observations and deviations | Done | [ManualTesting.md](ManualTesting.md) section 5: D-1 and D-2 (`500` on a text or huge bid amount), T-1 (error in the test script) |
+| Test scripts with preconditions, test data, steps and expected results | Done | [ManualTesting.md](ManualTesting.md) section 4 (tables 4.1 to 4.5), with the Postman cases TM-01 to TM-08 mapped in |
+| Record actual results | Done | Actual and Result columns in [ManualTesting.md](ManualTesting.md) section 4. 59 as expected, 2 deviations, 1 test error. Also in section 6 above. |
+| What manual testing adds, and which cases to automate at which level | Done | [ManualTesting.md](ManualTesting.md) sections 6 and 7 |
+| Unit tests of rules and validation, with mocks or other test doubles | Partly | Rules are covered by `BidRulesTests`. The Moq test exists only on `feature-auctions` and is not merged to `dev` (see section 8). |
+| Integration tests with a real, separate, resettable test database | Done | Testcontainers MySQL 8.4, `ResetDatabaseAsync`, `TestDatabaseTests` |
+| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`. 90/90 passed locally. |
+| Use the manual scripts as the basis for automation | Done | `MalformedBidAmountReturnsBadRequest` comes from D-1 and D-2. Other cases are mapped in [ManualTesting.md](ManualTesting.md) section 7 (some are still candidates). |
+| Analyze failed tests: code, test, data or environment, related to the requirements | Done | Section 7, column "Where was the error" |
+| Verify fixes with regression tests | Done | `MalformedBidAmountReturnsBadRequest` failed with `500` before the fix and passes after |
+| Check with an intentional fault that a test detects it | Done | Mutation check in section 7 (PR #20): `MinRaiseTest` and `LowRaiseApiTest` caught it |
+| Test plan: what and risks, manual vs automated and why, data and environment, results and limitations | Done | Sections 1 to 8 |
