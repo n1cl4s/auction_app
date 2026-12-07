@@ -13,7 +13,7 @@ Executed: 7 December 2026.
 | Reset | `docker compose --env-file .env.manual -f compose.manual.yaml -p auction-manual down -v`, then `up -d --wait` |
 | Sample data | `bash scripts/seed-manual-auctions.sh SELLER_ID` adds 11 auctions with images |
 | Users | A new seller and buyer are registered for each run (`seller<time>@example.com`, `buyer<time>@example.com`, password `Manual-Test-123!`) |
-| Tools | PowerShell requests against the API, Postman collection `postman/simple-auctions-utforskande.postman_collection.json` (TM-01 to TM-08) as the basis for the cases |
+| Tools | Requests sent to the API with a script, Postman collection `postman/simple-auctions-utforskande.postman_collection.json` (TM-01 to TM-08) as the basis for the cases |
 
 Note: all cases in section 4 were sent against the running API and the actual HTTP status was recorded. Responses were checked for status code only; response bodies were checked by hand for the deviations in section 5.
 
@@ -194,7 +194,35 @@ Limits of manual testing: it is slow, results depend on who runs it, and it does
 
 ## 8. Repeat the run
 
-1. Start the manual database: `docker compose --env-file .env.manual -f compose.manual.yaml -p auction-manual up -d --wait`
-2. Start the API with `ConnectionStrings__AuctionDatabase` pointing at port 3308 and `ASPNETCORE_ENVIRONMENT=Development`.
-3. Run the requests in section 4, or import the Postman collection `simple-auctions-utforskande.postman_collection.json`. Wait 61 seconds between login series because of the login rate limit.
-4. Write the actual result in the table and set PASS or DEVIATION.
+All commands are for bash (Git Bash on Windows, macOS, Linux) and run from the repository root. Docker must be running.
+
+1. Create the local credentials once. The file is git-ignored.
+   ```bash
+   cp .env.manual.example .env.manual   # then edit and set your own passwords
+   ```
+2. Start the manual database. Add `-p auction-manual` every time, the seed script depends on this name.
+   ```bash
+   docker compose --env-file .env.manual -f compose.manual.yaml -p auction-manual up -d --wait
+   ```
+3. Start the API in the first terminal. `Development` is needed, otherwise `/api/auth/csrf` gives 500 over plain HTTP.
+   ```bash
+   set -a; source .env.manual; set +a
+   export ConnectionStrings__AuctionDatabase="Server=127.0.0.1;Port=${MANUAL_MYSQL_PORT:-3308};Database=simple_car_auctions;User=auctionuser;Password=${MANUAL_MYSQL_PASSWORD}"
+   export ASPNETCORE_ENVIRONMENT=Development
+   dotnet run --no-launch-profile --urls http://localhost:5055
+   ```
+4. Optional sample data. Register a user first and use the returned `id` as `SELLER_ID`:
+   ```bash
+   jar=$(mktemp)
+   token=$(curl -s -c "$jar" http://localhost:5055/api/auth/csrf | sed 's/.*"token":"\([^"]*\)".*/\1/')
+   curl -s -b "$jar" -H "X-CSRF-TOKEN: $token" -H "Content-Type: application/json" \
+     -d '{"email":"manual-seller@example.com","password":"Manual-Test-123!"}' http://localhost:5055/api/users
+   bash scripts/seed-manual-auctions.sh 1
+   ```
+5. Run the requests in section 4 (for example with `curl` as above, or import the Postman collection `simple-auctions-utforskande.postman_collection.json`). Wait 61 seconds between login series because of the login rate limit.
+6. Write the actual result in the table and set PASS or DEVIATION.
+
+Reset to a clean database:
+```bash
+docker compose --env-file .env.manual -f compose.manual.yaml -p auction-manual down -v
+```
