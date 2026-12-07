@@ -38,7 +38,7 @@ We test the parts where a bug would hurt the most first.
 | API tests | xUnit + `WebApplicationFactory` | Endpoints, status codes, responses, sessions | Tests the API the way a client uses it |
 | API tests | Postman / Newman | The whole API from the outside, with boundaries | Same tests can run by hand and in CI |
 | Security tests | Postman security collection | CSRF, login limits, blocked users, sessions | Checks the security rules from the outside |
-| Exploratory testing | Postman (manual) | Trying things and looking for surprises | Finds problems we did not think of |
+| Exploratory testing | Manual requests, Postman (manual) | Trying things and looking for surprises. Test scripts, results and automation candidates are in [ManualTesting.md](ManualTesting.md) | Finds problems we did not think of |
 | Static analysis | CodeQL in CI | Security problems in the C# code | Finds issues without running the code |
 | Dependency check | `dotnet list package --vulnerable` in CI | Known vulnerabilities in packages | Stops the pipeline on High/Critical |
 
@@ -101,6 +101,8 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | 2 Dec | Same run after the fix | 96/96 passed |
 | 2 Dec | `dotnet test` locally on `dev` after PR #23 | 76/76 passed |
 | 2 Dec | CI on PR #23 (buy now tests and fix) | All green |
+| 7 Dec | Manual and exploratory run against a separate manual database (see [ManualTesting.md](ManualTesting.md)) | 62 cases: 59 as expected, 2 deviations in the code (D-1, D-2), 1 error in the test script (T-1) |
+| 7 Dec | `dotnet test` locally after the fix for D-1 and D-2 | 90/90 passed. The new test failed (`500`) before the fix |
 
 ## 7. Problems found and what we did
 
@@ -119,6 +121,8 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | Two people fixed the same CI problem at the same time | Merge conflict in `ci.yml` on PR #18 | Process | Kept one "Wait for MySQL" step. Lesson: tell the group before changing shared files |
 | API did not start locally: "ALTER command denied" | Manual testing after `git pull` | Environment (the local database user could not change tables, and the new `DatabaseMigrator` needs that) | Gave the user all rights on `simple_car_auctions` |
 | Buy now always gave `500` on `dev` | New Postman tests (folder "07 Buy now") | Code (PR #15 read the logged in user with `context.Session`, but PR #18 had removed sessions and added `AuthenticationSession`. Both PRs were green on their own, and the problem only showed after both were merged) | One line fixed in `BuyNowEndpoints.cs` (PR #23). Lesson: update the branch with the latest `dev` and run all tests before merging |
+| Bid with text (`"abc"`) or a huge number (`99999999999`) as amount gave `500` instead of `400` (D-1, D-2) | Manual and exploratory testing, 7 Dec | Code (`CreateBidDto` is read as `decimal`, and the JSON conversion error is not turned into a `400`) | Fixed with `BadRequestExceptionHandler` (returns `400`). Regression test `BidApiTests.MalformedBidAmountReturnsBadRequest` failed with `500` before the fix and passes after. Full suite: 90/90 |
+| Request without CSRF header seemed to give `201` (T-1) | Manual testing, 7 Dec | Test (error in the test script). Curl gives `400` as required | Script corrected in the notes, no code change |
 
 ### Intentional error (mutation check)
 
