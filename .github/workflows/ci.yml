@@ -55,8 +55,16 @@ jobs:
       - name: Run xUnit tests
         run: >
           dotnet test SimpleAuctions.slnx --no-build --configuration Release
+          --collect:"XPlat Code Coverage"
           --logger "trx;LogFileName=test-results.trx"
           --results-directory TestResults
+
+       # Turns the coverage file into an HTML report and a short summary on the job page.
+      - name: Generate coverage report
+        run: |
+          dotnet tool install -g dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:"TestResults/coverage-report" -reporttypes:"Html;MarkdownSummaryGithub"
+          cat TestResults/coverage-report/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
 
       - name: Upload test results
         if: always()
