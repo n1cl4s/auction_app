@@ -2,7 +2,7 @@
 
 This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
 
-Last updated: 2 December 2026 (evening).
+Last updated: 7 December 2026.
 
 ## 1. What we test
 
@@ -103,6 +103,7 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | 2 Dec | CI on PR #23 (buy now tests and fix) | All green |
 | 7 Dec | Manual and exploratory run against a separate manual database (see [ManualTesting.md](ManualTesting.md)) | 62 cases: 59 as expected, 2 deviations in the code (D-1, D-2), 1 error in the test script (T-1) |
 | 7 Dec | `dotnet test` locally after the fix for D-1 and D-2 | 90/90 passed. The new test failed (`500`) before the fix |
+| 7 Dec | `dotnet test` locally after merging `dev` (mocks and coverage) | 94/94 passed |
 
 ## 7. Problems found and what we did
 
@@ -155,9 +156,9 @@ Status of the assignment requirements on 7 December 2026.
 | Test scripts with preconditions, test data, steps and expected results | Done | [ManualTesting.md](ManualTesting.md) section 4 (tables 4.1 to 4.5), with the Postman cases TM-01 to TM-08 mapped in |
 | Record actual results | Done | Actual and Result columns in [ManualTesting.md](ManualTesting.md) section 4. 59 as expected, 2 deviations, 1 test error. Also in section 6 above. |
 | What manual testing adds, and which cases to automate at which level | Done | [ManualTesting.md](ManualTesting.md) sections 6 and 7 |
-| Unit tests of rules and validation, with mocks or other test doubles | Partly | Rules are covered by `BidRulesTests`. The Moq test exists only on `feature-auctions` and is not merged to `dev` (see section 8). |
+| Unit tests of rules and validation, with mocks or other test doubles | Done | Rules are covered by `BidRulesTests`. `AdminEndpointsMockTests` uses a Moq-mocked repository (see section 8). |
 | Integration tests with a real, separate, resettable test database | Done | Testcontainers MySQL 8.4, `ResetDatabaseAsync`, `TestDatabaseTests` |
-| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`. 90/90 passed locally. |
+| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`. 94/94 passed locally after merging `dev`. |
 | Use the manual scripts as the basis for automation | Done | `MalformedBidAmountReturnsBadRequest` comes from D-1 and D-2. Other cases are mapped in [ManualTesting.md](ManualTesting.md) section 7 (some are still candidates). |
 | Analyze failed tests: code, test, data or environment, related to the requirements | Done | Section 7, column "Where was the error" |
 | Verify fixes with regression tests | Done | `MalformedBidAmountReturnsBadRequest` failed with `500` before the fix and passes after |
