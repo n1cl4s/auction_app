@@ -502,4 +502,56 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
         using var newProfile = await userClient.GetAsync("/api/auth/login");
         Assert.Equal(HttpStatusCode.OK, newProfile.StatusCode);
     }
+
+    
+    // Block and unblock give the right error codes for wrong input and wrong state
+    [Fact]
+    public async Task AdminBlockErrorsTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var adminClient = fixture.CreateClient();
+        using var userClient = fixture.CreateClient();
+        using var anonymous = fixture.CreateClient();
+
+        // Admin and a normal user, both logged in
+        string adminEmail = TestData.UniqueEmail();
+        string userEmail = TestData.UniqueEmail();
+        using (var r = await adminClient.PostAsJsonAsync("/api/users", new { email = adminEmail, password = TestData.Password }))
+            Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        await TestData.RegisterAndLoginAsync(userClient, userEmail);
+        using var scope = fixture.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<UserRepository>();
+        var admin = await repository.GetByEmail(adminEmail);
+        var user = await repository.GetByEmail(userEmail);
+        Assert.NotNull(admin);
+        Assert.NotNull(user);
+        Assert.True(await repository.SetAdminAsync(admin.Id, true));
+        using (var r = await adminClient.PostAsJsonAsync("/api/auth/login", new { email = adminEmail, password = TestData.Password }))
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        // Not logged in: 401. Normal user: 403
+        using var noLogin = await anonymous.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "Spam" });
+        Assert.Equal(HttpStatusCode.Unauthorized, noLogin.StatusCode);
+        using var notAdmin = await userClient.PatchAsync($"/api/admin/users/{admin.Id}/unblock", null);
+        Assert.Equal(HttpStatusCode.Forbidden, notAdmin.StatusCode);
+
+        // Empty reason: 400. User that does not exist: 404
+        using var noReason = await adminClient.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "" });
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        using var missing = await adminClient.PatchAsJsonAsync("/api/admin/users/99999/block", new { reason = "Spam" });
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        using var missingUnblock = await adminClient.PatchAsync("/api/admin/users/99999/unblock", null);
+        Assert.Equal(HttpStatusCode.NotFound, missingUnblock.StatusCode);
+
+        // Unblock a user that is not blocked: 409
+        using var notBlocked = await adminClient.PatchAsync($"/api/admin/users/{user.Id}/unblock", null);
+        Assert.Equal(HttpStatusCode.Conflict, notBlocked.StatusCode);
+
+        // Block works once, the second time: 409
+        using var block = await adminClient.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "Spam" });
+        Assert.Equal(HttpStatusCode.NoContent, block.StatusCode);
+        using var blockAgain = await adminClient.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "Spam" });
+        Assert.Equal(HttpStatusCode.Conflict, blockAgain.StatusCode);
+        Assert.Contains("already blocked", await blockAgain.Content.ReadAsStringAsync());
+    }
 }

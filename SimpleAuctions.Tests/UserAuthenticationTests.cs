@@ -527,4 +527,29 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         using var invalid = await client.PostAsJsonAsync("/api/users", new { email = badEmail, password = badPassword });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
+
+    
+    // Login is rejected for empty fields (400) and for an unknown user (401)
+    [Fact]
+    public async Task LoginRejectedTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        // Empty email: 400
+        using var noEmail = await client.PostAsJsonAsync("/api/auth/login", new { email = "", password = TestData.Password });
+        Assert.Equal(HttpStatusCode.BadRequest, noEmail.StatusCode);
+
+        // Empty password: 400
+        using var noPassword = await client.PostAsJsonAsync("/api/auth/login", new { email = TestData.UniqueEmail(), password = "" });
+        Assert.Equal(HttpStatusCode.BadRequest, noPassword.StatusCode);
+
+        // Email that is not registered: 401
+        using var unknown = await client.PostAsJsonAsync("/api/auth/login", new { email = TestData.UniqueEmail(), password = TestData.Password });
+        Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+
+        // Still not logged in afterwards
+        using var mine = await client.GetAsync("/api/auctions/mine");
+        Assert.Equal(HttpStatusCode.Unauthorized, mine.StatusCode);
+    }
 }
