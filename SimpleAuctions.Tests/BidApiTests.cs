@@ -310,4 +310,39 @@ public async Task StartPriceApiTest()
 
         foreach (var b in bidders) b.Dispose();
     }
+
+    
+    // A bid on an auction without starting price in the database is rejected
+    [Fact]
+    public async Task BidWithoutStartPriceTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET starting_price = NULL WHERE id = @id", connection);
+        command.Parameters.AddWithValue("@id", auctionId);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 5000m });
+        Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
+        Assert.Contains("starting price", await bid.Content.ReadAsStringAsync());
+
+        using var history = await seller.GetAsync($"/api/auctions/{auctionId}/bids");
+        using var json = JsonDocument.Parse(await history.Content.ReadAsStringAsync());
+        Assert.Empty(json.RootElement.EnumerateArray());
+    }
 }
