@@ -160,7 +160,7 @@ After N-04 the auction shows `ended=true` and the buyer as `winnerId`.
 | ID | Finding | Expected (requirement) | Cause | Status |
 | --- | --- | --- | --- | --- |
 | D-1 | `POST /api/auctions/{id}/bids` with `{"amount":"abc"}` returns **500** | Invalid input should give 400 with a message, like the other invalid bids | The `CreateBidDto` is read as `decimal`. The JSON conversion fails before the endpoint runs, and the exception handler turns it into 500. Found in `BadHttpRequestException: Failed to read parameter "CreateBidDto data"`. | Fixed: `BadRequestExceptionHandler` returns 400. Regression test `BidApiTests.MalformedBidAmountReturnsBadRequest` |
-| D-2 | `POST /api/auctions/{id}/bids` with `99999999999` returns **500** | 400 with a message | Same cause as D-1: `FormatException: The JSON value is either too large or too small for a Decimal`. | Fixed together with D-1 |
+| D-2 | `POST /api/auctions/{id}/bids` with `99999999999` returns **500** | 400 with a message | Initially attributed to JSON conversion. The 8 December rerun found that this value fits .NET `decimal` but exceeds the MySQL `bids.amount` column's range; MySQL raises an out-of-range exception. | **Open:** still returns 500. The regression test for a larger number outside the .NET `decimal` range covers a different case. |
 | T-1 | R-09 first returned 201 | 400 | Error in the test script, not in the code. The same request with curl returns 400 `Missing or invalid CSRF token.`, and the code in `CsrfProtectionMiddleware` rejects requests without the header. The automated test `CsrfProtectionTests` covers the rule. | Closed (test error) |
 
 Other observations (no deviation, but worth knowing):
@@ -171,7 +171,7 @@ Other observations (no deviation, but worth knowing):
 
 ## 6. What manual testing adds
 
-- **Finding the unexpected.** D-1 and D-2 were found by sending input nobody had written a test for. The automated tests only send valid JSON.
+- **Finding the unexpected.** D-1 and D-2 were found by sending input nobody had written a test for. At the time, the automated tests only sent valid JSON.
 - **Seeing the whole flow.** Register, log in, create, bid, buy and log out in one session shows if the pieces fit, for example that `winnerId` is set after buy now.
 - **Reading the messages.** A person judges if an error message is useful, which a status code check does not.
 - **Finding the right tests.** The equivalence classes and boundaries in section 3 became the test data for the automated tests.
@@ -184,7 +184,8 @@ Limits of manual testing: it is slow, results depend on who runs it, and it does
 | --- | --- | --- | --- |
 | B-01 to B-04, B-07 to B-11, B-17, B-18 | Unit (`BidRules`) | Pure rules, fast, no database | Covered in `BidRulesTests` |
 | R-05 to R-08 (email and password validation) | Unit or API | Validation is a few lines of logic. Test it without a database if the rules are moved out of the endpoint. Otherwise test through the API. | Candidate |
-| B-05, B-06, B-15 (malformed bid body) | API (`WebApplicationFactory`) | The bug is in request handling, so it has to go through HTTP | Covered in `BidApiTests.MalformedBidAmountReturnsBadRequest`. It failed with 500 before the fix and passes after. |
+| B-05 and a number outside the .NET `decimal` range | API (`WebApplicationFactory`) | JSON conversion happens before the endpoint runs, so it has to be tested through HTTP | Covered in `BidApiTests.MalformedBidAmountReturnsBadRequest`. It failed with 500 before the fix and passes after. |
+| B-06 and B-15 (missing amount and database-range overflow) | API with database | Check validation and the response without persisting an invalid bid | Missing amount returned 400 in the 8 December rerun. B-15 still returns 500 and needs a regression test when fixed. |
 | U-04 to U-12 (auction validation) | API | Needs the endpoint and validation together | Partly covered in `AuctionApiTests` |
 | B-12, B-14, N-01 to N-06 | API with database | Needs real data effects (winner, sold status) and concurrency | Covered in `BidApiTests` and `BuyNowApiTests` |
 | A-01 to A-14, access control | API | Sessions, cookies, CSRF and rate limit need the whole pipeline | Covered in `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests` |
@@ -226,3 +227,22 @@ Reset to a clean database:
 ```bash
 docker compose --env-file .env.manual -f compose.manual.yaml -p auction-manual down -v
 ```
+
+## 9. Exploratory collection verification, 8 December 2026
+
+The exploratory Postman collection was run against this feature branch (`ef41d04`) with Newman and a disposable MySQL 8.4 database. This was an automated verification of the collection's requests, not a human Postman exploratory session.
+
+The collection is designed for individual manual requests, not a straight-through Newman run. A temporary copy added seller/buyer logins, a wait until the short auction ended, and status assertions. The original collection was not changed. The run made 57 HTTP requests, including CSRF requests: **31 of 32 assertions passed**, with one failure.
+
+| Case | Expected | Observed |
+| --- | --- | --- |
+| TM-01: duplicate auctions | Both accepted | Both returned 201; listing returned 200 |
+| TM-02 and TM-03: zero and negative bids | Rejected | Both returned 400 |
+| TM-04 and TM-05: valid first bid, then lower/equal bids | 201, then 400 and 400 | 201, 400, 400; auction showed current price 1000 |
+| TM-06: seller bids on own auction | 403 | 403 |
+| TM-07: bids before and after the end | 201 before, 400 after; buyer wins | 201, 400; auction showed `ended=true` and the buyer as winner |
+| TM-08: anonymous bid | 401 | Logout returned 204; bid returned 401 |
+| Boundary bids: decimals, text, missing amount | 400 | All four returned 400 |
+| Boundary bid: `99999999999` | 400 | **500**; MySQL reported an out-of-range `amount` value. No extra bid was persisted. See D-2 above. |
+
+The run checked HTTP statuses and the ended auction's winner. It did not assess the usefulness of response messages or replace a human exploratory session in Postman.

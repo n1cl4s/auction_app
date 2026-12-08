@@ -307,7 +307,10 @@ Some requests are intentionally invalid and are expected to return HTTP error re
 
 The exploratory collection should not be treated as an automated pass/fail test suite.
 
-The updated collection still requires manual verification.
+On 8 December, a temporary copy was run with Newman using explicit role switches,
+a wait and status assertions. One large bid returned 500 instead of the expected
+400. See [the recorded results](../Documentation/ManualTesting.md#9-exploratory-collection-verification-8-december-2026).
+This automated run does not replace manual exploratory verification in Postman.
 
 ## Local verification results
 
