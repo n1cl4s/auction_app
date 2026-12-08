@@ -100,6 +100,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();

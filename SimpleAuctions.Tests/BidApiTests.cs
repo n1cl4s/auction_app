@@ -65,6 +65,29 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, invalidBid.StatusCode);
     }
 
+    [Theory]
+    [InlineData("{\"amount\":\"abc\"}")]
+    [InlineData("{\"amount\":99999999999999999999999999999999}")]
+    public async Task MalformedBidAmountReturnsBadRequest(string json)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        using var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = $"Auction-{Guid.NewGuid():N}",
+            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+        });
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+        using var response = await buyer.PostAsync($"/api/auctions/{auctionId}/bids", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
 public async Task OwnBidForbiddenTest()
 {
