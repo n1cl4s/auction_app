@@ -338,4 +338,30 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
+
+    
+    // The start time must be before the end time
+    [Theory]
+    [InlineData(3, 400)]   // starts after it ends
+    [InlineData(2, 400)]   // starts when it ends
+    [InlineData(1, 201)]   // starts before it ends
+    public async Task StartTimeBeforeEndTimeTest(int startInDays, int expectedStatus)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        var now = DateTimeOffset.UtcNow;
+
+        using var response = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo",
+            startTime = now.AddDays(startInDays),
+            endTime = now.AddDays(2),
+            startingPrice = 1000m
+        });
+
+        Assert.Equal(expectedStatus, (int)response.StatusCode);
+        if (expectedStatus == 400)
+            Assert.Contains("Start time must be before end time", await response.Content.ReadAsStringAsync());
+    }
 }

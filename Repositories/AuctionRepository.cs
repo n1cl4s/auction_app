@@ -16,7 +16,8 @@ public class AuctionRepository(IConfiguration configuration)
         decimal? maxPrice = null,
         bool? active = null,
         string? sort = null,
-        string? order = null)
+        string? order = null,
+        string? status = null)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -50,6 +51,20 @@ public class AuctionRepository(IConfiguration configuration)
             conditions.Add(active.Value ? "start_time <= @now AND end_time > @now" : "end_time <= @now");
             command.Parameters.AddWithValue("@now", DateTime.UtcNow);
         }
+        
+        if (status is not null)
+        {
+            conditions.Add(status.Trim().ToLowerInvariant() switch
+            {
+                "upcoming" => "start_time > @statusNow",
+                "active" => "start_time <= @statusNow AND end_time > @statusNow",
+                "closed" => "end_time <= @statusNow",
+                _ => "1 = 1"
+            });
+            command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
+        }
+
+        
 
         string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
         // Sort auctions
