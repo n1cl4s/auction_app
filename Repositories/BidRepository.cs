@@ -44,8 +44,9 @@ public class BidRepository(IConfiguration configuration)
                 return (null, "Auction not found.", false, false);
             endTime = new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc));
             sellerId = reader.GetInt32("seller_id");
-            startPrice = reader.IsDBNull(reader.GetOrdinal("starting_price")) ? 0 :
-            reader.GetDecimal("starting_price");
+            if (reader.IsDBNull(reader.GetOrdinal("starting_price")))
+                return (null, "Auction has no starting price.", true, false);
+            startPrice = reader.GetDecimal("starting_price");
         }
         if (sellerId == buyerId)
         return (null, "You cannot bid on your own auction.", true, true);
