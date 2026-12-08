@@ -345,4 +345,45 @@ public async Task StartPriceApiTest()
         using var json = JsonDocument.Parse(await history.Content.ReadAsStringAsync());
         Assert.Empty(json.RootElement.EnumerateArray());
     }
+
+    
+    // A bid on an auction that has not started is rejected
+    [Fact]
+    public async Task BidBeforeStartTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        // Two auctions: one starts tomorrow, one has already started
+        var auctionIds = new List<int>();
+        foreach (var startTime in new DateTimeOffset?[] { DateTimeOffset.UtcNow.AddDays(1), null })
+        {
+            using var create = await seller.PostAsJsonAsync("/api/auctions", new
+            {
+                name = $"Auction-{Guid.NewGuid():N}",
+                startTime,
+                endTime = DateTimeOffset.UtcNow.AddDays(2),
+                startingPrice = 1000m
+            });
+            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            auctionIds.Add(int.Parse(create.Headers.Location!.ToString().Split('/').Last()));
+        }
+
+        // Bid on the auction that has not started is rejected
+        using var early = await buyer.PostAsJsonAsync($"/api/auctions/{auctionIds[0]}/bids", new { amount = 1000m });
+        Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
+        Assert.Contains("not started", await early.Content.ReadAsStringAsync());
+
+        // Same bid on the started auction is accepted
+        using var ok = await buyer.PostAsJsonAsync($"/api/auctions/{auctionIds[1]}/bids", new { amount = 1000m });
+        Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+
+        // No bid was saved on the auction that has not started
+        using var history = await buyer.GetAsync($"/api/auctions/{auctionIds[0]}/bids");
+        using var historyJson = JsonDocument.Parse(await history.Content.ReadAsStringAsync());
+        Assert.Empty(historyJson.RootElement.EnumerateArray());
+    }
 }

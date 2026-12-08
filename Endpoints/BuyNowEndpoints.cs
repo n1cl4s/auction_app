@@ -19,6 +19,8 @@ public static class BuyNowEndpoints
                 return Results.Json(new { message = "You cannot buy your own auction." }, statusCode: 403);
             if (auction.BuyNowPrice is null)
                 return Results.BadRequest(new { message = "Auction has no buy now price." });
+            if (auction.StartTime > DateTimeOffset.UtcNow)
+                return Results.BadRequest(new { message = "Auction has not started." });
             if (DateTimeOffset.UtcNow >= auction.EndTime)
                 return Results.BadRequest(new { message = "Auction has ended." });
             var highest = (await bids.GetByAuction(id)).FirstOrDefault();

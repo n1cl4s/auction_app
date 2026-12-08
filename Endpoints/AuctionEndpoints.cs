@@ -76,7 +76,7 @@ public static class AuctionEndpoints
             var auction = await repository.Create(
                 data.Name.Trim(), data.EndTime, sellerId.Value, data.CarModel, data.ModelYear,
                 data.MileageKm, data.Transmission, data.FuelType, data.Description, data.Color,
-                data.StartingPrice, data.BuyNowPrice);
+                data.StartingPrice, data.BuyNowPrice, data.StartTime);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }

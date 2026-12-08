@@ -283,4 +283,43 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(buyerId, detailJson.RootElement.GetProperty("winnerId").GetInt32());
     }
     
+    // Buy now on an auction that has not started is rejected
+    [Fact]
+    public async Task BuyNowBeforeStartTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        // Two auctions with buy now: one starts tomorrow, one has already started
+        var auctionIds = new List<int>();
+        foreach (var startTime in new DateTimeOffset?[] { DateTimeOffset.UtcNow.AddDays(1), null })
+        {
+            using var create = await seller.PostAsJsonAsync("/api/auctions", new
+            {
+                name = "Volvo V70",
+                startTime,
+                endTime = DateTimeOffset.UtcNow.AddDays(2),
+                startingPrice = 5000m,
+                buyNowPrice = 8000m
+            });
+            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            auctionIds.Add(int.Parse(create.Headers.Location!.ToString().Split('/').Last()));
+        }
+
+        // Buy now before start is rejected
+        using var early = await buyer.PostAsync($"/api/auctions/{auctionIds[0]}/buy-now", null);
+        Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
+        Assert.Contains("not started", await early.Content.ReadAsStringAsync());
+
+        // Buy now on the started auction works
+        using var ok = await buyer.PostAsync($"/api/auctions/{auctionIds[1]}/buy-now", null);
+        Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+
+        // The auction that has not started can still be bought later: a second try is also 400, not 409 "already sold"
+        using var again = await buyer.PostAsync($"/api/auctions/{auctionIds[0]}/buy-now", null);
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+    }
 }

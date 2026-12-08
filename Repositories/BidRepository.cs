@@ -36,7 +36,7 @@ public class BidRepository(IConfiguration configuration)
         int sellerId;
         decimal startPrice;
         await using (var command = new MySqlCommand(
-                        "SELECT end_time, seller_id, starting_price FROM auctions WHERE id = @id FOR UPDATE;", connection, transaction))
+                        "SELECT end_time, start_time, seller_id, starting_price FROM auctions WHERE id = @id FOR UPDATE;", connection, transaction))
         {
             command.Parameters.AddWithValue("@id", auctionId);
             await using var reader = await command.ExecuteReaderAsync();
@@ -44,6 +44,8 @@ public class BidRepository(IConfiguration configuration)
                 return (null, "Auction not found.", false, false);
             endTime = new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc));
             sellerId = reader.GetInt32("seller_id");
+            if (reader.GetDateTime("start_time") > DateTime.UtcNow)
+                return (null, "Auction has not started.", true, false);
             if (reader.IsDBNull(reader.GetOrdinal("starting_price")))
                 return (null, "Auction has no starting price.", true, false);
             startPrice = reader.GetDecimal("starting_price");

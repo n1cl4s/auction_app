@@ -221,4 +221,34 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Equal(expected.Split(','),
             await GetAuctionNamesAsync(client, $"/api/auctions?sort={sort}"));
     }
+
+    
+    // An auction with a start time in the future has not started and is not active
+    [Fact]
+    public async Task AuctionNotStartedIsNotActive()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // One auction starts tomorrow, one has no start time (starts now)
+        foreach (var (name, startTime) in new (string, DateTimeOffset?)[] { ("Later", DateTimeOffset.UtcNow.AddDays(1)), ("Now", null) })
+        {
+            using var response = await client.PostAsJsonAsync("/api/auctions", new
+            {
+                name,
+                startTime,
+                endTime = DateTimeOffset.UtcNow.AddDays(2),
+                startingPrice = 1000m
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        // Both auctions exist
+        Assert.Equal(new[] { "Later", "Now" },
+            await GetAuctionNamesAsync(client, "/api/auctions"));
+        // Only the started one is active
+        Assert.Equal(new[] { "Now" },
+            await GetAuctionNamesAsync(client, "/api/auctions?active=true"));
+    }
 }
