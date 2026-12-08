@@ -134,4 +134,91 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         command.Parameters.AddWithValue("@id", auctionId);
         await command.ExecuteNonQueryAsync();
     }
+
+    
+    // Auctions can be sorted by end time, soonest first or last first
+    [Fact]
+    public async Task AuctionListCanBeSortedByEndTime()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // Created in a different order than the end times, so id order is not the same as end time order
+        foreach (var (name, days) in new[] { ("Late", 3), ("Soon", 1), ("Middle", 2) })
+        {
+            using var response = await client.PostAsJsonAsync("/api/auctions", new
+            {
+                name,
+                endTime = DateTimeOffset.UtcNow.AddDays(days),
+                startingPrice = 1000m
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        // Soonest end time first
+        Assert.Equal(new[] { "Soon", "Middle", "Late" },
+            await GetAuctionNamesAsync(client, "/api/auctions?sort=endtime"));
+        // Latest end time first
+        Assert.Equal(new[] { "Late", "Middle", "Soon" },
+            await GetAuctionNamesAsync(client, "/api/auctions?sort=endtime&order=desc"));
+    }
+
+    
+    // Auctions can be filtered by fuel type
+    [Fact]
+    public async Task AuctionListCanBeFilteredByFuelType()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // Two diesel cars and one petrol car
+        foreach (var (name, fuelType) in new[] { ("Volvo", "Diesel"), ("Saab", "Petrol"), ("Audi", "Diesel") })
+        {
+            using var response = await client.PostAsJsonAsync("/api/auctions", new
+            {
+                name,
+                endTime = DateTimeOffset.UtcNow.AddDays(1),
+                startingPrice = 1000m,
+                fuelType
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        // Only the diesel cars are listed
+        Assert.Equal(new[] { "Volvo", "Audi" },
+            await GetAuctionNamesAsync(client, "/api/auctions?fuelType=Diesel"));
+        // A fuel type no car has gives an empty list
+        Assert.Empty(await GetAuctionNamesAsync(client, "/api/auctions?fuelType=Electric"));
+    }
+
+        // Auctions can be sorted by name, model year and mileage
+    [Theory]
+    [InlineData("name", "Audi,Saab,Volvo")]
+    [InlineData("year", "Volvo,Saab,Audi")]
+    [InlineData("mileage", "Saab,Volvo,Audi")]
+    public async Task AuctionListCanBeSortedByCarDetails(string sort, string expected)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // Every sort gives a different order, and none is the same as the id order (Volvo, Audi, Saab)
+        foreach (var (name, modelYear, mileageKm) in new[] { ("Volvo", 2010, 200000u), ("Audi", 2020, 300000u), ("Saab", 2015, 100000u) })
+        {
+            using var response = await client.PostAsJsonAsync("/api/auctions", new
+            {
+                name,
+                endTime = DateTimeOffset.UtcNow.AddDays(1),
+                startingPrice = 1000m,
+                modelYear,
+                mileageKm
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        Assert.Equal(expected.Split(','),
+            await GetAuctionNamesAsync(client, $"/api/auctions?sort={sort}"));
+    }
 }
