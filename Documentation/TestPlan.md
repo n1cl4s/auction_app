@@ -2,7 +2,7 @@
 
 This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
 
-Last updated: 2 December 2026 (evening).
+Last updated: 7 December 2026.
 
 ## 1. What we test
 
@@ -38,7 +38,7 @@ We test the parts where a bug would hurt the most first.
 | API tests | xUnit + `WebApplicationFactory` | Endpoints, status codes, responses, sessions | Tests the API the way a client uses it |
 | API tests | Postman / Newman | The whole API from the outside, with boundaries | Same tests can run by hand and in CI |
 | Security tests | Postman security collection | CSRF, login limits, blocked users, sessions | Checks the security rules from the outside |
-| Exploratory testing | Postman (manual) | Trying things and looking for surprises | Finds problems we did not think of |
+| Exploratory testing | Manual requests, Postman (manual) | Trying things and looking for surprises. Test scripts, results and automation candidates are in [ManualTesting.md](ManualTesting.md) | Finds problems we did not think of |
 | Static analysis | CodeQL in CI | Security problems in the C# code | Finds issues without running the code |
 | Dependency check | `dotnet list package --vulnerable` in CI | Known vulnerabilities in packages | Stops the pipeline on High/Critical |
 
@@ -101,6 +101,9 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | 2 Dec | Same run after the fix | 96/96 passed |
 | 2 Dec | `dotnet test` locally on `dev` after PR #23 | 76/76 passed |
 | 2 Dec | CI on PR #23 (buy now tests and fix) | All green |
+| 7 Dec | Manual and exploratory run against a separate manual database (see [ManualTesting.md](ManualTesting.md)) | 62 cases: 59 as expected, 2 deviations in the code (D-1, D-2), 1 error in the test script (T-1) |
+| 7 Dec | `dotnet test` locally after the fix for D-1 and D-2 | 90/90 passed. The new test failed (`500`) before the fix |
+| 7 Dec | `dotnet test` locally after merging `dev` (mocks and coverage) | 94/94 passed |
 
 ## 7. Problems found and what we did
 
@@ -119,6 +122,8 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | Two people fixed the same CI problem at the same time | Merge conflict in `ci.yml` on PR #18 | Process | Kept one "Wait for MySQL" step. Lesson: tell the group before changing shared files |
 | API did not start locally: "ALTER command denied" | Manual testing after `git pull` | Environment (the local database user could not change tables, and the new `DatabaseMigrator` needs that) | Gave the user all rights on `simple_car_auctions` |
 | Buy now always gave `500` on `dev` | New Postman tests (folder "07 Buy now") | Code (PR #15 read the logged in user with `context.Session`, but PR #18 had removed sessions and added `AuthenticationSession`. Both PRs were green on their own, and the problem only showed after both were merged) | One line fixed in `BuyNowEndpoints.cs` (PR #23). Lesson: update the branch with the latest `dev` and run all tests before merging |
+| Bid with text (`"abc"`) or a huge number (`99999999999`) as amount gave `500` instead of `400` (D-1, D-2) | Manual and exploratory testing, 7 Dec | Code (`CreateBidDto` is read as `decimal`, and the JSON conversion error is not turned into a `400`) | Fixed with `BadRequestExceptionHandler` (returns `400`). Regression test `BidApiTests.MalformedBidAmountReturnsBadRequest` failed with `500` before the fix and passes after. Full suite: 90/90 |
+| Request without CSRF header seemed to give `201` (T-1) | Manual testing, 7 Dec | Test (error in the test script). Curl gives `400` as required | Script corrected in the notes, no code change |
 
 ### Intentional error (mutation check)
 
@@ -137,3 +142,25 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
 - **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
+- **Manual run by script:** the 7 December manual run sent the requests with a script, not through Postman. The Postman exploratory collection (TM-01 to TM-08) has not been run and recorded yet.
+- **Candidate tests not written yet:** registration validation (unit or API) and duplicate email (integration). See [ManualTesting.md](ManualTesting.md) section 7.
+
+## 9. Requirement coverage
+
+Status of the assignment requirements on 7 December 2026.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Manual testing with equivalence classes and boundary values, valid and invalid requests | Done | [ManualTesting.md](ManualTesting.md) sections 2 and 3. 62 requests run against the API. |
+| Document observations and deviations | Done | [ManualTesting.md](ManualTesting.md) section 5: D-1 and D-2 (`500` on a text or huge bid amount), T-1 (error in the test script) |
+| Test scripts with preconditions, test data, steps and expected results | Done | [ManualTesting.md](ManualTesting.md) section 4 (tables 4.1 to 4.5), with the Postman cases TM-01 to TM-08 mapped in |
+| Record actual results | Done | Actual and Result columns in [ManualTesting.md](ManualTesting.md) section 4. 59 as expected, 2 deviations, 1 test error. Also in section 6 above. |
+| What manual testing adds, and which cases to automate at which level | Done | [ManualTesting.md](ManualTesting.md) sections 6 and 7 |
+| Unit tests of rules and validation, with mocks or other test doubles | Done | Rules are covered by `BidRulesTests`. `AdminEndpointsMockTests` uses a Moq-mocked repository (see section 8). |
+| Integration tests with a real, separate, resettable test database | Done | Testcontainers MySQL 8.4, `ResetDatabaseAsync`, `TestDatabaseTests` |
+| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`. 94/94 passed locally after merging `dev`. |
+| Use the manual scripts as the basis for automation | Done | `MalformedBidAmountReturnsBadRequest` comes from D-1 and D-2. Other cases are mapped in [ManualTesting.md](ManualTesting.md) section 7 (some are still candidates). |
+| Analyze failed tests: code, test, data or environment, related to the requirements | Done | Section 7, column "Where was the error" |
+| Verify fixes with regression tests | Done | `MalformedBidAmountReturnsBadRequest` failed with `500` before the fix and passes after |
+| Check with an intentional fault that a test detects it | Done | Mutation check in section 7 (PR #20): `MinRaiseTest` and `LowRaiseApiTest` caught it |
+| Test plan: what and risks, manual vs automated and why, data and environment, results and limitations | Done | Sections 1 to 8 |

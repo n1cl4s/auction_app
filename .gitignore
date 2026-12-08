@@ -9,6 +9,9 @@
 coverage-report/
 coveragereport/
 
+# Local manual-testing credentials
+/.env.manual
+
 # Database files
 /Database/*
 !/Database/*.cs
