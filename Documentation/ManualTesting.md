@@ -41,7 +41,7 @@ We explored the API in charters: a short goal, a time box, and notes on what we 
 | End time | In the future | In the past |
 | Starting price | Whole kronor, 1000 or more | Below 1000, with decimals, missing |
 | Buy now price | Missing, or higher than the starting price | Equal to or lower than the starting price |
-| Bid amount | Whole kronor, at least the start price (first bid) or highest + 1000 | Zero, negative, decimals, below start price, below highest + 1000, not a number, missing |
+| Bid amount | Whole kronor up to 9,999,999,999, at least the start price (first bid) or highest + 1000 | Zero, negative, decimals, above the maximum, below start price, below highest + 1000, not a number, missing |
 | Caller | Logged in as another user than the seller | Not logged in, the seller |
 
 **Boundary values:**
@@ -160,7 +160,7 @@ After N-04 the auction shows `ended=true` and the buyer as `winnerId`.
 | ID | Finding | Expected (requirement) | Cause | Status |
 | --- | --- | --- | --- | --- |
 | D-1 | `POST /api/auctions/{id}/bids` with `{"amount":"abc"}` returns **500** | Invalid input should give 400 with a message, like the other invalid bids | The `CreateBidDto` is read as `decimal`. The JSON conversion fails before the endpoint runs, and the exception handler turns it into 500. Found in `BadHttpRequestException: Failed to read parameter "CreateBidDto data"`. | Fixed: `BadRequestExceptionHandler` returns 400. Regression test `BidApiTests.MalformedBidAmountReturnsBadRequest` |
-| D-2 | `POST /api/auctions/{id}/bids` with `99999999999` returns **500** | 400 with a message | Initially attributed to JSON conversion. The 8 December rerun found that this value fits .NET `decimal` but exceeds the MySQL `bids.amount` column's range; MySQL raises an out-of-range exception. | **Open:** still returns 500. The regression test for a larger number outside the .NET `decimal` range covers a different case. |
+| D-2 | `POST /api/auctions/{id}/bids` with `99999999999` returned **500** | 400 with a message | Initially attributed to JSON conversion. The 8 December rerun found that this value fits .NET `decimal` but exceeds the MySQL `bids.amount` column's range; MySQL raises an out-of-range exception. | Fixed by validating the maximum bid before insertion. `BidApiTests.BidAmountsMustFitDatabaseRange` checks the limit and that invalid bids are not saved. |
 | T-1 | R-09 first returned 201 | 400 | Error in the test script, not in the code. The same request with curl returns 400 `Missing or invalid CSRF token.`, and the code in `CsrfProtectionMiddleware` rejects requests without the header. The automated test `CsrfProtectionTests` covers the rule. | Closed (test error) |
 
 Other observations (no deviation, but worth knowing):
@@ -185,7 +185,7 @@ Limits of manual testing: it is slow, results depend on who runs it, and it does
 | B-01 to B-04, B-07 to B-11, B-17, B-18 | Unit (`BidRules`) | Pure rules, fast, no database | Covered in `BidRulesTests` |
 | R-05 to R-08 (email and password validation) | Unit or API | Validation is a few lines of logic. Test it without a database if the rules are moved out of the endpoint. Otherwise test through the API. | Candidate |
 | B-05 and a number outside the .NET `decimal` range | API (`WebApplicationFactory`) | JSON conversion happens before the endpoint runs, so it has to be tested through HTTP | Covered in `BidApiTests.MalformedBidAmountReturnsBadRequest`. It failed with 500 before the fix and passes after. |
-| B-06 and B-15 (missing amount and database-range overflow) | API with database | Check validation and the response without persisting an invalid bid | Missing amount returned 400 in the 8 December rerun. B-15 still returns 500 and needs a regression test when fixed. |
+| B-06 and B-15 (missing amount and database-range overflow) | API with database | Check validation and the response without persisting an invalid bid | Missing amount returned 400 in the 8 December rerun. B-15 is covered by `BidApiTests.BidAmountsMustFitDatabaseRange`. |
 | U-04 to U-12 (auction validation) | API | Needs the endpoint and validation together | Partly covered in `AuctionApiTests` |
 | B-12, B-14, N-01 to N-06 | API with database | Needs real data effects (winner, sold status) and concurrency | Covered in `BidApiTests` and `BuyNowApiTests` |
 | A-01 to A-14, access control | API | Sessions, cookies, CSRF and rate limit need the whole pipeline | Covered in `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests` |

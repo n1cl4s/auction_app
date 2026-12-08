@@ -105,6 +105,7 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | 7 Dec | `dotnet test` locally after the JSON-conversion fix | 90/90 passed. The new test failed (`500`) before the fix; it did not cover the database-range value in D-2. |
 | 7 Dec | `dotnet test` locally after merging `dev` (mocks and coverage) | 94/94 passed |
 | 8 Dec | Exploratory Postman requests run with Newman against the manual-testing feature branch | 31/32 assertions passed; `99999999999` still returned 500. See [ManualTesting.md](ManualTesting.md#9-exploratory-collection-verification-8-december-2026). |
+| 8 Dec | Bid API and rule tests after the database-range fix | 24/24 passed, including `BidAmountsMustFitDatabaseRange`, which returned 500 before the fix. |
 
 ## 7. Problems found and what we did
 
@@ -124,7 +125,7 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | API did not start locally: "ALTER command denied" | Manual testing after `git pull` | Environment (the local database user could not change tables, and the new `DatabaseMigrator` needs that) | Gave the user all rights on `simple_car_auctions` |
 | Buy now always gave `500` on `dev` | New Postman tests (folder "07 Buy now") | Code (PR #15 read the logged in user with `context.Session`, but PR #18 had removed sessions and added `AuthenticationSession`. Both PRs were green on their own, and the problem only showed after both were merged) | One line fixed in `BuyNowEndpoints.cs` (PR #23). Lesson: update the branch with the latest `dev` and run all tests before merging |
 | Bid with text (`"abc"`) gave `500` instead of `400` (D-1) | Manual and exploratory testing, 7 Dec | JSON conversion failed before the endpoint ran | Fixed with `BadRequestExceptionHandler`. Regression test `BidApiTests.MalformedBidAmountReturnsBadRequest` covers text and a number outside the .NET `decimal` range. |
-| Bid `99999999999` gave `500` instead of `400` (D-2) | Manual testing, 7 Dec; confirmed by Newman, 8 Dec | The value exceeds the MySQL `bids.amount` column's range | **Open:** the existing malformed-JSON regression test uses a different, larger value. Add validation and a regression test for the database-range boundary. |
+| Bid `99999999999` gave `500` instead of `400` (D-2) | Manual testing, 7 Dec; confirmed by Newman, 8 Dec | The value exceeds the MySQL `bids.amount` column's range | Fixed with a maximum bid check. `BidApiTests.BidAmountsMustFitDatabaseRange` checks rejection, persistence and the valid boundary. |
 | Request without CSRF header seemed to give `201` (T-1) | Manual testing, 7 Dec | Test (error in the test script). Curl gives `400` as required | Script corrected in the notes, no code change |
 
 ### Intentional error (mutation check)
@@ -144,12 +145,12 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
 - **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
-- **Exploratory collection:** TM-01 to TM-08 were run with Newman on 8 December using a temporary copy with role switches, a wait, and assertions. This does not replace a human exploratory run in Postman. D-2 remains open.
+- **Exploratory collection:** TM-01 to TM-08 were run with Newman on 8 December using a temporary copy with role switches, a wait, and assertions. This does not replace a human exploratory run in Postman. D-2 was fixed afterwards and verified with an API regression test; the collection has not been rerun since the fix.
 - **Candidate tests not written yet:** registration validation (unit or API) and duplicate email (integration). See [ManualTesting.md](ManualTesting.md) section 7.
 
 ## 9. Requirement coverage
 
-Status of the assignment requirements on 7 December 2026.
+Status of the assignment requirements on 7 December 2026, with later fixes noted.
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
@@ -163,6 +164,6 @@ Status of the assignment requirements on 7 December 2026.
 | API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`. 94/94 passed locally after merging `dev`. |
 | Use the manual scripts as the basis for automation | Done | `MalformedBidAmountReturnsBadRequest` covers D-1 and an out-of-range JSON number. Other cases are mapped in [ManualTesting.md](ManualTesting.md) section 7 (some are still candidates). |
 | Analyze failed tests: code, test, data or environment, related to the requirements | Done | Section 7, column "Where was the error" |
-| Verify fixes with regression tests | Partial | `MalformedBidAmountReturnsBadRequest` protects the JSON-conversion fix. D-2 still needs a database-range regression test. |
+| Verify fixes with regression tests | Done | `MalformedBidAmountReturnsBadRequest` protects the JSON-conversion fix; `BidAmountsMustFitDatabaseRange` covers D-2 and the database boundary. |
 | Check with an intentional fault that a test detects it | Done | Mutation check in section 7 (PR #20): `MinRaiseTest` and `LowRaiseApiTest` caught it |
 | Test plan: what and risks, manual vs automated and why, data and environment, results and limitations | Done | Sections 1 to 8 |

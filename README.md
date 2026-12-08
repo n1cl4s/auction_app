@@ -291,6 +291,7 @@ The rules are in the code in [AuctionEndpoints.cs](Endpoints/AuctionEndpoints.cs
 - Two bids of the same amount are not allowed, because a new bid must be 1000 kr higher. The first one saved wins.
 - If several people bid at the same time, the bids are checked one at a time. Only one of the same amount is accepted, the others get `400`.
 - The bid must be in whole kronor and more than 0.
+- The maximum bid is 9,999,999,999 kr, the largest whole-kronor value that fits the bid database column.
 - The first bid must be at least as big as the starting price.
 - Every new bid must be at least 1000 kr higher than the highest bid.
 - You cannot bid when the auction has been bought with buy now.
