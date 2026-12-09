@@ -3244,6 +3244,59 @@
           ]
         },
         {
+          "name": "Create auction that ends in a few seconds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Saab 900 - ends soon\",\n  \"endTime\": \"{{soonEndTime}}\",\n  \"carModel\": \"Saab 900\",\n  \"startingPrice\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Ends in 3 seconds, so it is closed when we filter on closed later.",
+                  "pm.collectionVariables.set('soonEndTime', new Date(Date.now() + 3000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('closedAuctionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "My bids as seller does not show auctions I did not bid on",
           "request": {
             "method": "GET",
@@ -3497,13 +3550,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Wait so the auction that ends soon has really ended.",
+                  "setTimeout(function () {}, 5000);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Upcoming and active auctions are not listed\", () => {",
+                  "pm.test(\"Closed auction is listed, upcoming and active auctions are not\", () => {",
                   "  const ids = pm.response.json().map(a => a.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('closedAuctionId'));",
                   "  pm.expect(ids).to.not.include(pm.collectionVariables.get('upcomingAuctionId'));",
                   "  pm.expect(ids).to.not.include(pm.collectionVariables.get('auctionId'));",
                   "});"
@@ -3651,6 +3715,14 @@
     },
     {
       "key": "afterEndStartTime",
+      "value": ""
+    },
+    {
+      "key": "soonEndTime",
+      "value": ""
+    },
+    {
+      "key": "closedAuctionId",
       "value": ""
     }
   ]

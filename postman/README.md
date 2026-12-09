@@ -272,7 +272,7 @@ The folder verifies:
 | 05 Admin | `/api/auth/admin` without login (401) and as a normal user (403) |
 | 06 Images | List images, 404 for unknown auction |
 | 07 Buy now | No login (401), own auction (403), no buy now price (400), unknown auction (404), bid at buy now price closes buy now (400), buy now (201), buy again (409), bid after buy now (400), buyer is the winner |
-| 08 Start time, status filter and my bids | My bids without login (401), start time after end time (400), auction that starts tomorrow (201), bid and buy now before start (400), filter by status upcoming / active / closed, my bids shows only auctions I bid on, each once |
+| 08 Start time, status filter and my bids | My bids without login (401), start time after end time (400), auction that starts tomorrow (201), bid and buy now before start (400), auction that ends in a few seconds, filter by status upcoming / active / closed (closed auction is listed), my bids shows only auctions I bid on, each once |
 
 Boundaries are tested on both sides where a rule has a limit:
 
