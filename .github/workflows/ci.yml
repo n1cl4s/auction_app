@@ -21,8 +21,32 @@ jobs:
   build-and-test:
     name: Build and xUnit tests
     runs-on: ubuntu-latest
+    outputs:
+      docs-only: ${{ steps.changes.outputs.docs-only }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Check if a pull request only changes documentation (.md files or Documentation/).
+      # Then the Postman job can be skipped. Pushes to dev and main always run everything.
+      - name: Check if only documentation changed
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
+          echo "Changed files:"
+          echo "$files"
+          other=$(echo "$files" | grep -v -E '(\.md$|^Documentation/)' || true)
+          if [ -z "$other" ]; then
+            echo "Only documentation changed. Postman tests will be skipped."
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -78,6 +102,8 @@ jobs:
     name: Postman API tests (Newman)
     runs-on: ubuntu-latest
     needs: build-and-test
+    # Skip when a pull request only changes documentation
+    if: needs.build-and-test.outputs.docs-only != 'true'
 
     services:
       mysql:
