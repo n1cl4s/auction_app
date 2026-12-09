@@ -37,7 +37,8 @@ jobs:
             echo "docs-only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
+          # Three dots: only the changes made on the PR branch, not newer changes on dev.
+          files=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}")
           echo "Changed files:"
           echo "$files"
           other=$(echo "$files" | grep -v -E '(\.md$|^Documentation/)' || true)
