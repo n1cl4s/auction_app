@@ -89,6 +89,50 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
     }
 
     [Fact]
+    public async Task BidAmountsMustFitDatabaseRange()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        using var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = $"Auction-{Guid.NewGuid():N}",
+            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        foreach (var amount in new[] { 10_000_000_000m, 99_999_999_999m })
+        {
+            using var invalid = await buyer.PostAsJsonAsync(
+                $"/api/auctions/{auctionId}/bids", new { amount });
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            Assert.Contains("9999999999", await invalid.Content.ReadAsStringAsync());
+        }
+
+        using var emptyHistory = await buyer.GetAsync($"/api/auctions/{auctionId}/bids");
+        Assert.Equal(HttpStatusCode.OK, emptyHistory.StatusCode);
+        using var emptyJson = JsonDocument.Parse(await emptyHistory.Content.ReadAsStringAsync());
+        Assert.Empty(emptyJson.RootElement.EnumerateArray());
+
+        foreach (var amount in new[] { 9_999_999m, 9_999_999_999m })
+        {
+            using var valid = await buyer.PostAsJsonAsync(
+                $"/api/auctions/{auctionId}/bids", new { amount });
+            Assert.Equal(HttpStatusCode.Created, valid.StatusCode);
+        }
+
+        using var history = await buyer.GetAsync($"/api/auctions/{auctionId}/bids");
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
+        using var historyJson = JsonDocument.Parse(await history.Content.ReadAsStringAsync());
+        var amounts = historyJson.RootElement.EnumerateArray()
+            .Select(bid => bid.GetProperty("amount").GetDecimal());
+        Assert.Equal(new[] { 9_999_999_999m, 9_999_999m }, amounts);
+    }
+
+    [Fact]
 public async Task OwnBidForbiddenTest()
 {
     await fixture.ResetDatabaseAsync();
