@@ -145,6 +145,8 @@ app.MapGet("/api/auth/csrf", (
     });
 });
 
+app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
+
 app.MapUserEndpoints();
 app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
