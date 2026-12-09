@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     color VARCHAR(50),
     starting_price DECIMAL(12,2),
     end_time DATETIME(6) NOT NULL COMMENT 'UTC',
+    start_time DATETIME(6) NOT NULL DEFAULT (UTC_TIMESTAMP(6)) COMMENT 'UTC',
     buy_now_price DECIMAL(12,2),
     seller_id INT NOT NULL,
     FOREIGN KEY (seller_id) REFERENCES users(id),

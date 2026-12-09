@@ -12,9 +12,11 @@ public static class AuctionEndpoints
         // Lists auctions with option to filter and option to sort.
         group.MapGet("", async (
             string? search, string? transmission, string? fuelType,
-            decimal? maxPrice, bool? active, string? sort, string? order,
+            decimal? maxPrice, bool? active, string? sort, string? order, string? status,
             AuctionRepository repository) =>
-            Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order)));
+                Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status)));
+
+            
         // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
         {
@@ -69,6 +71,8 @@ public static class AuctionEndpoints
                 return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
             if (!IsValidCarDetails(data))
                 return Results.BadRequest(new { message = "Car details or prices are invalid." });
+            if (data.StartTime >= data.EndTime)
+                return Results.BadRequest(new { message = "Start time must be before end time." });
             if (data.StartingPrice is null || data.StartingPrice < 1000 || decimal.Truncate(data.StartingPrice.Value) != data.StartingPrice)
                 return Results.BadRequest(new { message = "Starting price must be at least 1000 kr and whole kronor." });
             if (data.BuyNowPrice <= data.StartingPrice)
@@ -76,7 +80,7 @@ public static class AuctionEndpoints
             var auction = await repository.Create(
                 data.Name.Trim(), data.EndTime, sellerId.Value, data.CarModel, data.ModelYear,
                 data.MileageKm, data.Transmission, data.FuelType, data.Description, data.Color,
-                data.StartingPrice, data.BuyNowPrice);
+                data.StartingPrice, data.BuyNowPrice, data.StartTime);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }

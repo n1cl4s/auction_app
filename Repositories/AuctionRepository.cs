@@ -16,7 +16,8 @@ public class AuctionRepository(IConfiguration configuration)
         decimal? maxPrice = null,
         bool? active = null,
         string? sort = null,
-        string? order = null)
+        string? order = null,
+        string? status = null)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -47,9 +48,23 @@ public class AuctionRepository(IConfiguration configuration)
         }
         if (active is not null)
         {
-            conditions.Add(active.Value ? "end_time > @now" : "end_time <= @now");
+            conditions.Add(active.Value ? "start_time <= @now AND end_time > @now" : "end_time <= @now");
             command.Parameters.AddWithValue("@now", DateTime.UtcNow);
         }
+        
+        if (status is not null)
+        {
+            conditions.Add(status.Trim().ToLowerInvariant() switch
+            {
+                "upcoming" => "start_time > @statusNow",
+                "active" => "start_time <= @statusNow AND end_time > @statusNow",
+                "closed" => "end_time <= @statusNow",
+                _ => "1 = 1"
+            });
+            command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
+        }
+
+        
 
         string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
         // Sort auctions
@@ -66,7 +81,7 @@ public class AuctionRepository(IConfiguration configuration)
 
         command.CommandText = $"""
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price
+                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
             FROM auctions {where} ORDER BY {orderBy} {direction}, id;
             """;
 
@@ -85,7 +100,7 @@ public class AuctionRepository(IConfiguration configuration)
         await using var command = new MySqlCommand(
             """
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price
+                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
             FROM auctions WHERE seller_id = @sellerId ORDER BY end_time;
             """, connection);
         command.Parameters.AddWithValue("@sellerId", sellerId);
@@ -104,7 +119,7 @@ public class AuctionRepository(IConfiguration configuration)
         await using var command = new MySqlCommand(
             """
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price
+                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
             FROM auctions
             WHERE id IN (SELECT auction_id FROM bids WHERE buyer_id = @bidderId)
             ORDER BY end_time;
@@ -124,7 +139,7 @@ public class AuctionRepository(IConfiguration configuration)
         await using var command = new MySqlCommand(
             """
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price
+                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
             FROM auctions WHERE id = @id;
             """, connection);
         command.Parameters.AddWithValue("@id", id);
@@ -144,17 +159,18 @@ public class AuctionRepository(IConfiguration configuration)
         string? description,
         string? color,
         decimal? startingPrice,
-        decimal? buyNowPrice)
+        decimal? buyNowPrice,
+        DateTimeOffset? startTime = null)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
             INSERT INTO auctions (
                 name, end_time, seller_id, car_model, model_year, mileage_km,
-                transmission, fuel_type, description, color, starting_price, buy_now_price
+                transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
             ) VALUES (
                 @name, @end, @seller, @carModel, @modelYear, @mileageKm,
-                @transmission, @fuelType, @description, @color, @startingPrice, @buyNowPrice
+                @transmission, @fuelType, @description, @color, @startingPrice, @buyNowPrice, @start
             );
             """, connection);
         command.Parameters.AddWithValue("@name", name);
@@ -169,6 +185,7 @@ public class AuctionRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@color", (object?)color ?? DBNull.Value);
         command.Parameters.AddWithValue("@startingPrice", (object?)startingPrice ?? DBNull.Value);
         command.Parameters.AddWithValue("@buyNowPrice", (object?)buyNowPrice ?? DBNull.Value);
+        command.Parameters.AddWithValue("@start", (startTime ?? DateTimeOffset.UtcNow).UtcDateTime);
         await command.ExecuteNonQueryAsync();
         return new Auction(
             checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId,
@@ -187,7 +204,8 @@ public class AuctionRepository(IConfiguration configuration)
         ReadNullableString(reader, "description"),
         ReadNullableString(reader, "color"),
         ReadNullableDecimal(reader, "starting_price"),
-        ReadNullableDecimal(reader, "buy_now_price"));
+        ReadNullableDecimal(reader, "buy_now_price"),
+        new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("start_time"), DateTimeKind.Utc)));
 
     private static string? ReadNullableString(MySqlDataReader reader, string column) =>
         reader.IsDBNull(reader.GetOrdinal(column)) ? null : reader.GetString(column);
