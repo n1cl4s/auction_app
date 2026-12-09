@@ -110,4 +110,72 @@ public class DatabaseMigrationTests
 
         Assert.Equal(1, auditTableCount);
     }
+
+    [Fact]
+    public async Task ExistingAuctionsTable_ShouldGetStartTime()
+    {
+        // Arrange: Create an old auctions table without start_time.
+        await using var database = new MySqlBuilder("mysql:8.4")
+            .WithDatabase("simple_car_auctions")
+            .WithUsername("root")
+            .WithPassword("test-password")
+            .Build();
+
+        await database.StartAsync();
+
+        var connectionString = database.GetConnectionString();
+
+        await using var connection =
+            new MySqlConnection(connectionString);
+
+        await connection.OpenAsync();
+
+        await using var legacySchema = new MySqlCommand(
+            """
+            CREATE TABLE users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                email VARCHAR(254) NOT NULL UNIQUE,
+                password_hash VARCHAR(512) NOT NULL
+            ) ENGINE=InnoDB;
+
+            CREATE TABLE auctions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(200) NOT NULL,
+                end_time DATETIME(6) NOT NULL
+            ) ENGINE=InnoDB;
+
+            INSERT INTO auctions (name, end_time)
+            VALUES ('Old auction', UTC_TIMESTAMP(6) + INTERVAL 1 DAY);
+            """,
+            connection);
+
+        await legacySchema.ExecuteNonQueryAsync();
+
+        // Act: Start the application twice.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await using var factory =
+                new AuctionApiFactory(connectionString);
+
+            using var client = factory.CreateClient();
+
+            using var response = await client.GetAsync("/");
+            response.EnsureSuccessStatusCode();
+        }
+
+        // Assert: The column exists and the old auction got a start time.
+        await using var auctionCommand = new MySqlCommand(
+            """
+            SELECT COUNT(*) FROM auctions
+            WHERE name = 'Old auction'
+                AND start_time IS NOT NULL
+                AND start_time <= UTC_TIMESTAMP(6);
+            """,
+            connection);
+
+        var auctionCount = Convert.ToInt32(
+            await auctionCommand.ExecuteScalarAsync());
+
+        Assert.Equal(1, auctionCount);
+    }
 }
