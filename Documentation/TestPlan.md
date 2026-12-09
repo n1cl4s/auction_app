@@ -48,6 +48,28 @@ We test the parts where a bug would hurt the most first.
 - **Equivalence classes:** valid input, invalid input (negative, decimals, empty, missing) and not allowed (own auction, not logged in).
 - **Negative tests:** every rule has a test that checks the request is rejected with the right status code.
 
+### Shared quality assurance and development workflow
+
+This is a proposed workflow for the whole team. Use issues and pull requests to record who worked on each change; separate copies of the test plan for each member are not needed.
+
+1. **Explore and document:** understand the existing endpoint and its rules before changing it. Record manual observations, deviations and limitations in [ManualTesting.md](ManualTesting.md) or the relevant issue.
+2. **Plan small changes:** prioritize work by risk and value. Split a feature into small functional tasks with expected behavior and acceptance criteria; record the priority and ownership in the issue or board.
+3. **Develop new functionality test-first:** use the TDD cycle below, choosing unit, integration or API tests according to the behavior and risk.
+4. **Review and verify:** check the PR against its acceptance criteria, examine the assertions and relevant edge cases, and review the CI results. Run manual or exploratory checks when human judgement or a complete flow is useful. Coverage can show untested code but does not prove correctness.
+5. **Record evidence:** link the issue and tests in the PR, state which checks ran and their results, and note unresolved risks. Update the test plan or other documentation when behavior or coverage changes.
+
+For a bug fix, add a regression test that demonstrates the reported failure and verifies the fix. For test commands see [Test.md](Test.md); for CI checks and artifacts see [CI.md](CI.md).
+
+### Test-driven development (TDD) for new functionality
+
+For each small behavior:
+
+1. **Red:** write a focused test from the acceptance criteria. Run it and confirm it fails for the expected missing behavior, not because of a broken test or environment.
+2. **Green:** make the smallest implementation change that satisfies the test, then run it again and confirm it passes.
+3. **Refactor:** improve the code or test without changing behavior, and rerun the relevant tests.
+
+Repeat for the next behavior and run the relevant broader tests before review. Record the test and red/green results in the PR or issue when TDD was actually used. A test written after implementation is still useful, but should not be described as proof of test-first development.
+
 ### Automated tests today
 
 | Test file | Level | Tests |
@@ -87,7 +109,7 @@ All users and data are made up. We use `@example.test` emails, which can never b
 
 ## 5. CI
 
-Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests, Postman tests (main collection and security collection) and CodeQL. CI also makes a code coverage report (HTML and a short summary on the job page). A PR should not be merged if any check is red.
+Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests and CodeQL. Postman tests (main and security collections) also run, except for documentation-only PRs. CI makes a code coverage report (HTML and a short summary on the job page). A PR should not be merged if any required check fails.
 
 ## 6. Results
 

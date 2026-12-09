@@ -11,6 +11,8 @@ An `.slnx` file is a .NET solution file in XML format. It groups related project
 
 The command `dotnet test SimpleAuctions.slnx` builds the projects and runs the tests in the solution.
 
+For the team's proposed quality-assurance workflow, including test-driven development and regression tests, see the [test plan](TestPlan.md#shared-quality-assurance-and-development-workflow).
+
 ## Running the tests
 
 You need the .NET 10 SDK and a working Docker installation. Start Docker, then run this command in Bash from the project root:

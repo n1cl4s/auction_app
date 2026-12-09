@@ -25,6 +25,9 @@ More documents:
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
 | [Documentation/class-diagram.md](Documentation/class-diagram.md) | Class diagram |
+| [Documentation/TestPlan.md](Documentation/TestPlan.md) | Test strategy, quality assurance and test-driven development |
+| [Documentation/ManualTesting.md](Documentation/ManualTesting.md) | Manual and exploratory testing, observations and results |
+| [Documentation/CI.md](Documentation/CI.md) | CI checks and how to review their results |
 | [Test.md](Documentation/Test.md) | The automated tests |
 | [DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
