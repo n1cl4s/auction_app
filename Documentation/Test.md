@@ -203,7 +203,7 @@ The Postman collections exercise the API over HTTP using a running application a
 | --- | --- |
 | `auction-api.postman_collection.json` | Automated API tests |
 | `auction-security.postman_collection.json` | Automated security scenarios |
-| `simple-auctions-utforskande.postman_collection.json` | Manual exploratory testing |
+| `simple-auctions-exploratory.postman_collection.json` | Manual exploratory testing |
 
 The main API collection automatically retrieves CSRF tokens before unsafe requests. The security collection tests CSRF validation explicitly and includes account protection and administrator scenarios.
 

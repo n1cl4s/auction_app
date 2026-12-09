@@ -7,7 +7,7 @@ This directory contains automated API tests, security tests and exploratory test
 
 | File | What it is for |
 | --- | --- |
-| `simple-auctions-utforskande.postman_collection.json` | Manual exploratory testing against the current auction model |
+| `simple-auctions-exploratory.postman_collection.json` | Manual exploratory testing against the current auction model |
 | `auction-api.postman_collection.json` | Automated API tests against the current API (TASK-19) |
 | `auction-security.postman_collection.json` | Automated security tests for CSRF protection, rate limiting, account lockout, administrator management and session revocation |
 
@@ -284,7 +284,7 @@ Positive administrator scenarios are covered by the separate security collection
 
 ## Exploratory testing
 
-The `simple-auctions-utforskande.postman_collection.json` collection is intended for manual exploratory testing.
+The `simple-auctions-exploratory.postman_collection.json` collection is intended for manual exploratory testing.
 
 It has been updated to support the current auction model and CSRF protection.
 
