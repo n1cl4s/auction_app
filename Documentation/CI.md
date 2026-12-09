@@ -8,7 +8,7 @@ The pipeline has 3 jobs:
 
 | Job | What it does |
 | --- | --- |
-| **Build and xUnit tests** | Builds the app, runs the dependency gate and runs all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
+| **Build and xUnit tests** | Runs the web request-helper tests, builds the app, runs the dependency gate and runs all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
 | **Postman API tests (Newman)** | Starts a real MySQL and the API, then runs our Postman collection with Newman. Runs after the first job is green. |
 | **Static analysis (CodeQL)** | GitHub's CodeQL checks the C# code for bugs and security problems. |
 

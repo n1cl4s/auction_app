@@ -7,6 +7,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 ## Contents
 
 - [What you need](#what-you-need)
+- [Start the API and web UI together](#start-the-api-and-web-ui-together)
 - [Getting started](#getting-started)
 - [Database migration](#database-migration)
 - [Running the tests](#running-the-tests)
@@ -31,6 +32,7 @@ More documents:
 | [Test.md](Documentation/Test.md) | The automated tests |
 | [DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
+| [web/README.md](web/README.md) | Run the local web frontend |
 | [Documentation/Security.md](Documentation/Security.md) | Authentication and security features |
 
 ## What you need
@@ -39,7 +41,21 @@ More documents:
 - Docker (for the database and for the tests)
 - MySQL 8.4, we run it in Docker
 - Postman if you want to test the API by hand
-- Node.js and npm if you want to run the Postman tests with Newman
+- Node.js 20 or later for the web frontend; npm is also needed for the Postman tests with Newman
+
+## Start the API and web UI together
+
+For local development, install the .NET 10 SDK, Node.js 20 or later, Docker with Compose, and Git Bash on Windows. Start Docker, then run from the project root:
+
+```bash
+bash scripts/run-local.sh
+```
+
+The script builds the API, starts a dedicated MySQL database, and starts the API at `http://127.0.0.1:5000` and the web UI at `http://127.0.0.1:5173`. Open the web address in your browser. The first run creates a dedicated sample seller and eleven sample auctions with images, ending after 30 days; register your own account to use the app. The sample seller's randomly generated password is not retained.
+
+Press Ctrl+C to stop the API, web server and database container. Database data remains in the `auction-local-mysql-data` Docker volume and is reused on later runs; sample auctions are not duplicated. The script creates `.env.auction-local` for local database credentials. It is Git-ignored: keep it private and retain it with the volume, or the database cannot be reopened using the generated credentials. Do not use this setup for production.
+
+The default database port is `3309`. If a port is already in use, set `AUCTION_DB_PORT`, `AUCTION_API_PORT` or `AUCTION_WEB_PORT` before running the script. The script checks required tools and reports startup errors. Automated tests use separate test databases.
 
 ## Getting started
 

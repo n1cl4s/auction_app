@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${AUCTION_LOCAL_ROOT_PASSWORD:?Missing local root password}
+      MYSQL_DATABASE: simple_car_auctions
+      MYSQL_USER: auctionuser
+      MYSQL_PASSWORD: ${AUCTION_LOCAL_DB_PASSWORD:?Missing local database password}
+    ports:
+      - "127.0.0.1:${AUCTION_DB_PORT:-3309}:3306"
+    volumes:
+      - local-mysql-data:/var/lib/mysql
+      - ./Database/car-auctions.sql:/docker-entrypoint-initdb.d/car-auctions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1' > /dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  local-mysql-data:
+    name: auction-local-mysql-data

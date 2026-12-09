@@ -1,6 +1,6 @@
 # Test database and sample sellers
 
-The automated tests use fresh, isolated MySQL containers and create their own data. The optional [sample car script](../Database/car-test-data.sql) is for a separate test database and is not run automatically.
+The automated tests use fresh, isolated MySQL containers and create their own data. The [sample car script](../Database/car-test-data.sql) is for isolated local databases. The [local startup script](../scripts/run-local.sh) adds those sample cars once to its dedicated development database; automated tests do not use them.
 
 ## Test database isolation
 

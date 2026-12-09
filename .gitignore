@@ -11,6 +11,7 @@ coveragereport/
 
 # Local manual-testing credentials
 /.env.manual
+/.env.auction-local
 
 # Database files
 /Database/*
