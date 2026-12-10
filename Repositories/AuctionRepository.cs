@@ -23,42 +23,7 @@ public class AuctionRepository(IConfiguration configuration)
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
 
-        List<string> conditions = [];
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            conditions.Add("(name LIKE @search OR car_model LIKE @search)");
-            command.Parameters.AddWithValue("@search", $"%{search.Trim()}%");
-        }
-        if (!string.IsNullOrWhiteSpace(transmission))
-        {
-            conditions.Add("transmission = @transmission");
-            command.Parameters.AddWithValue("@transmission", transmission.Trim());
-        }
-        if (!string.IsNullOrWhiteSpace(fuelType))
-        {
-            conditions.Add("fuel_type = @fuelType");
-            command.Parameters.AddWithValue("@fuelType", fuelType.Trim());
-        }
-        if (maxPrice is not null)
-        {
-            conditions.Add("""
-                COALESCE((SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id), starting_price) <= @maxPrice
-                """);
-            command.Parameters.AddWithValue("@maxPrice", maxPrice.Value);
-        }
-        if (active is not null)
-        {
-            conditions.Add(active.Value ? "start_time <= @now AND end_time > @now" : "end_time <= @now");
-            command.Parameters.AddWithValue("@now", DateTime.UtcNow);
-        }
-        
-        if (status is not null)
-        {
-            conditions.Add(StatusCondition(status));
-            command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
-        }
-
-        string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
+                string where = BuildFilters(command, search, transmission, fuelType, maxPrice, active, status);
         // Sort auctions
         string orderBy = SortColumn(sort);
         string direction = SortDirection(order);
@@ -74,6 +39,39 @@ public class AuctionRepository(IConfiguration configuration)
         while (await reader.ReadAsync())
             auctions.Add(ReadAuction(reader));
         return auctions;
+    }
+
+    
+    // Builds the WHERE part from the filters that are used
+    private static string BuildFilters(MySqlCommand command, string? search, string? transmission,
+        string? fuelType, decimal? maxPrice, bool? active, string? status)
+    {
+        List<string> conditions = [];
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            conditions.Add("(name LIKE @search OR car_model LIKE @search)");
+            command.Parameters.AddWithValue("@search", $"%{search.Trim()}%");
+        }
+        AddTextFilter(command, conditions, "transmission", transmission);
+        AddTextFilter(command, conditions, "fuel_type", fuelType);
+        if (maxPrice is not null)
+        {
+            conditions.Add("""
+                COALESCE((SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id), starting_price) <= @maxPrice
+                """);
+            command.Parameters.AddWithValue("@maxPrice", maxPrice.Value);
+        }
+        if (active is not null)
+        {
+            conditions.Add(ActiveCondition(active.Value));
+            command.Parameters.AddWithValue("@now", DateTime.UtcNow);
+        }
+        if (status is not null)
+        {
+            conditions.Add(StatusCondition(status));
+            command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
+        }
+        return conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
     }
 
     // Lists all auctions that a specific seller has
@@ -160,15 +158,15 @@ public class AuctionRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@name", name);
         command.Parameters.AddWithValue("@end", endTime.UtcDateTime);
         command.Parameters.AddWithValue("@seller", sellerId);
-        command.Parameters.AddWithValue("@carModel", (object?)carModel ?? DBNull.Value);
-        command.Parameters.AddWithValue("@modelYear", (object?)modelYear ?? DBNull.Value);
-        command.Parameters.AddWithValue("@mileageKm", (object?)mileageKm ?? DBNull.Value);
-        command.Parameters.AddWithValue("@transmission", (object?)transmission ?? DBNull.Value);
-        command.Parameters.AddWithValue("@fuelType", (object?)fuelType ?? DBNull.Value);
-        command.Parameters.AddWithValue("@description", (object?)description ?? DBNull.Value);
-        command.Parameters.AddWithValue("@color", (object?)color ?? DBNull.Value);
-        command.Parameters.AddWithValue("@startingPrice", (object?)startingPrice ?? DBNull.Value);
-        command.Parameters.AddWithValue("@buyNowPrice", (object?)buyNowPrice ?? DBNull.Value);
+        command.Parameters.AddWithValue("@carModel", OrNull(carModel));
+        command.Parameters.AddWithValue("@modelYear", OrNull(modelYear));
+        command.Parameters.AddWithValue("@mileageKm", OrNull(mileageKm));
+        command.Parameters.AddWithValue("@transmission", OrNull(transmission));
+        command.Parameters.AddWithValue("@fuelType", OrNull(fuelType));
+        command.Parameters.AddWithValue("@description", OrNull(description));
+        command.Parameters.AddWithValue("@color", OrNull(color));
+        command.Parameters.AddWithValue("@startingPrice", OrNull(startingPrice));
+        command.Parameters.AddWithValue("@buyNowPrice", OrNull(buyNowPrice));
         command.Parameters.AddWithValue("@start", (startTime ?? DateTimeOffset.UtcNow).UtcDateTime);
         await command.ExecuteNonQueryAsync();
         return new Auction(
@@ -199,7 +197,21 @@ public class AuctionRepository(IConfiguration configuration)
 
     // DESC only when order is "desc", otherwise ASC
     private static string SortDirection(string? order) =>
-        string.Equals(order, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+    string.Equals(order, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+        
+    // The database needs DBNull instead of null
+    private static object OrNull(object? value) => value ?? DBNull.Value;
+
+    // Filters on a column, an empty value filters nothing
+    private static void AddTextFilter(MySqlCommand command, List<string> conditions, string column, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        conditions.Add($"{column} = @{column}");
+        command.Parameters.AddWithValue($"@{column}", value.Trim());
+    }
+
+    private static string ActiveCondition(bool active) =>
+        active ? "start_time <= @now AND end_time > @now" : "end_time <= @now";
 
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"), reader.GetString("name"),

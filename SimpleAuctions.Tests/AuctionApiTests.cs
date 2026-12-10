@@ -177,6 +177,55 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
     }
 
+    
+    [Theory]
+    [InlineData("image/png", new byte[] { 1, 2, 3 })]
+    [InlineData("image/jpeg", new byte[] { 0xff, 0xd8 })]
+    [InlineData("image/jpeg", new byte[] { 0x00, 0xd8, 0xff })]
+    [InlineData("image/jpeg", new byte[] { 0xff, 0x00, 0xff })]
+    [InlineData("image/jpeg", new byte[] { 0xff, 0xd8, 0x00 })]
+    public async Task FakeImageIsRejected(string contentType, byte[] data)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var owner = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(owner, TestData.UniqueEmail());
+        using var createAuction = await owner.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Image test car",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
+        });
+        Assert.Equal(HttpStatusCode.Created, createAuction.StatusCode);
+        var auction = await createAuction.Content.ReadFromJsonAsync<JsonElement>();
+        var imagePath = $"/api/auctions/{auction.GetProperty("id").GetInt32()}/images";
+        using var content = new ByteArrayContent(data);
+        content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+        using var response = await owner.PostAsync(imagePath, content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var images = await owner.GetFromJsonAsync<JsonElement>(imagePath);
+        Assert.Equal(0, images.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task ImagesForMissingAuctionGiveNotFound()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        using var content = new ByteArrayContent(PngSignature);
+        content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+
+        using var list = await client.GetAsync("/api/auctions/999999/images");
+        using var image = await client.GetAsync("/api/auctions/999999/images/1");
+        using var upload = await client.PostAsync("/api/auctions/999999/images", content);
+
+        Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, image.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, upload.StatusCode);
+    }
+
     [Fact]
     public async Task AuctionImageUploadRejectsOversizedContent()
     {
