@@ -169,7 +169,7 @@ The API runs on Render: <https://auction-app-wdol.onrender.com>. Check that it a
 
 The main rules:
 
-- Sellers must be logged in. The starting price is at least 1000 kr in whole kronor, and the buy now price (optional) must be higher.
+- Sellers must be logged in. The starting price is at least 1000 kr in whole kronor, and the buy now price (optional) must be higher. An optional start time lets an auction start later; nobody can bid or buy before it has started.
 - Every new bid must be at least 1000 kr higher than the highest bid. The first bid must be at least the starting price. You cannot bid on your own auction or after it has ended.
 - Buy now ends the auction at once and the buyer wins. If two people buy at the same time, one gets `409 Conflict`.
 - When the auction has ended, the highest bidder wins. If nobody has bid, there is no winner.

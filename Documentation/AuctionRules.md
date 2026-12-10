@@ -8,13 +8,15 @@ The rules are in the code in [AuctionEndpoints.cs](../Endpoints/AuctionEndpoints
 - The auction must have a name (1–200 characters) and an end time in the future.
 - The starting price must be at least 1000 kr and in whole kronor.
 - The buy now price is not needed, but if there is one it must be higher than the starting price.
-- The auction starts right away.
+- The start time (`startTime`) is optional. It must be before the end time. If you leave it out, the auction starts right away.
+- An auction with a start time in the future is `upcoming`. Nobody can bid on it or buy it until it has started.
 
 ## Place a bid
 
 - You must be logged in.
 - You cannot bid on your own auction.
 - You cannot bid when the auction has ended.
+- You cannot bid on an auction that has not started. You get `400`.
 - A bid placed exactly at the end time is too late.
 - Two bids of the same amount are not allowed, because a new bid must be 1000 kr higher. The first one saved wins.
 - If several people bid at the same time, the bids are checked one at a time. Only one of the same amount is accepted, the others get `400`.
@@ -29,6 +31,7 @@ The rules are in the code in [AuctionEndpoints.cs](../Endpoints/AuctionEndpoints
 - You must be logged in.
 - You cannot buy your own auction.
 - The auction must have a buy now price.
+- You cannot buy an auction that has not started. You get `400`.
 - You cannot buy when the auction has ended.
 - Buy now closes when the highest bid is the same as or higher than the buy now price.
 - An auction can only be bought once. If two people buy at the same time, one gets the car and the other gets `409 Conflict`.

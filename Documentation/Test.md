@@ -70,7 +70,7 @@ The tests check behavior that is currently implemented:
 2. **Creating and reading an auction:** An anonymous request is rejected, while a logged-in seller can create an auction. The auction can then be retrieved and appears in the list, with the expected name and no current price before the first bid.
 3. **Invalid auction:** A blank name and an end time in the past each return `400 Bad Request`.
 4. **Placing a bid:** A buyer places a bid that can be read back from bid history and appears as the auction's current price.
-5. **Bid validation:** The current API enforces authentication, positive whole-krona bids, the starting price, a minimum raise of 1000 kr, and restrictions on bidding on one's own auction or an ended auction. See the bid tests and the auction rules in [README.md](../README.md) for the applicable rules.
+5. **Bid validation:** The current API enforces authentication, positive whole-krona bids, the starting price, a minimum raise of 1000 kr, and restrictions on bidding on one's own auction or an ended auction. See the bid tests and the [auction rules](AuctionRules.md) for the applicable rules.
 6. **Car auction fields:** Model year, mileage, transmission, fuel type, description, color and prices are stored and returned by the API.
 7. **Auction images:** The authenticated seller can upload an image; the public image list and download endpoint return its metadata and bytes. Anonymous uploads and unsupported content types are rejected.
 8. **Buy Now persistence:** The repository can store and retrieve a purchase record. Purchase eligibility rules and a public REST endpoint are not covered by this persistence test.
@@ -235,6 +235,6 @@ Local test results do not replace a successful CI run. Review the checks for eac
 
 The tests verify selected implemented behavior. They do not prove that every input, concurrent request or security scenario is handled correctly. In particular, test coverage must not be interpreted as a complete security assessment.
 
-See [README.md](../README.md) for current auction rules and outstanding features, [Security.md](Security.md) for security limitations, and [postman/README.md](../postman/README.md) for HTTP test instructions.
+See [AuctionRules.md](AuctionRules.md) for the auction rules, [README.md](../README.md) for outstanding features, [Security.md](Security.md) for security limitations, and [postman/README.md](../postman/README.md) for HTTP test instructions.
 
 
