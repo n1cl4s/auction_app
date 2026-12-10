@@ -281,4 +281,24 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Equal(new[] { expected },
             await GetAuctionNamesAsync(client, $"/api/auctions?status={status}"));
     }
+
+    
+    // A status that does not exist is rejected instead of ignored
+    [Theory]
+    [InlineData("xyz", 400)]      // does not exist
+    [InlineData("closd", 400)]    // misspelled
+    [InlineData("closed", 200)]   // correct
+    [InlineData("CLOSED", 200)]   // capital letters are allowed
+    [InlineData("", 200)]         // empty means no filter
+    public async Task InvalidStatusFilterTest(string status, int expectedStatus)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        using var response = await client.GetAsync($"/api/auctions?status={status}");
+
+        Assert.Equal(expectedStatus, (int)response.StatusCode);
+        if (expectedStatus == 400)
+            Assert.Contains("upcoming, active or closed", await response.Content.ReadAsStringAsync());
+    }
 }

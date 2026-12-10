@@ -60,7 +60,13 @@ jobs:
         env:
           API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
         run: |
-          code=$(curl --silent --show-error --max-time 30 \
-            --output /dev/null --write-out '%{http_code}' "$API_HEALTH_URL")
-          echo "Health-endpoint: HTTP $code"
-          test "$code" = 200
+          for attempt in {1..12}; do
+            code=$(curl --silent --show-error --max-time 5 \
+              --output /dev/null --write-out '%{http_code}' "$API_HEALTH_URL") || true
+            echo "Health-endpoint, försök $attempt: HTTP $code"
+            if [ "$code" = 200 ]; then exit 0; fi
+            sleep 5
+          done
+
+          echo "Health-endpoint svarade inte med 200."
+          exit 1
