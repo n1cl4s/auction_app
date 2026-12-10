@@ -171,7 +171,7 @@ To check that our tests really protect the rules, we changed the minimum raise i
 ## 8. Not covered and remaining risks
 
 - **Mocking:** only `AdminEndpoints` uses a mocked repository (see [Test.md](Test.md#mocking)). Other endpoints are tested only against the real database, so some of their error paths are still uncovered.
-- **Deploy:** a Dockerfile and a deploy workflow to Render are in progress, but not merged yet. Until then there are no tests against a cloud environment.
+- **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint answers. The other tests do not run against the cloud environment.
 - **Load and performance:** not tested.
 - **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
