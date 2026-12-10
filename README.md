@@ -387,6 +387,7 @@ You can add these to the address of `GET /api/auctions`:
 | `fuelType` | `?fuelType=petrol` | Fuel |
 | `maxPrice` | `?maxPrice=500000` | Only auctions where the price is at most this |
 | `active` | `?active=true` | `true` = ongoing, `false` = ended |
+| `status` | `?status=upcoming` | `upcoming` = not started, `active` = ongoing, `closed` = ended. Other values give `400` |
 | `sort` | `?sort=price` | Sort by `endtime`, `price`, `name`, `year` or `mileage` |
 | `order` | `?order=desc` | `asc` = ascending (default), `desc` = descending |
 

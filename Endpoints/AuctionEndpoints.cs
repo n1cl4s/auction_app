@@ -14,7 +14,11 @@ public static class AuctionEndpoints
             string? search, string? transmission, string? fuelType,
             decimal? maxPrice, bool? active, string? sort, string? order, string? status,
             AuctionRepository repository) =>
-                Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status)));
+                       {
+            if (!IsValidStatus(status))
+                return Results.BadRequest(new { message = "Status must be upcoming, active or closed." });
+            return Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status));
+        });
 
             
         // Lists the logged in user's auctions (as seller)
@@ -84,6 +88,11 @@ public static class AuctionEndpoints
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }
+
+        // No status is fine (no filter), otherwise it must be one of the three
+    private static bool IsValidStatus(string? status) =>
+        string.IsNullOrWhiteSpace(status)
+        || status.Trim().ToLowerInvariant() is "upcoming" or "active" or "closed";
 
     private static bool IsValidCarDetails(CreateAuctionDto data) =>
         data.CarModel is not { Length: > 200 }
