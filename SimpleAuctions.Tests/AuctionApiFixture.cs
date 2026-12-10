@@ -60,7 +60,7 @@ public sealed class AuctionApiFixture : IAsyncLifetime
             new CookieContainerHandler());
     }
 
-    
+
     // Creates a client that runs the app in production mode over HTTPS.
     public HttpClient CreateProductionClient() =>
         factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"))

@@ -59,7 +59,7 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    
+
     // The reason why the session is no longer valid, null if it is valid
     private static string? GetRejectionReason(User? user, int? sessionVersion, bool isActive)
     {

@@ -177,7 +177,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
     }
 
-    
+
     [Theory]
     [InlineData("image/png", new byte[] { 1, 2, 3 })]
     [InlineData("image/jpeg", new byte[] { 0xff, 0xd8 })]
@@ -312,7 +312,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
     }
-    
+
     [Fact]
     public async Task DecimalStartPriceTest()
     {
@@ -347,7 +347,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
-    
+
     [Fact]
     public async Task BuyNowPriceIsSavedTest()
     {
@@ -388,7 +388,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
 
-    
+
     // The start time must be before the end time
     [Theory]
     [InlineData(3, 400)]   // starts after it ends
@@ -414,7 +414,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
             Assert.Contains("Start time must be before end time", await response.Content.ReadAsStringAsync());
     }
 
-    
+
     // Car details that do not fit in the database are rejected
     [Theory]
     [InlineData("modelYear", -1, 400)]

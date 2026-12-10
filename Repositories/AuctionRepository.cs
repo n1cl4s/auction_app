@@ -41,7 +41,7 @@ public class AuctionRepository(IConfiguration configuration)
         return auctions;
     }
 
-    
+
     // Builds the WHERE part from the filters that are used
     private static string BuildFilters(MySqlCommand command, string? search, string? transmission,
         string? fuelType, decimal? maxPrice, bool? active, string? status)
@@ -93,7 +93,7 @@ public class AuctionRepository(IConfiguration configuration)
         return auctions;
     }
 
-    
+
     public async Task<List<Auction>> GetByBidder(int bidderId)
     {
         await using var connection = new MySqlConnection(connectionString);
@@ -198,7 +198,7 @@ public class AuctionRepository(IConfiguration configuration)
     // DESC only when order is "desc", otherwise ASC
     private static string SortDirection(string? order) =>
     string.Equals(order, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
-        
+
     // The database needs DBNull instead of null
     private static object OrNull(object? value) => value ?? DBNull.Value;
 

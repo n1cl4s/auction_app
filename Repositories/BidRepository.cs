@@ -52,7 +52,7 @@ public class BidRepository(IConfiguration configuration)
         var bid = await InsertBid(auctionId, amount, buyerId, now, connection, transaction);
         await transaction.CommitAsync();
         return (bid, null, true, false);
-    } 
+    }
     private sealed record AuctionForBid(DateTimeOffset EndTime, DateTime StartTime, int SellerId, decimal? StartPrice);
 
     // Locks the auction until the transaction is done, so bids are checked one at a time

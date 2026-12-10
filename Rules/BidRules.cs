@@ -22,11 +22,11 @@ public static class BidRules
 
         if (amount < (highestBid ?? 0) + 1000)
             return "Bid must be at least 1000 kr higher than the highest bid.";
-            
+
         return null;
     }
 
-    
+
     // Rules for the amount itself, no matter what others have bid
     private static string? ValidateAmount(decimal amount)
     {
