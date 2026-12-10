@@ -88,7 +88,7 @@ The tests check behavior that is currently implemented:
 | `AuctionApiTests.cs` | Auction creation, car fields and images |
 | `AuctionListingTests.cs` | Own auctions, filtering and sorting |
 | `BidApiTests.cs` | Bid placement and validation |
-| `UserAuthenticationTests.cs` | Registration, authentication, authorization, login protection and session rotation |
+| `UserAuthenticationTests.cs` | Registration, authentication, authorization, login protection, session rotation and account protection |
 | `AdminUserManagementTests.cs` | Administrator operations and session revocation |
 | `AuditLoggingTests.cs` | Security audit records in the database |
 | `CsrfProtectionTests.cs` | CSRF token validation |
@@ -99,6 +99,14 @@ The tests check behavior that is currently implemented:
 ### Authentication and account protection
 
 `UserAuthenticationTests.cs` covers authentication, authorization, rate limiting and account lockout. It also checks that a successful login issues a new session and that the previous session presented by the client can no longer be reused.
+
+### Account protection regression tests
+
+- `Registration_ShouldStoreHashedPassword` verifies that passwords are stored as hashes rather than plain text and that password verification accepts the correct password and rejects an incorrect password.
+- `LoginAndProfile_ShouldNotExposeSensitiveData` verifies that registration, login and profile user objects contain only the user ID and email address.
+- `BlockedUser_ShouldNotAccessOwnProfile` verifies that a blocked user cannot retrieve their own profile using a previously valid session.
+
+Local verification on 10 December 2026: all 123 tests passed.
 
 ### Administrator management and session revocation
 
