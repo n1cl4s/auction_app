@@ -15,6 +15,9 @@ This document describes the security features of the MalmoCodeLab Auction API. F
 - Logging out revokes the current session and removes the authentication cookie.
 - Administrator access is checked against the current user record in the database, rather than a role stored in the session.
 - Login and user responses do not return password hashes.
+- Users can only access their own account profile.
+- Registration, login and profile user objects expose only the user ID and email address.
+- Blocked users cannot access their own profile using a previously authenticated session.
 
 ## Session ID rotation
 
@@ -264,7 +267,7 @@ Security-related integration tests are located under `SimpleAuctions.Tests/`.
 
 | Test file | Coverage |
 | --- | --- |
-| `UserAuthenticationTests.cs` | Authentication, authorization, login protection and session rotation |
+| `UserAuthenticationTests.cs` | Authentication, authorization, login protection, session rotation, password hashing, sensitive response data and blocked user profile protection |
 | `AdminUserManagementTests.cs` | Administrator operations, blocking and session revocation |
 | `AuditLoggingTests.cs` | Security audit database records |
 | `CsrfProtectionTests.cs` | Missing, invalid and valid CSRF tokens |
