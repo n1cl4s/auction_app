@@ -89,6 +89,10 @@ Existing user records and existing column values are preserved.
 
 The migration is designed to be idempotent and can run repeatedly without adding duplicate columns.
 
+Concurrent migrations are serialized using a database-specific MySQL advisory lock (`GET_LOCK`). Application instances wait up to 30 seconds to acquire the lock before applying schema changes. The lock is released using `RELEASE_LOCK` in a `finally` block on the same database connection.
+
+Regression tests verify that eight concurrent migrations complete successfully and that a migration waits while another connection holds the advisory lock.
+
 The database and base application schema must already exist. The migration does not replace the initial database creation script.
 
 Always back up existing data before applying schema changes.
