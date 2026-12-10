@@ -1,0 +1,66 @@
+name: Deploy to Render
+
+on:
+  workflow_call:
+    secrets:
+      RENDER_DEPLOY_HOOK_URL:
+        required: true
+      RENDER_API_KEY:
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: render-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Starta Render-deploy för vald commit
+        id: render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          response=$(curl --fail --silent --show-error --max-time 30 --request POST \
+            "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}")
+
+          if ! deploy_id=$(jq -er '.deploy.id' <<< "$response"); then
+            echo "Render returnerade inget deploy-ID. Kontrollera tjänstens deployhistorik."
+            exit 1
+          fi
+
+          echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
+
+      - name: Vänta tills den nya versionen är live
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          DEPLOY_ID: ${{ steps.render.outputs.deploy_id }}
+        run: |
+          for attempt in {1..60}; do
+            response=$(curl --fail --silent --show-error --max-time 10 \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys/$DEPLOY_ID")
+            status=$(jq -er '.status' <<< "$response")
+            echo "Render-deploy $DEPLOY_ID: $status"
+
+            case "$status" in
+              live) exit 0 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated) exit 1 ;;
+            esac
+
+            sleep 10
+          done
+
+          echo "Render-deployen blev inte live inom väntetiden."
+          exit 1
+
+      - name: Kontrollera API:ts publika health-endpoint
+        env:
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+        run: |
+          code=$(curl --silent --show-error --max-time 30 \
+            --output /dev/null --write-out '%{http_code}' "$API_HEALTH_URL")
+          echo "Health-endpoint: HTTP $code"
+          test "$code" = 200

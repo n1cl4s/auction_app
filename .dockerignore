@@ -1,0 +1,5 @@
+bin/
+obj/
+SimpleAuctions.Tests/
+Documentation/coverage/
+.git/
