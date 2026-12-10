@@ -52,21 +52,13 @@ public class BidRepository(IConfiguration configuration)
         }
         if (sellerId == buyerId)
         return (null, "You cannot bid on your own auction.", true, true);
-        await using var soldCommand = new MySqlCommand(
-            "SELECT COUNT(*) FROM buy_now_purchases WHERE auction_id = @id;", connection, transaction);
-        soldCommand.Parameters.AddWithValue("@id", auctionId);
-        if (Convert.ToInt32(await soldCommand.ExecuteScalarAsync()) > 0)
+        if (await IsSold(auctionId, connection, transaction))
             return (null, "Auction is already sold.", true, false);
-        await using var maxCommand = new MySqlCommand(
-        "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection, transaction);
-        maxCommand.Parameters.AddWithValue("@id", auctionId);
-        var maxValue = await maxCommand.ExecuteScalarAsync();
-        decimal? highestBid = maxValue is DBNull ? null : (decimal)maxValue!;
+        decimal? highestBid = await GetHighestBid(auctionId, connection, transaction);
         var now = DateTimeOffset.UtcNow;
         string? error = BidRules.Validate(amount, endTime, now, sellerId, buyerId, highestBid, startPrice);
         if (error is not null)
             return (null, error, true, false);
-
         await using var insert = new MySqlCommand("""
             INSERT INTO bids (amount, time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
@@ -79,5 +71,25 @@ public class BidRepository(IConfiguration configuration)
         await transaction.CommitAsync();
         var bid = new Bid(checked((int)insert.LastInsertedId), amount, now, buyerId, auctionId);
         return (bid, null, true, false);
+    }
+
+    
+    // True if someone has bought the auction with buy now
+    private static async Task<bool> IsSold(int auctionId, MySqlConnection connection, MySqlTransaction transaction)
+    {
+        await using var command = new MySqlCommand(
+            "SELECT COUNT(*) FROM buy_now_purchases WHERE auction_id = @id;", connection, transaction);
+        command.Parameters.AddWithValue("@id", auctionId);
+        return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
+    }
+
+    // The highest bid, null if there are no bids
+    private static async Task<decimal?> GetHighestBid(int auctionId, MySqlConnection connection, MySqlTransaction transaction)
+    {
+        await using var command = new MySqlCommand(
+            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection, transaction);
+        command.Parameters.AddWithValue("@id", auctionId);
+        var highest = await command.ExecuteScalarAsync();
+        return highest is DBNull ? null : (decimal)highest!;
     }
 }

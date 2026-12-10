@@ -364,4 +364,36 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         if (expectedStatus == 400)
             Assert.Contains("Start time must be before end time", await response.Content.ReadAsStringAsync());
     }
+
+    
+    // Car details that do not fit in the database are rejected
+    [Theory]
+    [InlineData("modelYear", -1, 400)]
+    [InlineData("modelYear", 65536, 400)]
+    [InlineData("modelYear", 65535, 201)]   // highest allowed
+    [InlineData("carModel", 201, 400)]
+    [InlineData("carModel", 200, 201)]      // longest allowed
+    [InlineData("transmission", 51, 400)]
+    [InlineData("fuelType", 51, 400)]
+    [InlineData("color", 51, 400)]
+    public async Task CarDetailsLimitsTest(string field, int size, int expectedStatus)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // The year is a number, the other fields are texts with that length
+        object value = field == "modelYear" ? size : new string('x', size);
+        using var response = await client.PostAsJsonAsync("/api/auctions", new Dictionary<string, object>
+        {
+            ["name"] = "Volvo",
+            ["endTime"] = DateTimeOffset.UtcNow.AddDays(1),
+            ["startingPrice"] = 1000m,
+            [field] = value
+        });
+
+        Assert.Equal(expectedStatus, (int)response.StatusCode);
+        if (expectedStatus == 400)
+            Assert.Contains("Car details", await response.Content.ReadAsStringAsync());
+    }
 }

@@ -58,8 +58,6 @@ public class AuctionRepository(IConfiguration configuration)
             command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
         }
 
-        
-
         string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
         // Sort auctions
         string orderBy = SortColumn(sort);
