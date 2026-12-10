@@ -3,31 +3,31 @@
 
 |||
 |:---|:---|
-| Generated on: | 2026-12-10 - 11:53:31 |
-| Coverage date: | 2026-12-10 - 11:53:27 |
+| Generated on: | 2026-12-10 - 12:17:35 |
+| Coverage date: | 2026-12-10 - 12:16:42 |
 | Parser: | Cobertura |
 | Assemblies: | 1 |
 | Classes: | 34 |
 | Files: | 32 |
-| **Line coverage:** | 97.1% (1690 of 1739) |
-| Covered lines: | 1690 |
-| Uncovered lines: | 49 |
-| Coverable lines: | 1739 |
-| Total lines: | 2377 |
-| **Branch coverage:** | 92.8% (375 of 404) |
-| Covered branches: | 375 |
-| Total branches: | 404 |
+| **Line coverage:** | 97.4% (1700 of 1745) |
+| Covered lines: | 1700 |
+| Uncovered lines: | 45 |
+| Coverable lines: | 1745 |
+| Total lines: | 2390 |
+| **Branch coverage:** | 95.8% (391 of 408) |
+| Covered branches: | 391 |
+| Total branches: | 408 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
 
 ## Coverage
-<details><summary>SimpleAuctions - 97.1%</summary>
+<details><summary>SimpleAuctions - 97.4%</summary>
 
 |**Name**|**Line**|**Branch**|
 |:---|---:|---:|
-|**SimpleAuctions**|**97.1%**|**92.8%**|
-|Program|93.2%|80%|
+|**SimpleAuctions**|**97.4%**|**95.8%**|
+|Program|93.2%|90%|
 |SimpleAuctions.Database.DatabaseMigrator|100%|100%|
 |SimpleAuctions.DTOs.AdminUserResponseDto|100%||
 |SimpleAuctions.DTOs.AuctionImageResponse|100%||
@@ -38,7 +38,7 @@
 |SimpleAuctions.DTOs.UserResponseDto|100%||
 |SimpleAuctions.Endpoints.AdminEndpoints|97.3%||
 |SimpleAuctions.Endpoints.AuctionEndpoints|100%|100%|
-|SimpleAuctions.Endpoints.AuctionImageEndpoints|92.7%|60%|
+|SimpleAuctions.Endpoints.AuctionImageEndpoints|97.5%|100%|
 |SimpleAuctions.Endpoints.AuthEndpoints|93%||
 |SimpleAuctions.Endpoints.BidEndpoints|100%||
 |SimpleAuctions.Endpoints.BlockUserRequest|100%||
@@ -46,19 +46,19 @@
 |SimpleAuctions.Endpoints.UserEndpoints|100%||
 |SimpleAuctions.Middleware.BadRequestExceptionHandler|100%|100%|
 |SimpleAuctions.Middleware.CsrfProtectionMiddleware|100%|100%|
-|SimpleAuctions.Middleware.SessionSecurityMiddleware|86.8%|85%|
+|SimpleAuctions.Middleware.SessionSecurityMiddleware|84.2%|81.2%|
 |SimpleAuctions.Models.Auction|100%||
 |SimpleAuctions.Models.AuctionImageContent|100%||
 |SimpleAuctions.Models.AuctionImageMetadata|100%||
 |SimpleAuctions.Models.Bid|100%||
 |SimpleAuctions.Models.BuyNowPurchase|100%||
 |SimpleAuctions.Models.User|100%||
-|SimpleAuctions.Repositories.AuctionImageRepository|98.5%|90%|
-|SimpleAuctions.Repositories.AuctionRepository|99.4%|97.6%|
-|SimpleAuctions.Repositories.AuditLogRepository|100%|83.3%|
-|SimpleAuctions.Repositories.BidRepository|100%|97.7%|
-|SimpleAuctions.Repositories.BuyNowPurchaseRepository|100%|92.8%|
-|SimpleAuctions.Repositories.UserRepository|98%|93.1%|
+|SimpleAuctions.Repositories.AuctionImageRepository|98.5%|93.3%|
+|SimpleAuctions.Repositories.AuctionRepository|100%|100%|
+|SimpleAuctions.Repositories.AuditLogRepository|100%|100%|
+|SimpleAuctions.Repositories.BidRepository|100%|100%|
+|SimpleAuctions.Repositories.BuyNowPurchaseRepository|100%|100%|
+|SimpleAuctions.Repositories.UserRepository|98%|94.3%|
 |SimpleAuctions.Rules.BidRules|95.8%|100%|
 |SimpleAuctions.Security.AuthenticationSession|94.6%|70%|
 
