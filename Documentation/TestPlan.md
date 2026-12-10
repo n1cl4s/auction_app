@@ -10,7 +10,7 @@ The API for an English (rising) car auction with buy now. The main parts are:
 
 - Users: register, log in, log out, sessions
 - Auctions: create, start time, list, filter (also by status), sort, view, own auctions, auctions I have bid on
-- Bids: the bid rules (see [README](../README.md#auction-rules))
+- Bids: the bid rules (see [Auction rules](AuctionRules.md))
 - Buy now
 - Admin: block and unblock users
 - Security: access control, CSRF, login limits, audit log
