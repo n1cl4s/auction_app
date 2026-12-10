@@ -82,7 +82,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Equal(new[] { "Ongoing" }, await GetAuctionNamesAsync(client, "/api/auctions?active=true"));
         Assert.Equal(new[] { "Ended" }, await GetAuctionNamesAsync(client, "/api/auctions?active=false"));
     }
-    
+
     [Fact]
     public async Task AuctionListCanBeSortedByPriceInBothDirections()
     {
@@ -135,7 +135,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         await command.ExecuteNonQueryAsync();
     }
 
-    
+
     // Auctions can be sorted by end time, soonest first or last first
     [Fact]
     public async Task AuctionListCanBeSortedByEndTime()
@@ -164,7 +164,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
             await GetAuctionNamesAsync(client, "/api/auctions?sort=endtime&order=desc"));
     }
 
-    
+
     // Auctions can be filtered by fuel type
     [Fact]
     public async Task AuctionListCanBeFilteredByFuelType()
@@ -193,7 +193,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Empty(await GetAuctionNamesAsync(client, "/api/auctions?fuelType=Electric"));
     }
 
-        // Auctions can be sorted by name, model year and mileage
+    // Auctions can be sorted by name, model year and mileage
     [Theory]
     [InlineData("name", "Audi,Saab,Volvo")]
     [InlineData("year", "Volvo,Saab,Audi")]
@@ -222,7 +222,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
             await GetAuctionNamesAsync(client, $"/api/auctions?sort={sort}"));
     }
 
-    
+
     // An auction with a start time in the future has not started and is not active
     [Fact]
     public async Task AuctionNotStartedIsNotActive()
@@ -251,7 +251,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         Assert.Equal(new[] { "Now" },
             await GetAuctionNamesAsync(client, "/api/auctions?active=true"));
     }
-    
+
     // Auctions can be filtered by status: not started, ongoing or ended
     [Theory]
     [InlineData("upcoming", "Upcoming")]
@@ -282,7 +282,7 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
             await GetAuctionNamesAsync(client, $"/api/auctions?status={status}"));
     }
 
-    
+
     // A status that does not exist is rejected instead of ignored
     [Theory]
     [InlineData("xyz", 400)]      // does not exist

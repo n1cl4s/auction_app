@@ -15,12 +15,12 @@ public static class AuctionEndpoints
             decimal? maxPrice, bool? active, string? sort, string? order, string? status,
             AuctionRepository repository) =>
                        {
-            if (!IsValidStatus(status))
-                return Results.BadRequest(new { message = "Status must be upcoming, active or closed." });
-            return Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status));
-        });
+                           if (!IsValidStatus(status))
+                               return Results.BadRequest(new { message = "Status must be upcoming, active or closed." });
+                           return Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status));
+                       });
 
-            
+
         // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
         {
@@ -28,7 +28,7 @@ public static class AuctionEndpoints
             if (sellerId is null) return Results.Unauthorized();
             return Results.Ok(await repository.GetBySeller(sellerId.Value));
         });
-       
+
         // Lists auctions the logged in user has bid on
         group.MapGet("/bidded", async (HttpContext context, AuctionRepository repository) =>
         {
@@ -89,19 +89,26 @@ public static class AuctionEndpoints
         });
     }
 
-        // No status is fine (no filter), otherwise it must be one of the three
+    // No status is fine (no filter), otherwise it must be one of the three
     private static bool IsValidStatus(string? status) =>
         string.IsNullOrWhiteSpace(status)
         || status.Trim().ToLowerInvariant() is "upcoming" or "active" or "closed";
 
     private static bool IsValidCarDetails(CreateAuctionDto data) =>
-        data.CarModel is not { Length: > 200 }
-        && data.ModelYear is not (< 0 or > ushort.MaxValue)
-        && data.Transmission is not { Length: > 50 }
-        && data.FuelType is not { Length: > 50 }
-        && data.Color is not { Length: > 50 }
+        FitsIn(data.CarModel, 200)
+        && IsValidYear(data.ModelYear)
+        && FitsIn(data.Transmission, 50)
+        && FitsIn(data.FuelType, 50)
+        && FitsIn(data.Color, 50)
         && IsValidPrice(data.StartingPrice)
         && IsValidPrice(data.BuyNowPrice);
+
+    // An empty text is fine, otherwise it must fit in the database column
+    private static bool FitsIn(string? text, int maxLength) =>
+        text is null || text.Length <= maxLength;
+
+    private static bool IsValidYear(int? year) =>
+        year is null or (>= 0 and <= ushort.MaxValue);
 
     private static bool IsValidPrice(decimal? price) =>
         price is null || (price >= 0 && price <= 9_999_999_999.99m && decimal.Round(price.Value, 2) == price.Value);

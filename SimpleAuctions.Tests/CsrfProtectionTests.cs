@@ -8,6 +8,23 @@ namespace SimpleAuctions.Tests;
 public sealed class CsrfProtectionTests(AuctionApiFixture fixture)
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CsrfCookie_IsOnlySecureInProduction(bool production)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = production
+            ? fixture.CreateProductionClient()
+            : fixture.CreateClient(false);
+
+        using var response = await client.GetAsync("/api/auth/csrf");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.Equal(production, cookie.Contains("; secure", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
     [InlineData("missing", HttpStatusCode.BadRequest)]
     [InlineData("invalid", HttpStatusCode.BadRequest)]
     [InlineData("valid", HttpStatusCode.NoContent)]

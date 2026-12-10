@@ -16,93 +16,93 @@ public class BidRulesTests
     [Fact]
     public void LateBidTest()
     {
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime;
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime;
 
-    string? result = BidRules.Validate(100, endTime, now, 1, 2);
+        string? result = BidRules.Validate(100, endTime, now, 1, 2);
 
-    Assert.NotNull(result);
+        Assert.NotNull(result);
     }
 
     [Fact]
-public void BidBeforeEndTimeTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddSeconds(-1);
+    public void BidBeforeEndTimeTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddSeconds(-1);
 
-    string? result = BidRules.Validate(1000, endTime, now, 1, 2);
+        string? result = BidRules.Validate(1000, endTime, now, 1, 2);
 
-    Assert.Null(result);
-}
+        Assert.Null(result);
+    }
 
-[Fact]
-public void OwnAuctionBidTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddHours(-1);
-    int sellerId = 1;
-    int buyerId = 1;
+    [Fact]
+    public void OwnAuctionBidTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddHours(-1);
+        int sellerId = 1;
+        int buyerId = 1;
 
-    string? result = BidRules.Validate(100, endTime, now, sellerId, buyerId);
+        string? result = BidRules.Validate(100, endTime, now, sellerId, buyerId);
 
-    Assert.NotNull(result);
+        Assert.NotNull(result);
 
-}
+    }
 
-[Fact]
-public void OnlyIntBidTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddHours(-1);
+    [Fact]
+    public void OnlyIntBidTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddHours(-1);
 
-    string? result = BidRules.Validate(100.50m, endTime, now, 1, 2);
+        string? result = BidRules.Validate(100.50m, endTime, now, 1, 2);
 
-    Assert.NotNull(result);
-}
+        Assert.NotNull(result);
+    }
 
-[Fact]
-public void MinRaiseTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddHours(-1);
+    [Fact]
+    public void MinRaiseTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddHours(-1);
 
-    string? result = BidRules.Validate(5999m, endTime, now, 1, 2, 5000m);
+        string? result = BidRules.Validate(5999m, endTime, now, 1, 2, 5000m);
 
-    Assert.NotNull(result);
-}
+        Assert.NotNull(result);
+    }
 
-[Fact]
-public void MinRaiseOkTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddHours(-1);
+    [Fact]
+    public void MinRaiseOkTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddHours(-1);
 
-    string? result = BidRules.Validate(6000m, endTime, now, 1, 2, 5000m);
+        string? result = BidRules.Validate(6000m, endTime, now, 1, 2, 5000m);
 
-    Assert.Null(result);
-}
+        Assert.Null(result);
+    }
 
-[Fact]
-public void StartPriceTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddHours(-1);
+    [Fact]
+    public void StartPriceTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddHours(-1);
 
-    string? result = BidRules.Validate(4999m, endTime, now, 1, 2, null, 5000m);
+        string? result = BidRules.Validate(4999m, endTime, now, 1, 2, null, 5000m);
 
-    Assert.NotNull(result);
-}
+        Assert.NotNull(result);
+    }
 
-[Fact]
-public void StartPriceOkTest()
-{
-    var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
-    var now = endTime.AddHours(-1);
+    [Fact]
+    public void StartPriceOkTest()
+    {
+        var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
+        var now = endTime.AddHours(-1);
 
-    string? result = BidRules.Validate(5000m, endTime, now, 1, 2, null, 5000m);
+        string? result = BidRules.Validate(5000m, endTime, now, 1, 2, null, 5000m);
 
-    Assert.Null(result);
-}
+        Assert.Null(result);
+    }
 
 
 }

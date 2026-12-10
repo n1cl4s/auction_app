@@ -1,3 +1,4 @@
+using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Security;
 
@@ -24,19 +25,9 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
             var isActive = AuthenticationSession.IsActive(context);
 
             // Reject deleted users, blocked users and revoked sessions.
-            if (user is null
-                || user.IsBlocked
-                || sessionVersion != user.SessionVersion
-                || !isActive)
+            var reason = GetRejectionReason(user, sessionVersion, isActive);
+            if (reason is not null)
             {
-                // Determine why the session is no longer valid.
-                var reason = user is null
-                    ? "User no longer exists."
-                    : user.IsBlocked
-                        ? "Account blocked."
-                        : sessionVersion != user.SessionVersion
-                            ? "Session version mismatch."
-                            : "Authentication session is no longer active.";
 
                 // Revoke the session and remove the authentication cookie.
                 await AuthenticationSession.SignOutAsync(context);
@@ -66,5 +57,18 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
 
         // Continue processing the request.
         await next(context);
+    }
+
+
+    // The reason why the session is no longer valid, null if it is valid
+    private static string? GetRejectionReason(User? user, int? sessionVersion, bool isActive)
+    {
+        if (user is null)
+            return "User no longer exists.";
+        if (user.IsBlocked)
+            return "Account blocked.";
+        if (sessionVersion != user.SessionVersion)
+            return "Session version mismatch.";
+        return isActive ? null : "Authentication session is no longer active.";
     }
 }

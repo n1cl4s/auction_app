@@ -22,7 +22,8 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         var request = new
         {
             name = auctionName,
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         };
 
         using var anonymousCreate = await client.PostAsJsonAsync("/api/auctions", request);
@@ -177,6 +178,55 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
     }
 
+
+    [Theory]
+    [InlineData("image/png", new byte[] { 1, 2, 3 })]
+    [InlineData("image/jpeg", new byte[] { 0xff, 0xd8 })]
+    [InlineData("image/jpeg", new byte[] { 0x00, 0xd8, 0xff })]
+    [InlineData("image/jpeg", new byte[] { 0xff, 0x00, 0xff })]
+    [InlineData("image/jpeg", new byte[] { 0xff, 0xd8, 0x00 })]
+    public async Task FakeImageIsRejected(string contentType, byte[] data)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var owner = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(owner, TestData.UniqueEmail());
+        using var createAuction = await owner.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Image test car",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
+        });
+        Assert.Equal(HttpStatusCode.Created, createAuction.StatusCode);
+        var auction = await createAuction.Content.ReadFromJsonAsync<JsonElement>();
+        var imagePath = $"/api/auctions/{auction.GetProperty("id").GetInt32()}/images";
+        using var content = new ByteArrayContent(data);
+        content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+        using var response = await owner.PostAsync(imagePath, content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var images = await owner.GetFromJsonAsync<JsonElement>(imagePath);
+        Assert.Equal(0, images.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task ImagesForMissingAuctionGiveNotFound()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        using var content = new ByteArrayContent(PngSignature);
+        content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+
+        using var list = await client.GetAsync("/api/auctions/999999/images");
+        using var image = await client.GetAsync("/api/auctions/999999/images/1");
+        using var upload = await client.PostAsync("/api/auctions/999999/images", content);
+
+        Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, image.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, upload.StatusCode);
+    }
+
     [Fact]
     public async Task AuctionImageUploadRejectsOversizedContent()
     {
@@ -210,7 +260,8 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         using var blankName = await client.PostAsJsonAsync("/api/auctions", new
         {
             name = " ",
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         });
         Assert.Equal(HttpStatusCode.BadRequest, blankName.StatusCode);
 
@@ -233,18 +284,18 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
     [Fact]
     public async Task LowStartPriceTest()
     {
-    await fixture.ResetDatabaseAsync();
-    using var client = fixture.CreateClient();
-    await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
 
-    using var create = await client.PostAsJsonAsync("/api/auctions", new
-    {
-        name = "Volvo 240",
-        endTime = DateTimeOffset.UtcNow.AddDays(1),
-        startingPrice = 999m
-    });
+        using var create = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo 240",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 999m
+        });
 
-    Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
 
     [Fact]
@@ -263,7 +314,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
     }
-    
+
     [Fact]
     public async Task DecimalStartPriceTest()
     {
@@ -298,7 +349,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
-    
+
     [Fact]
     public async Task BuyNowPriceIsSavedTest()
     {
@@ -339,7 +390,7 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
 
-    
+
     // The start time must be before the end time
     [Theory]
     [InlineData(3, 400)]   // starts after it ends
@@ -363,5 +414,37 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(expectedStatus, (int)response.StatusCode);
         if (expectedStatus == 400)
             Assert.Contains("Start time must be before end time", await response.Content.ReadAsStringAsync());
+    }
+
+
+    // Car details that do not fit in the database are rejected
+    [Theory]
+    [InlineData("modelYear", -1, 400)]
+    [InlineData("modelYear", 65536, 400)]
+    [InlineData("modelYear", 65535, 201)]   // highest allowed
+    [InlineData("carModel", 201, 400)]
+    [InlineData("carModel", 200, 201)]      // longest allowed
+    [InlineData("transmission", 51, 400)]
+    [InlineData("fuelType", 51, 400)]
+    [InlineData("color", 51, 400)]
+    public async Task CarDetailsLimitsTest(string field, int size, int expectedStatus)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        // The year is a number, the other fields are texts with that length
+        object value = field == "modelYear" ? size : new string('x', size);
+        using var response = await client.PostAsJsonAsync("/api/auctions", new Dictionary<string, object>
+        {
+            ["name"] = "Volvo",
+            ["endTime"] = DateTimeOffset.UtcNow.AddDays(1),
+            ["startingPrice"] = 1000m,
+            [field] = value
+        });
+
+        Assert.Equal(expectedStatus, (int)response.StatusCode);
+        if (expectedStatus == 400)
+            Assert.Contains("Car details", await response.Content.ReadAsStringAsync());
     }
 }
