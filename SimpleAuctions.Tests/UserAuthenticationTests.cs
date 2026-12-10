@@ -1,3 +1,5 @@
+using SimpleAuctions.Models;
+using Microsoft.AspNetCore.Identity;
 
 using System.Net;
 using System.Net.Http.Json;
@@ -552,4 +554,47 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         using var mine = await client.GetAsync("/api/auctions/mine");
         Assert.Equal(HttpStatusCode.Unauthorized, mine.StatusCode);
     }
+
+    [Fact]
+    public async Task Registration_ShouldStoreHashedPassword()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var email = TestData.UniqueEmail();
+        var password = TestData.Password;
+
+        // Act
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users", new { email, password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var hasher = scope.ServiceProvider
+            .GetRequiredService<IPasswordHasher<User>>();
+
+        var user = await repository.GetByEmail(email);
+
+        // Assert
+        Assert.NotNull(user);
+        Assert.False(string.IsNullOrWhiteSpace(user.PasswordHash));
+        Assert.NotEqual(password, user.PasswordHash);
+
+        Assert.NotEqual(
+            PasswordVerificationResult.Failed,
+            hasher.VerifyHashedPassword(
+                user, user.PasswordHash, password));
+
+        Assert.Equal(
+            PasswordVerificationResult.Failed,
+            hasher.VerifyHashedPassword(
+                user, user.PasswordHash, "wrong-password"));
+    }
+
 }
