@@ -330,6 +330,18 @@ The HTTP request counts include requests used to obtain CSRF tokens.
 
 These results represent separate successful local executions with the necessary rate-limit pauses.
 
+### Security hardening verification - 10 December 2026
+
+The main API collection, including the dedicated buy-now scenarios, and all three security folders were successfully executed locally using Newman against an isolated MySQL 8.4 test database.
+
+- Main API collection: passed, including buy-now scenarios.
+- CSRF protection: 27 assertions passed.
+- Rate limiting and account lockout: 24 assertions passed.
+- Admin management and session revocation: passed.
+- xUnit test suite: 120 of 120 tests passed, including four database migration tests.
+
+These results confirm local verification. Successful execution in GitHub Actions must be verified separately.
+
 ## Not covered by automated Postman tests
 
 - Database audit records are verified by xUnit integration tests.
@@ -337,7 +349,6 @@ These results represent separate successful local executions with the necessary 
 - Session ID rotation is verified by xUnit integration tests.
 - Bid after end time and winner selection are covered by integration tests.
 - Binary image uploads.
-- Dedicated buy-now endpoint scenarios have not been verified in the documented Postman runs.
 
 The exploratory collection includes additional manual scenarios.
 

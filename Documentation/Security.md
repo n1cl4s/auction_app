@@ -234,6 +234,10 @@ Existing user records are preserved.
 
 The migration is designed to be idempotent, meaning that restarting the application does not attempt to add columns that already exist.
 
+To prevent race conditions during concurrent application startup, migrations are serialized using a database-specific MySQL advisory lock. The lock protects the complete migration operation, including column existence checks, schema changes and audit table creation.
+
+If the lock cannot be acquired within 30 seconds, application startup fails rather than continuing with an unprotected migration. The lock is released in a `finally` block.
+
 The configured database must already exist and contain the required base application schema.
 
 The database account requires the necessary permissions, including `ALTER` and `CREATE`, when automatic schema changes are needed.
@@ -264,7 +268,7 @@ Security-related integration tests are located under `SimpleAuctions.Tests/`.
 | `AdminUserManagementTests.cs` | Administrator operations, blocking and session revocation |
 | `AuditLoggingTests.cs` | Security audit database records |
 | `CsrfProtectionTests.cs` | Missing, invalid and valid CSRF tokens |
-| `DatabaseMigrationTests.cs` | Automatic schema upgrades, existing data preservation and repeated application startup |
+| `DatabaseMigrationTests.cs` | Automatic schema upgrades, existing data preservation, repeated application startup, concurrent migrations and advisory lock waiting |
 
 `CsrfTokenHandler.cs` automatically obtains and attaches CSRF tokens to unsafe requests in integration tests.
 

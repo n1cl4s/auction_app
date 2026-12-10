@@ -438,12 +438,12 @@ See [Test.md](Test.md) for running the tests and [DatabaseTest.md](DatabaseTest.
 - Active session IDs and rate-limit counters are stored in application memory.
 - Multiple application instances would require shared session storage and coordinated rate limiting.
 - Database migrations currently use the application database connection.
-- Concurrent schema migrations are not coordinated between application instances.
+- Concurrent schema migrations are coordinated between application instances using a database-specific MySQL advisory lock (GET_LOCK). Regression tests verify concurrent execution and lock waiting behavior.
 - Simultaneous conflicting bids require additional concurrency protection.
 - Reverse proxy deployments require trusted forwarded-header configuration.
 - Audit retention, monitoring and dedicated audit access policies remain future improvements.
 - Administrator cancellation of auctions is not implemented.
-- The security collection requires CI integration and verification.
+- The security collection is integrated into CI using Newman, with a 61-second pause before each folder to respect the login rate limit.
 - The API does not currently have documented PUT or auction-delete endpoints.
 
 ## Related documentation

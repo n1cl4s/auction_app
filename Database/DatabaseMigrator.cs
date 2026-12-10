@@ -32,25 +32,63 @@ public static class DatabaseMigrator
 
         await connection.OpenAsync();
 
-        foreach (var column in UserColumns)
+        // Serialize migrations across application instances.
+        await using var lockCommand = new MySqlCommand(
+            """
+            SELECT GET_LOCK(
+                CONCAT('migrate:', SHA2(DATABASE(), 224)),
+                30
+            );
+            """,
+            connection);
+
+        lockCommand.CommandTimeout = 35;
+
+        var lockResult = await lockCommand.ExecuteScalarAsync();
+
+        if (lockResult is null ||
+            lockResult == DBNull.Value ||
+            Convert.ToInt32(lockResult) != 1)
         {
-            await EnsureColumnExistsAsync(
-                connection,
-                "users",
-                column.Name,
-                column.Definition);
+            throw new InvalidOperationException(
+                "Could not acquire the database migration lock.");
         }
 
-        foreach (var column in AuctionColumns)
+        try
         {
-            await EnsureColumnExistsAsync(
-                connection,
-                "auctions",
-                column.Name,
-                column.Definition);
-        }
+            foreach (var column in UserColumns)
+            {
+                await EnsureColumnExistsAsync(
+                    connection,
+                    "users",
+                    column.Name,
+                    column.Definition);
+            }
 
-        await EnsureAuditLogsTableExistsAsync(connection);
+            foreach (var column in AuctionColumns)
+            {
+                await EnsureColumnExistsAsync(
+                    connection,
+                    "auctions",
+                    column.Name,
+                    column.Definition);
+            }
+
+            await EnsureAuditLogsTableExistsAsync(connection);
+        }
+        finally
+        {
+            // Release the lock using the same database connection.
+            await using var releaseCommand = new MySqlCommand(
+                """
+                SELECT RELEASE_LOCK(
+                    CONCAT('migrate:', SHA2(DATABASE(), 224))
+                );
+                """,
+                connection);
+
+            await releaseCommand.ExecuteScalarAsync();
+        }
     }
 
     // Adds a column only when the table exists and the column is missing.
