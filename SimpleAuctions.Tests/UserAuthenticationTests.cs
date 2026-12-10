@@ -597,4 +597,77 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
                 user, user.PasswordHash, "wrong-password"));
     }
 
+
+    [Fact]
+    public async Task LoginAndProfile_ShouldNotExposeSensitiveData()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+
+        var email = TestData.UniqueEmail();
+        var password = TestData.Password;
+
+        // Register user
+        using var registration = await client.PostAsJsonAsync(
+            "/api/users", new { email, password });
+
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        using var registrationJson = JsonDocument.Parse(
+            await registration.Content.ReadAsStringAsync());
+
+        var userId = registrationJson.RootElement
+            .GetProperty("id").GetInt32();
+
+        AssertSafeUserData(registrationJson.RootElement);
+
+        // Log in
+        using var login = await client.PostAsJsonAsync(
+            "/api/auth/login", new { email, password });
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        using var loginJson = JsonDocument.Parse(
+            await login.Content.ReadAsStringAsync());
+
+        AssertSafeUserData(
+            loginJson.RootElement.GetProperty("user"));
+
+        // Retrieve authenticated user
+        using var session = await client.GetAsync("/api/auth/login");
+
+        Assert.Equal(HttpStatusCode.OK, session.StatusCode);
+
+        using var sessionJson = JsonDocument.Parse(
+            await session.Content.ReadAsStringAsync());
+
+        AssertSafeUserData(
+            sessionJson.RootElement.GetProperty("user"));
+
+        // Retrieve own profile
+        using var profile = await client.GetAsync(
+            $"/api/users/{userId}");
+
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+
+        using var profileJson = JsonDocument.Parse(
+            await profile.Content.ReadAsStringAsync());
+
+        AssertSafeUserData(profileJson.RootElement);
+
+        void AssertSafeUserData(JsonElement user)
+        {
+            Assert.Equal(userId, user.GetProperty("id").GetInt32());
+            Assert.Equal(email, user.GetProperty("email").GetString());
+
+            var properties = user.EnumerateObject()
+                .Select(property => property.Name)
+                .OrderBy(name => name)
+                .ToArray();
+
+            Assert.Equal(new[] { "email", "id" }, properties);
+        }
+    }
+
 }
