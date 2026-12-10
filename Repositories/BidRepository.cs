@@ -32,7 +32,7 @@ public class BidRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-                var auction = await LockAuction(auctionId, connection, transaction);
+        var auction = await LockAuction(auctionId, connection, transaction);
         if (auction is null)
             return (null, "Auction not found.", false, false);
         string? notOpen = NotOpenForBids(auction);

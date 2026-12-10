@@ -65,7 +65,7 @@ public sealed class BidHistoryTests(AuctionApiFixture fixture)
         Assert.Empty(json.RootElement.EnumerateArray());
     }
 
-    
+
     // Bid history for an auction that does not exist gives 404
     [Fact]
     public async Task BidHistoryMissingAuctionTest()

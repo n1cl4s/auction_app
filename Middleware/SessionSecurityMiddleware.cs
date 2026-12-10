@@ -24,7 +24,7 @@ public sealed class SessionSecurityMiddleware(RequestDelegate next)
             // Verify that the authentication session is still active.
             var isActive = AuthenticationSession.IsActive(context);
 
-                        // Reject deleted users, blocked users and revoked sessions.
+            // Reject deleted users, blocked users and revoked sessions.
             var reason = GetRejectionReason(user, sessionVersion, isActive);
             if (reason is not null)
             {

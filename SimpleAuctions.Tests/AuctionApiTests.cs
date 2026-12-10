@@ -22,7 +22,8 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         var request = new
         {
             name = auctionName,
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         };
 
         using var anonymousCreate = await client.PostAsJsonAsync("/api/auctions", request);
@@ -259,7 +260,8 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         using var blankName = await client.PostAsJsonAsync("/api/auctions", new
         {
             name = " ",
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         });
         Assert.Equal(HttpStatusCode.BadRequest, blankName.StatusCode);
 
@@ -282,18 +284,18 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
     [Fact]
     public async Task LowStartPriceTest()
     {
-    await fixture.ResetDatabaseAsync();
-    using var client = fixture.CreateClient();
-    await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
 
-    using var create = await client.PostAsJsonAsync("/api/auctions", new
-    {
-        name = "Volvo 240",
-        endTime = DateTimeOffset.UtcNow.AddDays(1),
-        startingPrice = 999m
-    });
+        using var create = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo 240",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 999m
+        });
 
-    Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
 
     [Fact]

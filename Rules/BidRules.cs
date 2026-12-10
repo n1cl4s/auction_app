@@ -8,13 +8,13 @@ public static class BidRules
     public static string? Validate(decimal amount, DateTimeOffset endTime, DateTimeOffset now, int sellerId, int buyerId, decimal? highestBid = null, decimal startPrice = 0)
     {
         if (highestBid is null && amount < startPrice)
-        return "First bid must be at least the start price.";
+            return "First bid must be at least the start price.";
 
         if (sellerId == buyerId)
-        return "You cannot bid on your own auction.";
+            return "You cannot bid on your own auction.";
 
         if (now >= endTime)
-        return "Auction has ended";
+            return "Auction has ended";
 
         string? amountError = ValidateAmount(amount);
         if (amountError is not null)

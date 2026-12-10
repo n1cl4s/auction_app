@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using MySqlConnector;
-using System. Text.Json;
+using System.Text.Json;
 
 namespace SimpleAuctions.Tests;
 
@@ -30,7 +30,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Created, buy.StatusCode);
     }
-        [Fact]
+    [Fact]
     public async Task OwnBuyNowTest()
     {
         await fixture.ResetDatabaseAsync();
@@ -51,7 +51,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, buy.StatusCode);
     }
 
-    
+
     [Fact]
     public async Task AlreadyBoughtTest()
     {
@@ -76,7 +76,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
 
-    
+
     [Fact]
     public async Task BuyNowLoginTest()
     {
@@ -99,7 +99,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.Unauthorized, buy.StatusCode);
     }
 
-    
+
     [Fact]
     public async Task MissingAuctionBuyNowTest()
     {
@@ -112,7 +112,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, buy.StatusCode);
     }
 
-        [Fact]
+    [Fact]
     public async Task NoBuyNowPriceTest()
     {
         await fixture.ResetDatabaseAsync();
@@ -135,7 +135,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
     }
 
 
-    
+
     [Fact]
     public async Task EndedAuctionBuyNowTest()
     {
@@ -166,7 +166,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
     }
 
-    
+
     // After buy now the auction is sold, so new bids should be rejected
     [Fact]
     public async Task BidAfterBuyNowTest()
@@ -194,7 +194,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
     }
 
-    
+
     // Buy now is only allowed while the highest bid is lower than the buy now price
     [Fact]
     public async Task BuyNowAfterHighBidTest()
@@ -222,7 +222,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
     }
 
-    
+
     // Two buyers at the same time: one gets 201, the other 409, never 500
     [Fact]
     public async Task ConcurrentBuyNowTest()
@@ -252,7 +252,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
     }
 
-    
+
     // After buy now the auction should show as ended with the buyer as winner
     [Fact]
     public async Task BuyNowWinnerTest()
@@ -282,7 +282,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.True(detailJson.RootElement.GetProperty("ended").GetBoolean());
         Assert.Equal(buyerId, detailJson.RootElement.GetProperty("winnerId").GetInt32());
     }
-    
+
     // Buy now on an auction that has not started is rejected
     [Fact]
     public async Task BuyNowBeforeStartTest()

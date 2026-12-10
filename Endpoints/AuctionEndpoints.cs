@@ -15,12 +15,12 @@ public static class AuctionEndpoints
             decimal? maxPrice, bool? active, string? sort, string? order, string? status,
             AuctionRepository repository) =>
                        {
-            if (!IsValidStatus(status))
-                return Results.BadRequest(new { message = "Status must be upcoming, active or closed." });
-            return Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status));
-        });
+                           if (!IsValidStatus(status))
+                               return Results.BadRequest(new { message = "Status must be upcoming, active or closed." });
+                           return Results.Ok(await repository.GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status));
+                       });
 
-            
+
         // Lists the logged in user's auctions (as seller)
         group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
         {
@@ -28,7 +28,7 @@ public static class AuctionEndpoints
             if (sellerId is null) return Results.Unauthorized();
             return Results.Ok(await repository.GetBySeller(sellerId.Value));
         });
-       
+
         // Lists auctions the logged in user has bid on
         group.MapGet("/bidded", async (HttpContext context, AuctionRepository repository) =>
         {
@@ -89,7 +89,7 @@ public static class AuctionEndpoints
         });
     }
 
-        // No status is fine (no filter), otherwise it must be one of the three
+    // No status is fine (no filter), otherwise it must be one of the three
     private static bool IsValidStatus(string? status) =>
         string.IsNullOrWhiteSpace(status)
         || status.Trim().ToLowerInvariant() is "upcoming" or "active" or "closed";

@@ -49,7 +49,7 @@ public sealed class AuctionResultTests(AuctionApiFixture fixture)
         Assert.Equal(bidderBId, json.RootElement.GetProperty("winnerId").GetInt32());
     }
 
-    
+
     // An ended auction without bids has no winner
     [Fact]
     public async Task NoBidsNoWinnerTest()
@@ -80,7 +80,7 @@ public sealed class AuctionResultTests(AuctionApiFixture fixture)
         Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("winnerId").ValueKind);
     }
 
-     // An ended auction with only one bid is won by that bidder
+    // An ended auction with only one bid is won by that bidder
     [Fact]
     public async Task OneBidWinsTest()
     {

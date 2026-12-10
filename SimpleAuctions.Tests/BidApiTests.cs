@@ -19,7 +19,8 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
         {
             name = $"Auction-{Guid.NewGuid():N}",
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         });
         Assert.Equal(HttpStatusCode.Created, auctionResponse.StatusCode);
         var auctionUrl = auctionResponse.Headers.Location!.ToString();
@@ -51,7 +52,8 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         using var create = await seller.PostAsJsonAsync("/api/auctions", new
         {
             name = $"Auction-{Guid.NewGuid():N}",
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         });
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
 
@@ -77,7 +79,8 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         using var create = await seller.PostAsJsonAsync("/api/auctions", new
         {
             name = $"Auction-{Guid.NewGuid():N}",
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         });
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
@@ -98,7 +101,8 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
         using var create = await seller.PostAsJsonAsync("/api/auctions", new
         {
             name = $"Auction-{Guid.NewGuid():N}",
-            endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
         });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
@@ -133,79 +137,82 @@ public sealed class BidApiTests(AuctionApiFixture fixture)
     }
 
     [Fact]
-public async Task OwnBidForbiddenTest()
-{
-    await fixture.ResetDatabaseAsync();
-    using var seller = fixture.CreateClient();
-    await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
-
-    var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+    public async Task OwnBidForbiddenTest()
     {
-        name = $"Auction-{Guid.NewGuid():N}",
-        endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
-    });
-    var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-    using var bid = await seller.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 100m });
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = $"Auction-{Guid.NewGuid():N}",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
 
-    Assert.Equal(HttpStatusCode.Forbidden, bid.StatusCode);
-}
+        using var bid = await seller.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 100m });
 
-[Fact]
-public async Task LowRaiseApiTest()
-{
-    await fixture.ResetDatabaseAsync();
-    using var seller = fixture.CreateClient();
-    using var buyer = fixture.CreateClient();
-    await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        Assert.Equal(HttpStatusCode.Forbidden, bid.StatusCode);
+    }
 
-    var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+    [Fact]
+    public async Task LowRaiseApiTest()
     {
-        name = $"Auction-{Guid.NewGuid():N}",
-        endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 1000m
-    });
-    var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
-    await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-    using var first = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 1000m });
-    Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = $"Auction-{Guid.NewGuid():N}",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
-    using var second = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 1999m });
-    Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
-}
+        using var first = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 1000m });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-[Fact]
-public async Task MissingAuctionBidTest()
-{
-    await fixture.ResetDatabaseAsync();
-    using var buyer = fixture.CreateClient();
-    await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        using var second = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 1999m });
+        Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
+    }
 
-    using var bid = await buyer.PostAsJsonAsync("/api/auctions/999999/bids", new { amount = 1000m });
-
-    Assert.Equal(HttpStatusCode.NotFound, bid.StatusCode);
-}
-
-[Fact]
-public async Task StartPriceApiTest()
-{
-    await fixture.ResetDatabaseAsync();
-    using var seller = fixture.CreateClient();
-    using var buyer = fixture.CreateClient();
-    await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
-
-    var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+    [Fact]
+    public async Task MissingAuctionBidTest()
     {
-        name = $"Auction-{Guid.NewGuid():N}",
-        endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
-    });
-    var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
-    await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+        await fixture.ResetDatabaseAsync();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
-    using var bid = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 4999m });
+        using var bid = await buyer.PostAsJsonAsync("/api/auctions/999999/bids", new { amount = 1000m });
 
-    Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
-}
+        Assert.Equal(HttpStatusCode.NotFound, bid.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartPriceApiTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+
+        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = $"Auction-{Guid.NewGuid():N}",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
+        });
+        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        using var bid = await buyer.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 4999m });
+
+        Assert.Equal(HttpStatusCode.BadRequest, bid.StatusCode);
+    }
 
 
     // A user can see the auctions they have bid on
@@ -234,7 +241,7 @@ public async Task StartPriceApiTest()
         Assert.Equal(auctionId, auction.GetProperty("id").GetInt32());
     }
 
-        // Ended auctions still show up in my bids
+    // Ended auctions still show up in my bids
     [Fact]
     public async Task MyBidsEndedTest()
     {
@@ -266,7 +273,7 @@ public async Task StartPriceApiTest()
         Assert.Equal(auctionId, auction.GetProperty("id").GetInt32());
     }
 
-      // Several bids on the same auction show it only once
+    // Several bids on the same auction show it only once
     [Fact]
     public async Task MyBidsOnlyOnceTest()
     {
@@ -293,7 +300,7 @@ public async Task StartPriceApiTest()
         Assert.Single(json.RootElement.EnumerateArray());
     }
 
-    
+
     // My bids requires login
     [Fact]
     public async Task MyBidsLoginTest()
@@ -306,7 +313,7 @@ public async Task StartPriceApiTest()
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    
+
     // Auctions where only someone else has bid are not in my list
     [Fact]
     public async Task MyBidsOnlyMineTest()
@@ -319,12 +326,16 @@ public async Task StartPriceApiTest()
 
         var mine = await seller.PostAsJsonAsync("/api/auctions", new
         {
-            name = "Volvo V70", endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
         });
         var mineId = int.Parse(mine.Headers.Location!.ToString().Split('/').Last());
         var others = await seller.PostAsJsonAsync("/api/auctions", new
         {
-            name = "Saab 900", endTime = DateTimeOffset.UtcNow.AddDays(1), startingPrice = 5000m
+            name = "Saab 900",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m
         });
         var othersId = int.Parse(others.Headers.Location!.ToString().Split('/').Last());
 
@@ -340,7 +351,7 @@ public async Task StartPriceApiTest()
         Assert.Equal(mineId, auction.GetProperty("id").GetInt32());
     }
 
-    
+
     // Four bids of the same amount at the same time: only one is accepted
     [Fact]
     public async Task ConcurrentBidsTest()
@@ -378,7 +389,7 @@ public async Task StartPriceApiTest()
         foreach (var b in bidders) b.Dispose();
     }
 
-    
+
     // A bid on an auction without starting price in the database is rejected
     [Fact]
     public async Task BidWithoutStartPriceTest()
@@ -413,7 +424,7 @@ public async Task StartPriceApiTest()
         Assert.Empty(json.RootElement.EnumerateArray());
     }
 
-    
+
     // A bid on an auction that has not started is rejected
     [Fact]
     public async Task BidBeforeStartTest()

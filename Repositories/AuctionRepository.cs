@@ -23,7 +23,7 @@ public class AuctionRepository(IConfiguration configuration)
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
 
-                string where = BuildFilters(command, search, transmission, fuelType, maxPrice, active, status);
+        string where = BuildFilters(command, search, transmission, fuelType, maxPrice, active, status);
         // Sort auctions
         string orderBy = SortColumn(sort);
         string direction = SortDirection(order);
@@ -174,7 +174,7 @@ public class AuctionRepository(IConfiguration configuration)
             carModel, modelYear, mileageKm, transmission, fuelType, description, color, startingPrice, buyNowPrice);
     }
 
-        // SQL condition for a status, an unknown status filters nothing
+    // SQL condition for a status, an unknown status filters nothing
     private static string StatusCondition(string status) => status.Trim().ToLowerInvariant() switch
     {
         "upcoming" => "start_time > @statusNow",
@@ -184,7 +184,7 @@ public class AuctionRepository(IConfiguration configuration)
     };
 
 
-        // Column to sort by, id if the sort is unknown
+    // Column to sort by, id if the sort is unknown
     private static string SortColumn(string? sort) => sort?.Trim().ToLowerInvariant() switch
     {
         "endtime" => "end_time",

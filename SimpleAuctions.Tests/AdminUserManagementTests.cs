@@ -503,7 +503,7 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.OK, newProfile.StatusCode);
     }
 
-    
+
     // Block and unblock give the right error codes for wrong input and wrong state
     [Fact]
     public async Task AdminBlockErrorsTest()

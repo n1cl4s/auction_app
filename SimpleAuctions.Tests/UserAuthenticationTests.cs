@@ -469,7 +469,7 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         Assert.NotEqual(oldCookie, newCookie);
     }
 
-    
+
     // A user can see their own profile, not someone else's, and must be logged in
     [Fact]
     public async Task ProfileOnlyForOwnUserTest()
@@ -505,7 +505,7 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.Unauthorized, notLoggedIn.StatusCode);
     }
 
-    
+
     // Registration is rejected for a used email (409) and for invalid input (400)
     [Theory]
     [InlineData("not-an-email", "TestPassword123!")]
@@ -530,7 +530,7 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
-    
+
     // Login is rejected for empty fields (400) and for an unknown user (401)
     [Fact]
     public async Task LoginRejectedTest()
