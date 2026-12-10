@@ -17,6 +17,12 @@ public static class DatabaseMigrator
         ("session_version", "INT NOT NULL DEFAULT 0")
     ];
 
+    // Defines the auction columns that were added after the first version.
+    private static readonly (string Name, string Definition)[] AuctionColumns =
+    [
+        ("start_time", "DATETIME(6) NOT NULL DEFAULT (UTC_TIMESTAMP(6)) COMMENT 'UTC'")
+    ];
+
     // Updates existing databases without removing stored data.
     public static async Task MigrateAsync(
         string connectionString)
@@ -30,6 +36,16 @@ public static class DatabaseMigrator
         {
             await EnsureColumnExistsAsync(
                 connection,
+                "users",
+                column.Name,
+                column.Definition);
+        }
+
+        foreach (var column in AuctionColumns)
+        {
+            await EnsureColumnExistsAsync(
+                connection,
+                "auctions",
                 column.Name,
                 column.Definition);
         }
@@ -37,22 +53,45 @@ public static class DatabaseMigrator
         await EnsureAuditLogsTableExistsAsync(connection);
     }
 
-    // Adds a column only when it is missing.
+    // Adds a column only when the table exists and the column is missing.
     private static async Task EnsureColumnExistsAsync(
         MySqlConnection connection,
+        string tableName,
         string columnName,
         string definition)
     {
+        await using var tableCommand = new MySqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = @tableName;
+            """,
+            connection);
+
+        tableCommand.Parameters.AddWithValue(
+            "@tableName", tableName);
+
+        var tableExists = Convert.ToInt32(
+            await tableCommand.ExecuteScalarAsync()) > 0;
+
+        if (!tableExists)
+        {
+            return;
+        }
+
         await using var checkCommand = new MySqlCommand(
             """
             SELECT COUNT(*)
             FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA = DATABASE()
-                AND TABLE_NAME = 'users'
+                AND TABLE_NAME = @tableName
                 AND COLUMN_NAME = @columnName;
             """,
             connection);
 
+        checkCommand.Parameters.AddWithValue(
+            "@tableName", tableName);
         checkCommand.Parameters.AddWithValue(
             "@columnName", columnName);
 
@@ -65,7 +104,7 @@ public static class DatabaseMigrator
         }
 
         await using var alterCommand = new MySqlCommand(
-            $"ALTER TABLE users ADD COLUMN `{columnName}` {definition};",
+            $"ALTER TABLE `{tableName}` ADD COLUMN `{columnName}` {definition};",
             connection);
 
         await alterCommand.ExecuteNonQueryAsync();

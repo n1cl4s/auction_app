@@ -81,6 +81,8 @@ The migration checks the existing `users` table and adds missing authentication 
 | `block_reason` | Reason for blocking |
 | `session_version` | Session invalidation |
 
+It also adds the `start_time` column to an existing `auctions` table. Old auctions get the current UTC time as start time, so they are active right away.
+
 The migration also creates the `audit_logs` table if it does not already exist.
 
 Existing user records and existing column values are preserved.
@@ -103,6 +105,7 @@ The test verifies:
 - Existing user data is preserved.
 - The audit log table is created.
 - Repeated application startup succeeds without duplicate columns.
+- An old `auctions` table gets `start_time`, and the old auction keeps its data.
 
 Run the migration test separately:
 

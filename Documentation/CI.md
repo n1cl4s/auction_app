@@ -9,8 +9,10 @@ The pipeline has 3 jobs:
 | Job | What it does |
 | --- | --- |
 | **Build and xUnit tests** | Builds the app, runs the dependency gate and runs all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
-| **Postman API tests (Newman)** | Starts a real MySQL and the API, then runs our Postman collection with Newman. Runs after the first job is green. |
+| **Postman API tests (Newman)** | Starts MySQL and the API, then runs the main API collection and the security folders with Newman. Runs after the first job is green. |
 | **Static analysis (CodeQL)** | GitHub's CodeQL checks the C# code for bugs and security problems. |
+
+For documentation-only pull requests, the Postman job is skipped; build, xUnit tests and CodeQL still run. Pushes to `dev` and `main` run all jobs.
 
 If one job fails, the PR gets a red cross and should not be merged.
 
@@ -36,7 +38,7 @@ The pipeline does not need any secrets right now. The MySQL databases in CI only
 ## How to check a PR
 
 1. Open the PR and click the **Checks** tab.
-2. All 3 jobs should have a green check.
+2. All applicable jobs should have a green check. The Postman job is skipped for documentation-only PRs.
 3. If something is red, click the job to read the log, or download the artifacts.
 
 ## Not done yet

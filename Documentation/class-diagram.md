@@ -402,6 +402,6 @@ The test server and MySQL container boxes represent test infrastructure, not add
 - [Auction API design](Design.md)
 - [Authentication and security](Security.md)
 - [Project README](../README.md)
-- [Test documentation](../Test.md)
-- [Database testing](../DatabaseTest.md)
+- [Test documentation](Test.md)
+- [Database testing](DatabaseTest.md)
 - [Postman tests](../postman/README.md)

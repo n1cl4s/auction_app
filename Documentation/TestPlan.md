@@ -2,14 +2,14 @@
 
 This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
 
-Last updated: 7 December 2026.
+Last updated: 9 December 2026.
 
 ## 1. What we test
 
 The API for an English (rising) car auction with buy now. The main parts are:
 
 - Users: register, log in, log out, sessions
-- Auctions: create, list, filter, sort, view, own auctions
+- Auctions: create, start time, list, filter (also by status), sort, view, own auctions, auctions I have bid on
 - Bids: the bid rules (see [README](../README.md#auction-rules))
 - Buy now
 - Admin: block and unblock users
@@ -23,7 +23,7 @@ We test the parts where a bug would hurt the most first.
 | --- | --- | --- | --- |
 | High | Wrong bid is accepted (too low, negative, own auction, after end time) | Wrong winner and wrong price | Unit tests on `BidRules`, API tests, Postman boundary tests |
 | High | User can do things without logging in, or as another user | Security | API tests (401/403), Postman, security collection |
-| High | Buy now and bids at the same time | Two winners or a crash | API tests for buy now, concurrent buy test |
+| High | Buy now and bids at the same time | Two winners or a crash | API tests for buy now, concurrent buy test, concurrent bid test |
 | Medium | Wrong data in the database | Lost or wrong auctions and bids | Integration tests against a real test database |
 | Medium | Wrong status or winner shown | Users see wrong result | API tests on `GET /api/auctions/{id}` |
 | Medium | Filter and sort give wrong list | Users cannot find auctions | API tests and Postman |
@@ -48,25 +48,51 @@ We test the parts where a bug would hurt the most first.
 - **Equivalence classes:** valid input, invalid input (negative, decimals, empty, missing) and not allowed (own auction, not logged in).
 - **Negative tests:** every rule has a test that checks the request is rejected with the right status code.
 
+### Shared quality assurance and development workflow
+
+This is a proposed workflow for the whole team. Use issues and pull requests to record who worked on each change; separate copies of the test plan for each member are not needed.
+
+1. **Explore and document:** understand the existing endpoint and its rules before changing it. Record manual observations, deviations and limitations in [ManualTesting.md](ManualTesting.md) or the relevant issue.
+2. **Plan small changes:** prioritize work by risk and value. Split a feature into small functional tasks with expected behavior and acceptance criteria; record the priority and ownership in the issue or board.
+3. **Develop new functionality test-first:** use the TDD cycle below, choosing unit, integration or API tests according to the behavior and risk.
+4. **Review and verify:** check the PR against its acceptance criteria, examine the assertions and relevant edge cases, and review the CI results. Run manual or exploratory checks when human judgement or a complete flow is useful. Coverage can show untested code but does not prove correctness.
+5. **Record evidence:** link the issue and tests in the PR, state which checks ran and their results, and note unresolved risks. Update the test plan or other documentation when behavior or coverage changes.
+
+For a bug fix, add a regression test that demonstrates the reported failure and verifies the fix. For test commands see [Test.md](Test.md); for CI checks and artifacts see [CI.md](CI.md).
+
+### Test-driven development (TDD) for new functionality
+
+For each small behavior:
+
+1. **Red:** write a focused test from the acceptance criteria. Run it and confirm it fails for the expected missing behavior, not because of a broken test or environment.
+2. **Green:** make the smallest implementation change that satisfies the test, then run it again and confirm it passes.
+3. **Refactor:** improve the code or test without changing behavior, and rerun the relevant tests.
+
+Repeat for the next behavior and run the relevant broader tests before review. Record the test and red/green results in the PR or issue when TDD was actually used. A test written after implementation is still useful, but should not be described as proof of test-first development.
+
 ### Automated tests today
 
 | Test file | Level | Tests |
 | --- | --- | --- |
 | `BidRulesTests.cs` | Unit | 9 |
 | `UserRoleTests.cs` | Unit | 2 |
+| `AdminEndpointsMockTests.cs` | Unit (Moq) | 4 |
+| `BadRequestExceptionHandlerTests.cs` | Unit | 1 |
 | `TestDatabaseTests.cs` | Integration | 2 |
-| `AuditLoggingTests.cs` | Integration / API | 8 |
 | `DatabaseMigrationTests.cs` | Integration | 1 |
-| `UserAuthenticationTests.cs` | API | 9 |
-| `AdminUserManagementTests.cs` | API | 8 |
+| `AuditLoggingTests.cs` | Integration / API | 8 |
+| `UserAuthenticationTests.cs` | API | 12 |
+| `AdminUserManagementTests.cs` | API | 9 |
 | `CsrfProtectionTests.cs` | API | 1 |
-| `AuctionApiTests.cs` | API | 12 |
-| `AuctionListingTests.cs` | API | 5 |
-| `BidApiTests.cs` | API | 6 |
-| `BuyNowApiTests.cs` | API | 11 |
-| **Total xUnit** | | **74 tests, 76 test runs** |
+| `AuctionApiTests.cs` | API | 13 |
+| `AuctionListingTests.cs` | API | 10 |
+| `AuctionResultTests.cs` | API | 3 |
+| `BidApiTests.cs` | API | 16 |
+| `BidHistoryTests.cs` | API | 3 |
+| `BuyNowApiTests.cs` | API | 12 |
+| **Total xUnit** | | **106 tests, 117 test runs** |
 
-Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 76.
+Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 117.
 
 Plus the Postman collections in [postman/](../postman/README.md). Numbers are for `dev` on the date above.
 
@@ -83,7 +109,7 @@ All users and data are made up. We use `@example.test` emails, which can never b
 
 ## 5. CI
 
-Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests, Postman tests (main collection and security collection) and CodeQL. A PR should not be merged if any check is red.
+Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gate, xUnit tests and CodeQL. Postman tests (main and security collections) also run, except for documentation-only PRs. CI makes a code coverage report (HTML and a short summary on the job page). A PR should not be merged if any required check fails.
 
 ## 6. Results
 
@@ -106,6 +132,9 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | 7 Dec | `dotnet test` locally after merging `dev` (mocks and coverage) | 94/94 passed |
 | 8 Dec | Exploratory Postman requests run with Newman against the manual-testing feature branch | 31/32 assertions passed; `99999999999` still returned 500. See [ManualTesting.md](ManualTesting.md#9-exploratory-collection-verification-8-december-2026). |
 | 8 Dec | Bid API and rule tests after the database-range fix | 24/24 passed, including `BidAmountsMustFitDatabaseRange`, which returned 500 before the fix. |
+| 8 Dec | Code coverage before and after PR #31 (tests for parts no test had run) | Lines 92% to 96%, branches 89.6% to 91% |
+| 8 Dec | PR #31: the code was broken on purpose for each new test | Every new test turned red, then green again when the code was restored |
+| 9 Dec | `dotnet test` locally on `dev` after PR #29 to #34 | 117/117 passed |
 
 ## 7. Problems found and what we did
 
@@ -118,7 +147,7 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | Buy now: auction still showed as ongoing | Code review of PR #15 | Code | Fixed so the buyer is the winner, test added |
 | Buy now possible when bids were higher | Code review of PR #15 | Missing rule | Rule added, test added |
 | CI warnings about old action versions | CI log | Pipeline | Updated action versions, 4 warnings to 0 |
-| Test name says "two decimal places" but rule is whole kronor | Review | Test | Not fixed yet |
+| Test name says "two decimal places" but rule is whole kronor. The test also sent 12.345 kr, which is below the starting price, so the whole kronor rule was never checked | Review | Test | Fixed in PR #24: renamed to `BidRequiresLoginAndWholeKronor` and the bid changed to 1000.5 kr, so only the whole kronor rule can reject it |
 | CI failed: "Lost connection to MySQL" before any test ran | CI log on PR #19 | Environment (MySQL reported healthy before it accepted TCP connections) | Added a "Wait for MySQL" step in CI |
 | Build failed in CI but worked locally: `SimpleAuctions.Database` not found | CI log on PR #18 | Environment (`.gitignore` ignored `Database/DatabaseMigrator.cs`, so it was never committed) | File committed, `.gitignore` updated |
 | Two people fixed the same CI problem at the same time | Merge conflict in `ci.yml` on PR #18 | Process | Kept one "Wait for MySQL" step. Lesson: tell the group before changing shared files |
@@ -126,6 +155,9 @@ Every pull request to `dev` runs the pipeline in [CI.md](CI.md): build, dependen
 | Buy now always gave `500` on `dev` | New Postman tests (folder "07 Buy now") | Code (PR #15 read the logged in user with `context.Session`, but PR #18 had removed sessions and added `AuthenticationSession`. Both PRs were green on their own, and the problem only showed after both were merged) | One line fixed in `BuyNowEndpoints.cs` (PR #23). Lesson: update the branch with the latest `dev` and run all tests before merging |
 | Bid with text (`"abc"`) gave `500` instead of `400` (D-1) | Manual and exploratory testing, 7 Dec | JSON conversion failed before the endpoint ran | Fixed with `BadRequestExceptionHandler`. Regression test `BidApiTests.MalformedBidAmountReturnsBadRequest` covers text and a number outside the .NET `decimal` range. |
 | Bid `99999999999` gave `500` instead of `400` (D-2) | Manual testing, 7 Dec; confirmed by Newman, 8 Dec | The value exceeds the MySQL `bids.amount` column's range | Fixed with a maximum bid check. `BidApiTests.BidAmountsMustFitDatabaseRange` checks rejection, persistence and the valid boundary. |
+| Auction without starting price accepted any bid, because a missing price was read as 0 kr | Review | Code | PR #29: the bid is rejected with `400`. Test `BidWithoutStartPriceTest` also checks that no bid was saved |
+| Two normal bids at the same moment were not locked against each other (listed as a risk in section 8) | Test plan review | Code | PR #27: only one bid is accepted when bids come at the same time, test added |
+| Blocking a user twice: the test stayed green when the check in `AdminEndpoints` was removed, because the SQL also stopped it | Intentional error in PR #31 | Test (too weak) | The test now also checks the error message `already blocked` |
 | Request without CSRF header seemed to give `201` (T-1) | Manual testing, 7 Dec | Test (error in the test script). Curl gives `400` as required | Script corrected in the notes, no code change |
 
 ### Intentional error (mutation check)
@@ -139,10 +171,8 @@ To check that our tests really protect the rules, we changed the minimum raise i
 ## 8. Not covered and remaining risks
 
 - **Mocking:** only `AdminEndpoints` uses a mocked repository (see [Test.md](Test.md#mocking)). Other endpoints are tested only against the real database, so some of their error paths are still uncovered.
-- **"Auctions I have bid on":** no endpoint yet, so it is not tested.
-- **Deploy:** the API is not deployed, so there are no tests against a cloud environment.
+- **Deploy:** a Dockerfile and a deploy workflow to Render are in progress, but not merged yet. Until then there are no tests against a cloud environment.
 - **Load and performance:** not tested.
-- **Bids at the exact same time:** buy now is protected, but two normal bids at the same moment are not locked against each other.
 - **Startup migrations at the same time:** `DatabaseMigrator` checks for a column and then adds it in two separate steps. If several API instances start against the same database at once, both may try to add the column and one can fail. Found by Sofia in the review of PR #18. Possible fix: use a MySQL lock or run migrations as one deployment step.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
 - **Exploratory collection:** TM-01 to TM-08 were run with Newman on 8 December using a temporary copy with role switches, a wait, and assertions. This does not replace a human exploratory run in Postman. D-2 was fixed afterwards and verified with an API regression test; the collection has not been rerun since the fix.
@@ -150,7 +180,7 @@ To check that our tests really protect the rules, we changed the minimum raise i
 
 ## 9. Requirement coverage
 
-Status of the assignment requirements on 7 December 2026, with later fixes noted.
+Status of the assignment requirements on 9 December 2026.
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
@@ -161,9 +191,9 @@ Status of the assignment requirements on 7 December 2026, with later fixes noted
 | What manual testing adds, and which cases to automate at which level | Done | [ManualTesting.md](ManualTesting.md) sections 6 and 7 |
 | Unit tests of rules and validation, with mocks or other test doubles | Done | Rules are covered by `BidRulesTests`. `AdminEndpointsMockTests` uses a Moq-mocked repository (see section 8). |
 | Integration tests with a real, separate, resettable test database | Done | Testcontainers MySQL 8.4, `ResetDatabaseAsync`, `TestDatabaseTests` |
-| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`. 94/94 passed locally after merging `dev`. |
+| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`, `AuctionResultTests`, `BidHistoryTests`. 117/117 passed locally on 9 December. |
 | Use the manual scripts as the basis for automation | Done | `MalformedBidAmountReturnsBadRequest` covers D-1 and an out-of-range JSON number. Other cases are mapped in [ManualTesting.md](ManualTesting.md) section 7 (some are still candidates). |
 | Analyze failed tests: code, test, data or environment, related to the requirements | Done | Section 7, column "Where was the error" |
 | Verify fixes with regression tests | Done | `MalformedBidAmountReturnsBadRequest` protects the JSON-conversion fix; `BidAmountsMustFitDatabaseRange` covers D-2 and the database boundary. |
-| Check with an intentional fault that a test detects it | Done | Mutation check in section 7 (PR #20): `MinRaiseTest` and `LowRaiseApiTest` caught it |
+| Check with an intentional fault that a test detects it | Done | Mutation check in section 7 (PR #20): `MinRaiseTest` and `LowRaiseApiTest` caught it. In PR #31 every new test was checked the same way |
 | Test plan: what and risks, manual vs automated and why, data and environment, results and limitations | Done | Sections 1 to 8 |

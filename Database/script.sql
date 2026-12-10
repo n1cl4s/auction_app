@@ -1,5 +1,5 @@
 
--- Kör med ett konto som får skapa databas/tabeller. Befintlig data raderas inte.
+-- Run with an account allowed to create databases and tables. Existing data is not deleted.
 CREATE DATABASE IF NOT EXISTS simple_auctions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE simple_auctions;
 
