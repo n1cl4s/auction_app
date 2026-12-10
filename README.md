@@ -28,6 +28,7 @@ More documentation (shared guides are in `Documentation/`; Postman-specific inst
 | [Documentation/TestPlan.md](Documentation/TestPlan.md) | Test strategy, quality assurance and test-driven development |
 | [Documentation/ManualTesting.md](Documentation/ManualTesting.md) | Manual and exploratory testing, observations and results |
 | [Documentation/CI.md](Documentation/CI.md) | CI checks and how to review their results |
+| [Documentation/DefinitionOfDone.md](Documentation/DefinitionOfDone.md) | Shared quality criteria for task completion and project delivery |
 | [Documentation/Test.md](Documentation/Test.md) | The automated tests |
 | [Documentation/DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
@@ -457,8 +458,8 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 - **Admin** can list, block and unblock users. Cancelling an auction as an administrator is not implemented.
 - **Login and scaling:** active session IDs and IP-based rate-limit counters are kept in application memory. A restart invalidates active sessions and resets rate-limit counters. Users must log in again. Account lockouts, administrator blocks and session versions remain in MySQL. Multiple API instances would need shared session storage and coordinated rate limiting.
 - **Security:** session ID rotation, CSRF protection, rate limiting and account lockout are implemented and covered by local tests. Deployment behind a reverse proxy requires careful configuration of trusted forwarded headers. Audit retention and monitoring remain future improvements.
-- **Testing and CI:** the updated automated Postman collections have passed locally in separate runs. The security collection still needs CI integration, and the exploratory collection requires manual verification.
-- **Database migration:** automatic authentication-related migrations require schema modification permissions. Concurrent migrations from multiple API instances are not coordinated; start one instance at a time when upgrading the database. A separate migration account is a future improvement.
+- **Testing and CI:** the updated automated Postman collections have passed locally in separate runs. The security collection is integrated into CI using Newman, with a 61-second pause before each folder to respect the login rate limit. The exploratory collection requires manual verification.
+- **Database migration:** automatic authentication-related migrations require schema modification permissions. Concurrent migrations from multiple API instances are serialized using a database-specific MySQL advisory lock (GET_LOCK), with a 30-second acquisition timeout. The lock is released using RELEASE_LOCK in a finally block on the same connection. A separate migration account is a future improvement.
 - **Mac:** AirPlay also uses port 5000. If you get `403 Forbidden` with an empty response and the header `Server: AirTunes`, turn off AirPlay Receiver in System Settings.
 
 ## Team

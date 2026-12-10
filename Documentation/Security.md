@@ -15,6 +15,9 @@ This document describes the security features of the MalmoCodeLab Auction API. F
 - Logging out revokes the current session and removes the authentication cookie.
 - Administrator access is checked against the current user record in the database, rather than a role stored in the session.
 - Login and user responses do not return password hashes.
+- Users can only access their own account profile.
+- Registration, login and profile user objects expose only the user ID and email address.
+- Blocked users cannot access their own profile using a previously authenticated session.
 
 ## Session ID rotation
 
@@ -234,6 +237,10 @@ Existing user records are preserved.
 
 The migration is designed to be idempotent, meaning that restarting the application does not attempt to add columns that already exist.
 
+To prevent race conditions during concurrent application startup, migrations are serialized using a database-specific MySQL advisory lock. The lock protects the complete migration operation, including column existence checks, schema changes and audit table creation.
+
+If the lock cannot be acquired within 30 seconds, application startup fails rather than continuing with an unprotected migration. The lock is released in a `finally` block.
+
 The configured database must already exist and contain the required base application schema.
 
 The database account requires the necessary permissions, including `ALTER` and `CREATE`, when automatic schema changes are needed.
@@ -260,11 +267,11 @@ Security-related integration tests are located under `SimpleAuctions.Tests/`.
 
 | Test file | Coverage |
 | --- | --- |
-| `UserAuthenticationTests.cs` | Authentication, authorization, login protection and session rotation |
+| `UserAuthenticationTests.cs` | Authentication, authorization, login protection, session rotation, password hashing, sensitive response data and blocked user profile protection |
 | `AdminUserManagementTests.cs` | Administrator operations, blocking and session revocation |
 | `AuditLoggingTests.cs` | Security audit database records |
 | `CsrfProtectionTests.cs` | Missing, invalid and valid CSRF tokens |
-| `DatabaseMigrationTests.cs` | Automatic schema upgrades, existing data preservation and repeated application startup |
+| `DatabaseMigrationTests.cs` | Automatic schema upgrades, existing data preservation, repeated application startup, concurrent migrations and advisory lock waiting |
 
 `CsrfTokenHandler.cs` automatically obtains and attaches CSRF tokens to unsafe requests in integration tests.
 
