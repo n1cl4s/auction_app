@@ -171,6 +171,8 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - Two tests caught it on two levels: `BidRulesTests.MinRaiseTest` (unit) and `BidApiTests.LowRaiseApiTest` (API, expected `400`, got `201`).
 - All other 58 tests passed, so the failure pointed straight at the changed rule.
 
+More intentional errors and bugs are listed in [TestLog.md](TestLog.md).
+
 ## 8. Not covered and remaining risks
 
 - **Mocking:** only `AdminEndpoints` uses a mocked repository (see [Test.md](Test.md#mocking)). Other endpoints are tested only against the real database, so some of their error paths are still uncovered.
