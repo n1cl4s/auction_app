@@ -54,13 +54,7 @@ public class AuctionRepository(IConfiguration configuration)
         
         if (status is not null)
         {
-            conditions.Add(status.Trim().ToLowerInvariant() switch
-            {
-                "upcoming" => "start_time > @statusNow",
-                "active" => "start_time <= @statusNow AND end_time > @statusNow",
-                "closed" => "end_time <= @statusNow",
-                _ => "1 = 1"
-            });
+            conditions.Add(StatusCondition(status));
             command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
         }
 
@@ -183,6 +177,16 @@ public class AuctionRepository(IConfiguration configuration)
             checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId,
             carModel, modelYear, mileageKm, transmission, fuelType, description, color, startingPrice, buyNowPrice);
     }
+
+        // SQL condition for a status, an unknown status filters nothing
+    private static string StatusCondition(string status) => status.Trim().ToLowerInvariant() switch
+    {
+        "upcoming" => "start_time > @statusNow",
+        "active" => "start_time <= @statusNow AND end_time > @statusNow",
+        "closed" => "end_time <= @statusNow",
+        _ => "1 = 1"
+    };
+
 
         // Column to sort by, id if the sort is unknown
     private static string SortColumn(string? sort) => sort?.Trim().ToLowerInvariant() switch
