@@ -670,4 +670,61 @@ public sealed class UserAuthenticationTests(AuctionApiFixture fixture)
         }
     }
 
+
+    [Fact]
+    public async Task BlockedUser_ShouldNotAccessOwnProfile()
+    {
+        // Arrange
+        await fixture.ResetDatabaseAsync();
+
+        using var userClient = fixture.CreateClient();
+        using var adminClient = fixture.CreateClient();
+
+        var userEmail = TestData.UniqueEmail();
+        var adminEmail = TestData.UniqueEmail();
+
+        await TestData.RegisterAndLoginAsync(
+            userClient, userEmail);
+
+        await TestData.RegisterAndLoginAsync(
+            adminClient, adminEmail);
+
+        using var scope = fixture.Services.CreateScope();
+
+        var repository = scope.ServiceProvider
+            .GetRequiredService<UserRepository>();
+
+        var user = await repository.GetByEmail(userEmail);
+        var admin = await repository.GetByEmail(adminEmail);
+
+        Assert.NotNull(user);
+        Assert.NotNull(admin);
+
+        Assert.True(
+            await repository.SetAdminAsync(admin.Id, true));
+
+        // Verify profile access before blocking.
+        using var initialProfile = await userClient.GetAsync(
+            $"/api/users/{user.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, initialProfile.StatusCode);
+
+        // Block the user and revoke the existing session.
+        Assert.True(await repository.BlockUserAsync(
+            user.Id, admin.Id, "Account protection regression test."));
+
+        // Act - Attempt to access the profile with the old session.
+        using var blockedProfile = await userClient.GetAsync(
+            $"/api/users/{user.Id}");
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            blockedProfile.StatusCode);
+
+        var body = await blockedProfile.Content.ReadAsStringAsync();
+
+        Assert.DoesNotContain(userEmail, body);
+    }
+
 }
