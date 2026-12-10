@@ -42,6 +42,7 @@ classDiagram
         +string Color
         +decimal StartingPrice
         +decimal BuyNowPrice
+        +DateTimeOffset StartTime
     }
 
     class Bid {
@@ -268,7 +269,7 @@ classDiagram
 | `Security/AuthenticationSession.cs` | Creates new session IDs, revokes previous client sessions, signs users out and checks active session IDs. |
 | `Middleware/SessionSecurityMiddleware.cs` | Checks the authenticated user, blocking status, session version and active session ID on incoming requests. |
 | `Middleware/CsrfProtectionMiddleware.cs` | Validates CSRF tokens and cookies for unsafe HTTP methods. |
-| `Database/DatabaseMigrator.cs` | Adds missing security columns and creates the audit log table during startup. |
+| `Database/DatabaseMigrator.cs` | Adds missing security columns, `auctions.start_time` and the audit log table during startup. |
 | `AuthEndpoints` | Handles login, logout and authentication checks. |
 | `AdminEndpoints` | Handles user listing, blocking and unblocking with administrator access checks. |
 | `UserRepository` | Stores account security state and applies security-related account updates in MySQL. |
@@ -339,7 +340,7 @@ The DTOs in `DTOs/` describe data sent to and from the API. The following table 
 | `CreateUserDto` | Register user | Email, Password |
 | `LoginDto` | Log in | Email, Password |
 | `UserResponseDto` | Response with user | Id, Email; never Password or PasswordHash |
-| `CreateAuctionDto` | Create auction | Name, EndTime, car fields, StartingPrice, BuyNowPrice |
+| `CreateAuctionDto` | Create auction | Name, StartTime (optional), EndTime, car fields, StartingPrice, BuyNowPrice |
 | `CreateBidDto` | Place bid | Amount |
 | `AuctionImageResponse` | Response with image info | Id, DisplayOrder, ContentType, Url |
 

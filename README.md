@@ -132,13 +132,13 @@ UPDATE simple_car_auctions.users SET is_admin = TRUE WHERE email = 'admin@exampl
 `Database/DatabaseMigrator.cs` runs automatically when the API starts, before it accepts requests.
 
 - Checks the existing `users` table and adds missing authentication and security columns: `is_admin`, `failed_login_attempts`, `lockout_end`, `is_blocked`, `blocked_at`, `blocked_by`, `block_reason` and `session_version`.
+- Adds the `start_time` column to an existing `auctions` table. Old auctions get the current UTC time, so they are active right away.
 - Creates the `audit_logs` table if it does not exist.
-- Preserves existing user data and values in columns that already exist.
+- Preserves existing data and values in columns that already exist.
 - Can be run repeatedly without adding duplicate columns or resetting existing values.
 
-The database and the base `users` table must already exist. For a new installation, first run `Database/car-auctions.sql` as described above. The migration only covers the authentication and security schema, not changes to the auction, bid or image tables.
+The database and the base tables must already exist. For a new installation, first run `Database/car-auctions.sql` as described above. The migration only covers the security columns, `auctions.start_time` and `audit_logs`. It does not create the car columns or the bid, image and buy now tables. The migration is tested in [Documentation/Test.md](Documentation/Test.md#automatic-database-migration).
 
-The previous manual SQL migration scripts are no longer required for these security updates. Do not apply them again after the automatic migration has added the columns. The migration is tested in [Documentation/Test.md](Documentation/Test.md#automatic-database-migration).
 ## Running the tests
 
 ### xUnit tests
@@ -184,7 +184,7 @@ All details are in [Documentation/AuctionRules.md](Documentation/AuctionRules.md
 - Unsafe requests (POST, PUT, PATCH, DELETE) need a CSRF token. See [CSRF protection for API clients](Documentation/Api.md#csrf-protection-for-api-clients).
 - Login is limited to five requests per IP address per minute (`429`). Five failed password attempts lock the account for 15 minutes.
 - Administrators can list, block and unblock users. Security events are saved in `audit_logs`.
-- Missing security columns are added automatically on startup. See [Database migration](#database-migration).
+- Missing security columns and `start_time` are added automatically on startup. See [Database migration](#database-migration).
 
 See [Documentation/Security.md](Documentation/Security.md) for implementation details and current limitations.
 
@@ -216,8 +216,8 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 | `Models/` | User, auction, bid, buy now and images |
 | `DTOs/` | Request and response data; passwords are accepted for authentication but are not returned |
 | `Database/` | SQL scripts, test data and sample images |
-| `Database/DatabaseMigrator.cs` | Automatic authentication and security schema migration on startup |
-| `Database/migrations/` | Previous manual security schema migration scripts (if retained) |
+| `Database/DatabaseMigrator.cs` | Automatic schema migration on startup (security columns, `start_time`, `audit_logs`) |
+| `Database/legacy-simple-auctions.sql` | Old schema from the original simple-auctions project. Not used by the API |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
 | `Documentation/` | Design, architecture and class diagram |

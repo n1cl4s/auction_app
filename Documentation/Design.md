@@ -267,17 +267,17 @@ The current application uses the [car-auction schema](../Database/car-auctions.s
 | Table | Responsibility |
 | --- | --- |
 | `users` | User accounts, password hashes, administrator privileges, failed login attempts, lockout information, blocking information and session versions. |
-| `auctions` | Auction details, seller, car information, starting price, optional Buy Now price and end time. |
+| `auctions` | Auction details, seller, car information, starting price, optional Buy Now price, start time and end time. |
 | `bids` | Bid amount, buyer, auction and creation time. |
 | `auction_images` | Auction image data and metadata. |
 | `buy_now_purchases` | Stored Buy Now purchase records. |
 | `audit_logs` | Authentication and security events. |
 
-The original [database script](../Database/script.sql) represents the earlier auction model.
+The old [legacy schema](../Database/legacy-simple-auctions.sql) from the original simple-auctions project is kept for reference only. The API does not use it.
 
 The current API exposes structured car-auction fields and supports image uploads and public image retrieval.
 
-Buy Now persistence is available in the repository. A public Buy Now endpoint is not documented as completed.
+Buy Now is available through `POST /api/auctions/{id}/buy-now`. Purchases are stored in `buy_now_purchases`. Bids and Buy Now are rejected before the auction's `start_time`.
 
 ### Database relationships
 
@@ -318,9 +318,11 @@ It adds missing columns to the `users` table:
 - `block_reason`
 - `session_version`
 
+It also adds the `start_time` column to an existing `auctions` table. Old auctions get the current UTC time, so they are active right away.
+
 The migration also creates the `audit_logs` table if it does not exist.
 
-Existing user data and existing column values are preserved.
+Existing data and existing column values are preserved.
 
 The migration is designed to be idempotent and can run repeatedly without creating duplicate columns.
 

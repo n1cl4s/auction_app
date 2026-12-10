@@ -167,11 +167,13 @@ public class AuctionRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@color", OrNull(color));
         command.Parameters.AddWithValue("@startingPrice", OrNull(startingPrice));
         command.Parameters.AddWithValue("@buyNowPrice", OrNull(buyNowPrice));
-        command.Parameters.AddWithValue("@start", (startTime ?? DateTimeOffset.UtcNow).UtcDateTime);
+        var savedStart = startTime ?? DateTimeOffset.UtcNow;
+        command.Parameters.AddWithValue("@start", savedStart.UtcDateTime);
         await command.ExecuteNonQueryAsync();
         return new Auction(
             checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId,
-            carModel, modelYear, mileageKm, transmission, fuelType, description, color, startingPrice, buyNowPrice);
+            carModel, modelYear, mileageKm, transmission, fuelType, description, color, startingPrice, buyNowPrice,
+            savedStart.ToUniversalTime());
     }
 
     // SQL condition for a status, an unknown status filters nothing
