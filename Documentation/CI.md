@@ -8,7 +8,7 @@ The pipeline has 3 jobs that check the code, and 1 job that deploys it:
 
 | Job | What it does |
 | --- | --- |
-| **Build and xUnit tests** | Builds the app, runs the dependency gate and runs all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
+| **Build and xUnit tests** | Checks changed lines for whitespace errors, builds the app, runs the dependency gate and all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
 | **Postman API tests (Newman)** | Starts MySQL and the API, then runs the main API collection and the security folders with Newman. Runs after the first job is green. |
 | **Static analysis (CodeQL)** | GitHub's CodeQL checks the C# code for bugs and security problems. |
 | **Deploy** | Deploys the API to Render. Only runs on a push to `main`, after the other 3 jobs are green. On pull requests and `dev` it is skipped. |
@@ -41,6 +41,8 @@ The 3 check jobs do not need any secrets. The deploy job needs the secrets `REND
 1. Open the PR and click the **Checks** tab.
 2. All applicable jobs should have a green check. The Postman job is skipped for documentation-only PRs.
 3. If something is red, click the job to read the log, or download the artifacts.
+
+The root `.editorconfig` sets shared indentation and whitespace conventions for editors. To check locally, run `git diff --check` before staging changes or `git diff --cached --check` after staging.
 
 ## Deployment
 
