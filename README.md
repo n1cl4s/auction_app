@@ -28,6 +28,7 @@ More documentation (shared guides are in `Documentation/`; Postman-specific inst
 | [Documentation/TestPlan.md](Documentation/TestPlan.md) | Test strategy, quality assurance and test-driven development |
 | [Documentation/ManualTesting.md](Documentation/ManualTesting.md) | Manual and exploratory testing, observations and results |
 | [Documentation/CI.md](Documentation/CI.md) | CI checks and how to review their results |
+| [Documentation/DefinitionOfDone.md](Documentation/DefinitionOfDone.md) | Shared quality criteria for task completion and project delivery |
 | [Documentation/Test.md](Documentation/Test.md) | The automated tests |
 | [Documentation/DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
