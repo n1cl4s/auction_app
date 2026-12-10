@@ -54,13 +54,7 @@ public class AuctionRepository(IConfiguration configuration)
         
         if (status is not null)
         {
-            conditions.Add(status.Trim().ToLowerInvariant() switch
-            {
-                "upcoming" => "start_time > @statusNow",
-                "active" => "start_time <= @statusNow AND end_time > @statusNow",
-                "closed" => "end_time <= @statusNow",
-                _ => "1 = 1"
-            });
+            conditions.Add(StatusCondition(status));
             command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
         }
 
@@ -68,16 +62,8 @@ public class AuctionRepository(IConfiguration configuration)
 
         string where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
         // Sort auctions
-        string orderBy = sort?.Trim().ToLowerInvariant() switch
-        {
-            "endtime" => "end_time",
-            "price" => "COALESCE((SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id), starting_price)",
-            "name" => "name",
-            "year" => "model_year",
-            "mileage" => "mileage_km",
-            _ => "id"
-        };
-        string direction = string.Equals(order, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+        string orderBy = SortColumn(sort);
+        string direction = SortDirection(order);
 
         command.CommandText = $"""
             SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
@@ -191,6 +177,31 @@ public class AuctionRepository(IConfiguration configuration)
             checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId,
             carModel, modelYear, mileageKm, transmission, fuelType, description, color, startingPrice, buyNowPrice);
     }
+
+        // SQL condition for a status, an unknown status filters nothing
+    private static string StatusCondition(string status) => status.Trim().ToLowerInvariant() switch
+    {
+        "upcoming" => "start_time > @statusNow",
+        "active" => "start_time <= @statusNow AND end_time > @statusNow",
+        "closed" => "end_time <= @statusNow",
+        _ => "1 = 1"
+    };
+
+
+        // Column to sort by, id if the sort is unknown
+    private static string SortColumn(string? sort) => sort?.Trim().ToLowerInvariant() switch
+    {
+        "endtime" => "end_time",
+        "price" => "COALESCE((SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id), starting_price)",
+        "name" => "name",
+        "year" => "model_year",
+        "mileage" => "mileage_km",
+        _ => "id"
+    };
+
+    // DESC only when order is "desc", otherwise ASC
+    private static string SortDirection(string? order) =>
+        string.Equals(order, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
 
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"), reader.GetString("name"),
