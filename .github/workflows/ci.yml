@@ -254,3 +254,9 @@ jobs:
           build-mode: none
 
       - uses: github/codeql-action/analyze@v4
+
+  deploy:
+      needs: [build-and-test, postman-tests, static-analysis]
+      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      uses: ./.github/workflows/deploy.yml
+      secrets: inherit

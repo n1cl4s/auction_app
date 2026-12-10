@@ -4,15 +4,16 @@ Our pipeline is in [.github/workflows/ci.yml](../.github/workflows/ci.yml). It r
 
 ## What it does
 
-The pipeline has 3 jobs:
+The pipeline has 3 jobs that check the code, and 1 job that deploys it:
 
 | Job | What it does |
 | --- | --- |
 | **Build and xUnit tests** | Builds the app, runs the dependency gate and runs all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
 | **Postman API tests (Newman)** | Starts MySQL and the API, then runs the main API collection and the security folders with Newman. Runs after the first job is green. |
 | **Static analysis (CodeQL)** | GitHub's CodeQL checks the C# code for bugs and security problems. |
+| **Deploy** | Deploys the API to Render. Only runs on a push to `main`, after the other 3 jobs are green. On pull requests and `dev` it is skipped. |
 
-For documentation-only pull requests, the Postman job is skipped; build, xUnit tests and CodeQL still run. Pushes to `dev` and `main` run all jobs.
+For documentation-only pull requests, the Postman job is skipped; build, xUnit tests and CodeQL still run. Pushes to `dev` and `main` run all 3 check jobs.
 
 If one job fails, the PR gets a red cross and should not be merged.
 
@@ -33,7 +34,7 @@ You find them under **Actions → the run → Artifacts**. CodeQL findings are u
 
 ## Secrets
 
-The pipeline does not need any secrets right now. The MySQL databases in CI only live while the job runs, and they use throwaway test passwords. Real passwords must never be in the code. Locally we use `dotnet user-secrets`.
+The 3 check jobs do not need any secrets. The deploy job needs the secrets `RENDER_DEPLOY_HOOK_URL` and `RENDER_API_KEY`, and the variables `RENDER_SERVICE_ID` and `API_HEALTH_URL`, in the GitHub settings. The MySQL databases in CI only live while the job runs, and they use throwaway test passwords. Real passwords must never be in the code. Locally we use `dotnet user-secrets`.
 
 ## How to check a PR
 
@@ -41,6 +42,8 @@ The pipeline does not need any secrets right now. The MySQL databases in CI only
 2. All applicable jobs should have a green check. The Postman job is skipped for documentation-only PRs.
 3. If something is red, click the job to read the log, or download the artifacts.
 
-## Not done yet
+## Deployment
 
-- **Deploy** to a cloud service after all checks pass. We have not chosen a cloud service yet.
+The API runs on Render: <https://auction-app-wdol.onrender.com>. Render builds it from the [Dockerfile](../Dockerfile).
+
+The deploy job uses [deploy.yml](../.github/workflows/deploy.yml). It tells Render to deploy the commit, waits until the new version is live and then checks that the health endpoint returns `200`.

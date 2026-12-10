@@ -271,7 +271,7 @@ See [postman/README.md](postman/README.md) for detailed test instructions, admin
 
 ## Deployed API
 
-> **TODO:** Add the address when the API is deployed.
+The API runs on Render: <https://auction-app-wdol.onrender.com>. Check that it answers at [/health](https://auction-app-wdol.onrender.com/health).
 
 ## Auction rules
 
