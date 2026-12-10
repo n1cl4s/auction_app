@@ -135,6 +135,7 @@ Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gat
 | 8 Dec | Code coverage before and after PR #31 (tests for parts no test had run) | Lines 92% to 96%, branches 89.6% to 91% |
 | 8 Dec | PR #31: the code was broken on purpose for each new test | Every new test turned red, then green again when the code was restored |
 | 9 Dec | `dotnet test` locally on `dev` after PR #29 to #34 | 117/117 passed |
+| 10 Dec | Code coverage on the PR #49 branch | Lines 97.4%, branches 95.8% in ReportGenerator, all tests passed. See [Test.md](Test.md#historical-code-coverage-results) |
 
 ## 7. Problems found and what we did
 
@@ -159,6 +160,8 @@ Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gat
 | Two normal bids at the same moment were not locked against each other (listed as a risk in section 8) | Test plan review | Code | PR #27: only one bid is accepted when bids come at the same time, test added |
 | Blocking a user twice: the test stayed green when the check in `AdminEndpoints` was removed, because the SQL also stopped it | Intentional error in PR #31 | Test (too weak) | The test now also checks the error message `already blocked` |
 | Request without CSRF header seemed to give `201` (T-1) | Manual testing, 7 Dec | Test (error in the test script). Curl gives `400` as required | Script corrected in the notes, no code change |
+| Wrong status in the filter, like `?status=closd`, was ignored and gave `200` with all auctions | Code coverage, 10 Dec (a line no test had run) | Code (missing validation) | PR #45: unknown status gives `400`. `InvalidStatusFilterTest` failed before the fix |
+| `GET /api/auth/csrf` gave `500` on Render, so nobody could register, log in, bid or buy there. All tests were green and `/health` gave `200` | Code coverage, 10 Dec (the production settings in `Program.cs` were never tested), then a request to Render | Environment. Probable cause: the CSRF cookie requires HTTPS, but Render forwards requests to the app as HTTP (the Render log was not checked) | Set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` in Render. The endpoint now gives `200`. `CsrfCookie_IsOnlySecureInProduction` (PR #49) tests the cookie in production mode, but it would not find a wrong setting in Render |
 
 ### Intentional error (mutation check)
 

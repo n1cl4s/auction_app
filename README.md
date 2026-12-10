@@ -464,8 +464,10 @@ Examples of how to upload images are in [AuctionImages.http](AuctionImages.http)
 
 ## Team
 
-> **TODO:** Write who did what.
-
 | Name | GitHub | What they did |
 | --- | --- | --- |
-| | | |
+| Alice Ahlquist | Chocolatesand14 | Admin role, login security (rate limiting, account lockout, sessions, CSRF), audit log and security tests |
+| Christoffer Nilsson | Mr-Christoffer | Own auctions, filtering and sorting, mock tests and the code coverage report |
+| hadi | hadibahaulddin | CI pipeline, Postman tests, test plan, class diagram and README |
+| Niclas Carlzon | n1cl4s | Bidding rules, buy now, start price, start time, status filter, my bids and deploy to Render |
+| Sofia Uhrbom | sofiauhrbom73 | Database, car data and images, integration tests, manual testing, design documentation and code formatting rules |

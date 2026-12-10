@@ -184,7 +184,9 @@ Percentages are taken from the reported `line-rate` and `branch-rate` values. Th
 
 The 6 December results contained 110 uncovered lines and 95 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
 
-The checked-in 6 December coverage report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). To see current coverage, collect it again. The checked-in report was generated with ReportGenerator:
+The checked-in coverage report is from 10 December 2026, measured on the PR #49 branch before the last merge of `dev`. All tests passed. ReportGenerator shows 97.4% line coverage (1700/1745) and 95.8% branch coverage (391/408). Do not compare the branch figure with the table above: ReportGenerator counts branches in a different way than the raw `branch-rate` value.
+
+The report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). To see current coverage, collect it again. The checked-in report was generated with ReportGenerator:
 
 ```bash
 reportgenerator -reports:"<path to coverage.cobertura.xml>" -targetdir:Documentation/coverage -reporttypes:"Html;MarkdownSummaryGithub"
