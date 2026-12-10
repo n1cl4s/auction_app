@@ -79,7 +79,7 @@ Repeat for the next behavior and run the relevant broader tests before review. R
 | `AdminEndpointsMockTests.cs` | Unit (Moq) | 4 |
 | `BadRequestExceptionHandlerTests.cs` | Unit | 1 |
 | `TestDatabaseTests.cs` | Integration | 2 |
-| `DatabaseMigrationTests.cs` | Integration | 1 |
+| `DatabaseMigrationTests.cs` | Integration | 4 |
 | `AuditLoggingTests.cs` | Integration / API | 8 |
 | `UserAuthenticationTests.cs` | API | 12 |
 | `AdminUserManagementTests.cs` | API | 9 |
