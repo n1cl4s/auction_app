@@ -1,6 +1,6 @@
-# Test log: bids, buy now and auctions
+# Test log - Niclas
 
-Bugs we found, intentional errors and test cases. The test plan is in [TestPlan.md](TestPlan.md).
+Test log by Niclas Carlzon for bids, buy now and auctions. The group's test plan is in [TestPlan.md](TestPlan.md).
 
 ## 1. Bugs found
 

@@ -171,7 +171,7 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - Two tests caught it on two levels: `BidRulesTests.MinRaiseTest` (unit) and `BidApiTests.LowRaiseApiTest` (API, expected `400`, got `201`).
 - All other 58 tests passed, so the failure pointed straight at the changed rule.
 
-More intentional errors and bugs are listed in [TestLog.md](TestLog.md).
+More intentional errors and bugs are listed in [TestLog-Niclas.md](TestLog-Niclas.md).
 
 ## 8. Not covered and remaining risks
 
