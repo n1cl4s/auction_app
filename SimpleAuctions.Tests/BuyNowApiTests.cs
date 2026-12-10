@@ -252,6 +252,59 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
     }
 
+    // Both buyers see the car as free, but the first one is saved before the second
+    [Fact]
+    public async Task BuyNowTooLateTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer1 = fixture.CreateClient();
+        using var buyer2 = fixture.CreateClient();
+        var buyer1Email = TestData.UniqueEmail();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer1, buyer1Email);
+        await TestData.RegisterAndLoginAsync(buyer2, TestData.UniqueEmail());
+
+        using var create = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice = 8000m
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
+
+        // Buyer 1 buys the car, but the purchase is not finished yet
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var insert = new MySqlCommand("""
+            INSERT INTO buy_now_purchases (auction_id, buyer_id, price, purchased_at)
+            SELECT @auction, id, 8000, UTC_TIMESTAMP(6) FROM users WHERE email = @email;
+            """, connection, transaction);
+        insert.Parameters.AddWithValue("@auction", auctionId);
+        insert.Parameters.AddWithValue("@email", buyer1Email);
+        Assert.Equal(1, await insert.ExecuteNonQueryAsync());
+
+        // Buyer 2 tries to buy the same car and has to wait
+        var purchase = buyer2.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        await using var waiting = new MySqlCommand(
+            "SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state = 'LOCK WAIT';",
+            connection, transaction);
+        var isWaiting = false;
+        for (var i = 0; i < 100 && !isWaiting; i++)
+        {
+            await Task.Delay(100);
+            isWaiting = Convert.ToInt32(await waiting.ExecuteScalarAsync()) > 0;
+        }
+        Assert.True(isWaiting);
+
+        // Buyer 1 is finished, so buyer 2 is too late
+        await transaction.CommitAsync();
+        using var response = await purchase;
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
 
     // After buy now the auction should show as ended with the buyer as winner
     [Fact]
