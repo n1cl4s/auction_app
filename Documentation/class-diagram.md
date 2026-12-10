@@ -2,7 +2,7 @@
 
 These are the class diagrams for the auction API. They are drawn with [Mermaid](https://mermaid.js.org/), so GitHub renders them directly. If the code changes, update the diagrams in this file.
 
-The diagrams are based on the previous `dev` documentation from 1 December 2026 and the authentication and security changes on `feature-auth` on 2 December 2026. They describe the current working branch, not a confirmed merge into `dev`.
+The diagrams were last updated on 10 December 2026.
 
 The diagrams show the main responsibilities and dependencies. Method signatures are simplified, and not every private member, nullable type or asynchronous return type is shown.
 
@@ -31,6 +31,7 @@ classDiagram
     class Auction {
         +int Id
         +string Name
+        +DateTimeOffset StartTime
         +DateTimeOffset EndTime
         +int SellerId
         +string CarModel
@@ -77,7 +78,7 @@ classDiagram
 
 - The models are records that represent data. Relationships use IDs such as `SellerId` and `AuctionId`, not navigation objects, because data is read directly using SQL.
 - The user model includes administrator privileges, failed login attempts, lockout information, blocking information and a session version. The security members are shown without CLR types to keep the diagram independent of unverified type and nullability details.
-- In `Auction`, fields after `SellerId` can be nullable in the model. The API requires a starting price when creating an auction.
+- In `Auction`, the start time and the fields after `SellerId` can be nullable in the model. The API requires a starting price when creating an auction.
 - An auction can only have one Buy Now purchase record, which is why the relationship is `0..1`.
 - `ended`, `currentPrice` and `winnerId` are calculated rather than stored as separate auction columns.
 - Password hashes belong to the stored user model and must not be included in API user responses.
@@ -131,6 +132,13 @@ classDiagram
         <<static>>
         +MapAuctionImageEndpoints(app)
     }
+    class BuyNowEndpoints {
+        <<static>>
+        +MapBuyNowEndpoints(app)
+    }
+    class IUserRepository {
+        <<interface>>
+    }
 
     class UserRepository {
         +GetByEmail(email) User
@@ -144,10 +152,11 @@ classDiagram
         +UnblockUserAsync()
     }
     class AuctionRepository {
-        +GetAll(search, transmission, fuelType, maxPrice, active, sort, order) List~Auction~
+        +GetAll(search, transmission, fuelType, maxPrice, active, sort, order, status) List~Auction~
         +GetBySeller(sellerId) List~Auction~
+        +GetByBidder(bidderId) List~Auction~
         +GetById(id) Auction
-        +Create(name, endTime, sellerId, carDetails, startingPrice, buyNowPrice) Auction
+        +Create(name, endTime, sellerId, carDetails, startingPrice, buyNowPrice, startTime) Auction
     }
     class BidRepository {
         +GetByAuction(auctionId) List~Bid~
@@ -173,9 +182,14 @@ classDiagram
 
     UserEndpoints ..> UserRepository
     AuthEndpoints ..> UserRepository
-    AdminEndpoints ..> UserRepository
+    AdminEndpoints ..> IUserRepository
+    IUserRepository <|.. UserRepository
     AuctionEndpoints ..> AuctionRepository
     AuctionEndpoints ..> BidRepository
+    AuctionEndpoints ..> BuyNowPurchaseRepository
+    BuyNowEndpoints ..> AuctionRepository
+    BuyNowEndpoints ..> BidRepository
+    BuyNowEndpoints ..> BuyNowPurchaseRepository
     BidEndpoints ..> AuctionRepository
     BidEndpoints ..> BidRepository
     AuctionImageEndpoints ..> AuctionRepository
@@ -187,6 +201,7 @@ classDiagram
     AuctionEndpoints ..> AuthenticationSession
     BidEndpoints ..> AuthenticationSession
     AuctionImageEndpoints ..> AuthenticationSession
+    BuyNowEndpoints ..> AuthenticationSession
 ```
 
 **Good to know**
@@ -194,10 +209,10 @@ classDiagram
 - The dashed arrow means "uses" or "depends on".
 - The endpoint classes are static and register routes in `Program.cs`. Request handling is implemented in the registered handlers.
 - Repositories are configured with dependency injection and use the database connection string.
-- `BidRepository.Create` gets the auction and highest bid, and uses `BidRules.Validate` to validate the bid. Validation returns an error message or `null` when the bid is valid.
+- `BidRepository.Create` locks the auction, gets the highest bid, and uses `BidRules.Validate` to validate the bid. Validation returns an error message or `null` when the bid is valid.
 - `BidResult` represents the result of creating a bid, including the bid, an error message and the `Found` and `Forbidden` flags.
 - The `UserRepository` manages login failures, lockouts, administrator user listings and blocking operations. Security method parameters and return types are omitted in this overview; refer to the implementation for exact signatures.
-- The `BuyNowPurchaseRepository` is retained from the original diagram. A public Buy Now endpoint has not been verified as part of these security changes.
+- `BuyNowEndpoints` handles `POST /api/auctions/{id}/buy-now` and saves the purchase with `BuyNowPurchaseRepository`.
 
 ## 3. Authentication and security classes
 
@@ -268,7 +283,7 @@ classDiagram
 | `Security/AuthenticationSession.cs` | Creates new session IDs, revokes previous client sessions, signs users out and checks active session IDs. |
 | `Middleware/SessionSecurityMiddleware.cs` | Checks the authenticated user, blocking status, session version and active session ID on incoming requests. |
 | `Middleware/CsrfProtectionMiddleware.cs` | Validates CSRF tokens and cookies for unsafe HTTP methods. |
-| `Database/DatabaseMigrator.cs` | Adds missing security columns and creates the audit log table during startup. |
+| `Database/DatabaseMigrator.cs` | Adds missing security columns and `start_time`, and creates the audit log table during startup. |
 | `AuthEndpoints` | Handles login, logout and authentication checks. |
 | `AdminEndpoints` | Handles user listing, blocking and unblocking with administrator access checks. |
 | `UserRepository` | Stores account security state and applies security-related account updates in MySQL. |
@@ -339,7 +354,7 @@ The DTOs in `DTOs/` describe data sent to and from the API. The following table 
 | `CreateUserDto` | Register user | Email, Password |
 | `LoginDto` | Log in | Email, Password |
 | `UserResponseDto` | Response with user | Id, Email; never Password or PasswordHash |
-| `CreateAuctionDto` | Create auction | Name, EndTime, car fields, StartingPrice, BuyNowPrice |
+| `CreateAuctionDto` | Create auction | Name, StartTime, EndTime, car fields, StartingPrice, BuyNowPrice |
 | `CreateBidDto` | Place bid | Amount |
 | `AuctionImageResponse` | Response with image info | Id, DisplayOrder, ContentType, Url |
 
