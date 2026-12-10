@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Simple Auctions - Utforskande",
-    "description": "Utforskande, manuell testning av bilauktions-API:t. Använd Send för ett anrop i taget. Kör Setup för att registrera två testkonton och skapa en auktion som säljare. Växla mellan säljare och köpare via Setup enligt instruktionerna i varje mapp. Postman använder den senaste inloggade sessionen. Cookies måste vara aktiverade. CSRF-token hämtas automatiskt före varje skrivande anrop. API:t tillåter fem inloggningsanrop per minut och IP; låt 61 sekunder gå utan inloggningsanrop om gränsen nås. Använd endast en lokal testdatabas. Samlingen är inte avsedd för en automatisk Newman-körning i sin helhet.",
+    "name": "Simple Auctions - Exploratory",
+    "description": "Manual exploratory testing of the car auction API. Use Send for one request at a time. Run Setup to register two test accounts and create an auction as the seller. Switch between seller and buyer through Setup as instructed in each folder. Postman uses the most recently logged-in session. Cookies must be enabled. A CSRF token is retrieved automatically before each state-changing request. The API allows five login requests per minute per IP; wait 61 seconds without login requests if the limit is reached. Use only a local test database. The collection is not intended to be run in full automatically with Newman.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -47,7 +47,7 @@
       "name": "00 - Setup",
       "item": [
         {
-          "name": "Registrera säljare",
+          "name": "Register seller",
           "request": {
             "method": "POST",
             "header": [
@@ -69,7 +69,7 @@
           }
         },
         {
-          "name": "Registrera köpare",
+          "name": "Register buyer",
           "request": {
             "method": "POST",
             "header": [
@@ -91,7 +91,7 @@
           }
         },
         {
-          "name": "Login säljare",
+          "name": "Log in as seller",
           "request": {
             "method": "POST",
             "header": [
@@ -113,7 +113,7 @@
           }
         },
         {
-          "name": "Skapa auktion (som säljare)",
+          "name": "Create auction (as seller)",
           "event": [
             {
               "listen": "test",
@@ -140,7 +140,7 @@
             "url": "{{baseUrl}}/api/auctions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 - Utforskande\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Exploratory\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -150,21 +150,21 @@
           }
         },
         {
-          "name": "Visa auktion",
+          "name": "View auction",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
           }
         },
         {
-          "name": "Lista auktioner",
+          "name": "List auctions",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/auctions"
           }
         },
         {
-          "name": "Login köpare",
+          "name": "Log in as buyer",
           "request": {
             "method": "POST",
             "header": [
@@ -186,27 +186,27 @@
           }
         },
         {
-          "name": "Vem är inloggad?",
+          "name": "Who is logged in?",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
         {
-          "name": "Logga ut",
+          "name": "Log out",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/auth/login"
           }
         }
       ],
-      "description": "Registrera säljare och köpare (201; 409 om samma testkonto redan finns). Logga in som säljare, skapa auktionen (201), visa och lista den. Logga sedan in som köpare vid behov. Logga ut endast när du vill avsluta sessionen. För en ny uppsättning testkonton, rensa exploratoryRunId, auctionId och shortAuctionId i samlingens variabler och kör Setup igen."
+      "description": "Register the seller and buyer (201; 409 if the same test account already exists). Log in as the seller, create the auction (201), view it and list auctions. Then log in as the buyer when needed. Log out only when you want to end the session. For a new set of test accounts, clear exploratoryRunId, auctionId and shortAuctionId in the collection variables and run Setup again."
     },
     {
-      "name": "TM-01 Dubblett av auktion (som säljare)",
+      "name": "TM-01 Duplicate auction (as seller)",
       "item": [
         {
-          "name": "Skapa auktion 1",
+          "name": "Create auction 1",
           "request": {
             "method": "POST",
             "header": [
@@ -218,7 +218,7 @@
             "url": "{{baseUrl}}/api/auctions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 - Dubblett\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Duplicate\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -228,7 +228,7 @@
           }
         },
         {
-          "name": "Skapa auktion 2 (identisk)",
+          "name": "Create auction 2 (identical)",
           "request": {
             "method": "POST",
             "header": [
@@ -240,7 +240,7 @@
             "url": "{{baseUrl}}/api/auctions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 - Dubblett\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Duplicate\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -250,20 +250,20 @@
           }
         },
         {
-          "name": "Lista auktioner",
+          "name": "List auctions",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/auctions"
           }
         }
       ],
-      "description": "Logga in som säljare via Setup. Skapa två identiska auktioner och observera om båda accepteras eller om en dubblett nekas; detta är en utforskande kontroll."
+      "description": "Log in as the seller through Setup. Create two identical auctions and observe whether both are accepted or a duplicate is rejected; this is an exploratory check."
     },
     {
-      "name": "TM-02..05 Felaktiga bud (som köpare)",
+      "name": "TM-02..05 Invalid bids (as buyer)",
       "item": [
         {
-          "name": "TM-02 Bud 0 kr",
+          "name": "TM-02 Bid 0 kr",
           "request": {
             "method": "POST",
             "header": [
@@ -285,7 +285,7 @@
           }
         },
         {
-          "name": "TM-03 Negativt bud",
+          "name": "TM-03 Negative bid",
           "request": {
             "method": "POST",
             "header": [
@@ -307,7 +307,7 @@
           }
         },
         {
-          "name": "TM-04 steg 1: Bud 1000",
+          "name": "TM-04 step 1: Bid 1000",
           "request": {
             "method": "POST",
             "header": [
@@ -329,7 +329,7 @@
           }
         },
         {
-          "name": "TM-04 steg 2: Lägre bud 900",
+          "name": "TM-04 step 2: Lower bid 900",
           "request": {
             "method": "POST",
             "header": [
@@ -351,7 +351,7 @@
           }
         },
         {
-          "name": "TM-05 Lika bud 1000",
+          "name": "TM-05 Equal bid 1000",
           "request": {
             "method": "POST",
             "header": [
@@ -373,20 +373,20 @@
           }
         },
         {
-          "name": "Visa auktion (kolla currentPrice och bids)",
+          "name": "View auction (check currentPrice and bids)",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
           }
         }
       ],
-      "description": "Logga in som köpare via Setup. Använd en ny auktion från Setup med startpris 1000 kr och utan tidigare bud. Bud 0 och negativa bud ska nekas. Första budet 1000 kr ska kunna accepteras, därefter ska ett lägre eller lika stort bud nekas."
+      "description": "Log in as the buyer through Setup. Use a new auction from Setup with a starting price of 1000 kr and no previous bids. Zero and negative bids should be rejected. The first bid of 1000 kr should be accepted; a lower or equal bid should then be rejected."
     },
     {
-      "name": "TM-06 Bud på egen auktion (som säljare)",
+      "name": "TM-06 Bid on own auction (as seller)",
       "item": [
         {
-          "name": "Bud 2000 som säljaren",
+          "name": "Bid 2000 as seller",
           "request": {
             "method": "POST",
             "header": [
@@ -408,13 +408,13 @@
           }
         }
       ],
-      "description": "Logga in som säljaren som skapade auctionId via Setup. Ett annars giltigt bud på egen auktion ska nekas med 403."
+      "description": "Log in as the seller who created auctionId through Setup. An otherwise valid bid on the seller's own auction should be rejected with 403."
     },
     {
-      "name": "TM-07 Bud efter sluttid",
+      "name": "TM-07 Bid after end time",
       "item": [
         {
-          "name": "Steg 1: Skapa kort auktion (som säljare, sluttid om 2 min)",
+          "name": "Step 1: Create short auction (as seller, ends in 2 minutes)",
           "event": [
             {
               "listen": "prerequest",
@@ -451,7 +451,7 @@
             "url": "{{baseUrl}}/api/auctions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Volvo PV444 - Kort auktion\",\n  \"endTime\": \"{{shortEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Short auction\",\n  \"endTime\": \"{{shortEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -461,7 +461,7 @@
           }
         },
         {
-          "name": "Steg 2: Bud 1000 innan sluttid (som köpare)",
+          "name": "Step 2: Bid 1000 before end time (as buyer)",
           "request": {
             "method": "POST",
             "header": [
@@ -483,7 +483,7 @@
           }
         },
         {
-          "name": "Steg 4: Bud 2000 EFTER sluttid (vänta tills shortEndTime passerat)",
+          "name": "Step 4: Bid 2000 AFTER end time (wait until shortEndTime has passed)",
           "request": {
             "method": "POST",
             "header": [
@@ -505,27 +505,27 @@
           }
         },
         {
-          "name": "Steg 5: Visa auktion (kolla ended och winnerId)",
+          "name": "Step 5: View auction (check ended and winnerId)",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}"
           }
         }
       ],
-      "description": "Logga in som säljare och skapa den korta auktionen. Byt till köpare via Setup och lägg första budet innan sluttid. Vänta tills shortEndTime har passerat (två minuter från skapandet) innan nästa bud. Budet efter sluttid ska nekas. Om tiden hinner passera före första budet, skapa en ny kort auktion."
+      "description": "Log in as the seller and create the short auction. Switch to the buyer through Setup and place the first bid before the end time. Wait until shortEndTime has passed (two minutes after creation) before placing the next bid. The bid after the end time should be rejected. If time runs out before the first bid, create a new short auction."
     },
     {
-      "name": "TM-08 Bud utan inloggning",
+      "name": "TM-08 Bid without login",
       "item": [
         {
-          "name": "Logga ut",
+          "name": "Log out",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
         {
-          "name": "Bud 1000 utan inloggning",
+          "name": "Bid 1000 without login",
           "request": {
             "method": "POST",
             "header": [
@@ -547,13 +547,13 @@
           }
         }
       ],
-      "description": "Logga ut innan budet skickas. Bud utan autentiserad session ska nekas med 401, även om CSRF-token är giltig."
+      "description": "Log out before sending the bid. A bid without an authenticated session should be rejected with 401, even if the CSRF token is valid."
     },
     {
-      "name": "Gränsvärden (som köpare)",
+      "name": "Boundary values (as buyer)",
       "item": [
         {
-          "name": "Bud 0.01",
+          "name": "Bid 0.01",
           "request": {
             "method": "POST",
             "header": [
@@ -575,7 +575,7 @@
           }
         },
         {
-          "name": "Bud med tre decimaler 500.999",
+          "name": "Bid with three decimal places 500.999",
           "request": {
             "method": "POST",
             "header": [
@@ -597,7 +597,7 @@
           }
         },
         {
-          "name": "Bud med text abc",
+          "name": "Bid with text abc",
           "request": {
             "method": "POST",
             "header": [
@@ -619,7 +619,7 @@
           }
         },
         {
-          "name": "Bud utan amount",
+          "name": "Bid without amount",
           "request": {
             "method": "POST",
             "header": [
@@ -641,7 +641,7 @@
           }
         },
         {
-          "name": "Bud väldigt stort 99999999999",
+          "name": "Very large bid 99999999999",
           "request": {
             "method": "POST",
             "header": [
@@ -663,7 +663,7 @@
           }
         }
       ],
-      "description": "Logga in som köpare via Setup igen. Utforska ogiltiga belopp, decimaler och mycket stora belopp. Observera svarskod, meddelande och om auktionens tillstånd ändras. Kör det stora budet sist eftersom ett giltigt bud kan påverka fortsatta tester."
+      "description": "Log in as the buyer through Setup again. Explore invalid amounts, decimal amounts and very large amounts. Observe the response code, message and whether the auction's state changes. Run the large bid last because a valid bid can affect subsequent tests."
     }
   ],
   "event": [

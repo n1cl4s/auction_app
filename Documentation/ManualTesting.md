@@ -13,7 +13,7 @@ Executed: 7 December 2026.
 | Reset | `docker compose --env-file .env.manual -f compose.manual.yaml -p auction-manual down -v`, then `up -d --wait` |
 | Sample data | `bash scripts/seed-manual-auctions.sh SELLER_ID` adds 11 auctions with images |
 | Users | A new seller and buyer are registered for each run (`seller<time>@example.com`, `buyer<time>@example.com`, password `Manual-Test-123!`) |
-| Tools | Requests sent to the API with a script, Postman collection `postman/simple-auctions-utforskande.postman_collection.json` (TM-01 to TM-08) as the basis for the cases |
+| Tools | Requests sent to the API with a script, Postman collection `postman/simple-auctions-exploratory.postman_collection.json` (TM-01 to TM-08) as the basis for the cases |
 
 Note: all cases in section 4 were sent against the running API and the actual HTTP status was recorded. Responses were checked for status code only; response bodies were checked by hand for the deviations in section 5.
 
@@ -220,7 +220,7 @@ All commands are for bash (Git Bash on Windows, macOS, Linux) and run from the r
      -d '{"email":"manual-seller@example.com","password":"Manual-Test-123!"}' http://localhost:5055/api/users
    bash scripts/seed-manual-auctions.sh 1
    ```
-5. Run the requests in section 4 (for example with `curl` as above, or import the Postman collection `simple-auctions-utforskande.postman_collection.json`). Wait 61 seconds between login series because of the login rate limit.
+5. Run the requests in section 4 (for example with `curl` as above, or import the Postman collection `simple-auctions-exploratory.postman_collection.json`). Wait 61 seconds between login series because of the login rate limit.
 6. Write the actual result in the table and set PASS or DEVIATION.
 
 Reset to a clean database:

@@ -19,7 +19,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 - [Not done yet and risks](#not-done-yet-and-risks)
 - [Team](#team)
 
-More documents:
+More documentation (shared guides are in `Documentation/`; Postman-specific instructions are next to the collections):
 
 | File | What it is about |
 | --- | --- |
@@ -28,8 +28,8 @@ More documents:
 | [Documentation/TestPlan.md](Documentation/TestPlan.md) | Test strategy, quality assurance and test-driven development |
 | [Documentation/ManualTesting.md](Documentation/ManualTesting.md) | Manual and exploratory testing, observations and results |
 | [Documentation/CI.md](Documentation/CI.md) | CI checks and how to review their results |
-| [Test.md](Documentation/Test.md) | The automated tests |
-| [DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
+| [Documentation/Test.md](Documentation/Test.md) | The automated tests |
+| [Documentation/DatabaseTest.md](Documentation/DatabaseTest.md) | Sample cars and images for the test database |
 | [postman/README.md](postman/README.md) | Our Postman tests and how to run them |
 | [Documentation/Security.md](Documentation/Security.md) | Authentication and security features |
 

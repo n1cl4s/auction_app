@@ -70,7 +70,7 @@ The tests check behavior that is currently implemented:
 2. **Creating and reading an auction:** An anonymous request is rejected, while a logged-in seller can create an auction. The auction can then be retrieved and appears in the list, with the expected name and no current price before the first bid.
 3. **Invalid auction:** A blank name and an end time in the past each return `400 Bad Request`.
 4. **Placing a bid:** A buyer places a bid that can be read back from bid history and appears as the auction's current price.
-5. **Bid validation:** The current API enforces authentication, positive whole-krona bids, the starting price, a minimum raise of 1000 kr, and restrictions on bidding on one's own auction or an ended auction. See the bid tests and the auction rules in [README.md](README.md) for the applicable rules.
+5. **Bid validation:** The current API enforces authentication, positive whole-krona bids, the starting price, a minimum raise of 1000 kr, and restrictions on bidding on one's own auction or an ended auction. See the bid tests and the auction rules in [README.md](../README.md) for the applicable rules.
 6. **Car auction fields:** Model year, mileage, transmission, fuel type, description, color and prices are stored and returned by the API.
 7. **Auction images:** The authenticated seller can upload an image; the public image list and download endpoint return its metadata and bytes. Anonymous uploads and unsupported content types are rejected.
 8. **Buy Now persistence:** The repository can store and retrieve a purchase record. Purchase eligibility rules and a public REST endpoint are not covered by this persistence test.
@@ -127,7 +127,7 @@ The Postman security collection additionally verifies registration and login wit
 
 This test uses a separate MySQL Testcontainer and does not upgrade the developer's local database.
 
-See [Documentation/Security.md](Documentation/Security.md) for details about the security rules and current limitations.
+See [Security.md](Security.md) for details about the security rules and current limitations.
 
 ## Code coverage
 
@@ -161,9 +161,9 @@ find SimpleAuctions.Tests/TestResults -name 'coverage.cobertura.xml'
 
 Review line and branch coverage separately. Pay particular attention to security-sensitive paths, including unsuccessful authentication, denied authorization, blocked and revoked sessions, invalid CSRF requests and migration behavior.
 
-### Code coverage results
+### Historical code coverage results
 
-Local coverage results recorded on 6 December 2026. The baseline was measured on 3 December 2026, before the mock tests were added. Both runs used the full xUnit suite with all tests passing (76 tests before, 80 after).
+These are historical local coverage results, not necessarily the current coverage. The results were recorded on 6 December 2026; the baseline was measured on 3 December 2026, before the mock tests were added. Both runs used the full xUnit suite with all tests passing (76 tests before, 80 after).
 
 | Metric | Before (3 Dec) | After (6 Dec) | Change |
 | --- | ---: | ---: | ---: |
@@ -174,9 +174,9 @@ Local coverage results recorded on 6 December 2026. The baseline was measured on
 
 Percentages are taken from the reported `line-rate` and `branch-rate` values. The abbreviation `pp` means percentage points. Branches inside the endpoint lambdas are reported by Coverlet as separate compiler-generated classes; the `AdminEndpoints` branch figures are the sum of those classes.
 
-The latest report still contains 110 uncovered lines and 95 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
+The 6 December results contained 110 uncovered lines and 95 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
 
-The full coverage report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). It was generated with ReportGenerator:
+The checked-in 6 December coverage report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). To see current coverage, collect it again. The checked-in report was generated with ReportGenerator:
 
 ```bash
 reportgenerator -reports:"<path to coverage.cobertura.xml>" -targetdir:Documentation/coverage -reporttypes:"Html;MarkdownSummaryGithub"
@@ -203,41 +203,30 @@ The Postman collections exercise the API over HTTP using a running application a
 | --- | --- |
 | `auction-api.postman_collection.json` | Automated API tests |
 | `auction-security.postman_collection.json` | Automated security scenarios |
-| `simple-auctions-utforskande.postman_collection.json` | Manual exploratory testing |
+| `simple-auctions-exploratory.postman_collection.json` | Manual exploratory testing |
 
 The main API collection automatically retrieves CSRF tokens before unsafe requests. The security collection tests CSRF validation explicitly and includes account protection and administrator scenarios.
 
 Run the main collection in order. Run the security folders separately, allowing at least 61 seconds without login requests between runs because they share the IP-based login rate limit. Use a Newman script timeout of 90000 ms to accommodate the deliberate rate-limit pauses.
 
-Full commands, test administrator setup and troubleshooting are documented in [postman/README.md](postman/README.md).
+Full commands, test administrator setup and troubleshooting are documented in [postman/README.md](../postman/README.md).
 
 ### Local verification results
 
-The following results summarize separate successful local Newman runs:
-
-| Collection / folder | HTTP requests | Assertions passed | Failures |
-| --- | ---: | ---: | ---: |
-| Main API collection | 101 | 77 | 0 |
-| CSRF protection | 15 | 27 | 0 |
-| Rate limiting and account lockout | 16 | 24 | 0 |
-| Admin management and session revocation | 25 | 42 | 0 |
-| **Security subtotal** | **56** | **93** | **0** |
-| **Total** | **157** | **170** | **0** |
-
-HTTP request counts include token retrieval requests. Newman assertions are individual checks and are not directly equivalent to xUnit test cases.
+Recorded local Newman results are in [postman/README.md](../postman/README.md#local-verification-results). Newman assertions are individual checks and are not directly equivalent to xUnit test cases.
 
 The updated exploratory collection still requires manual verification.
 
 ## Continuous integration
 
-The project uses GitHub Actions for automated checks. The main API and xUnit test suites are intended to run in CI. The security collection has been verified locally but still requires CI integration and verification, including test administrator setup, migration permissions and rate-limit isolation.
+The project uses GitHub Actions to run the xUnit suite and the main and security Postman collections. The Postman job is skipped for documentation-only pull requests. See [CI.md](CI.md) for the pipeline and its results.
 
-Local test results do not replace a successful CI run. A full local xUnit and coverage run has been completed for the updated security changes; the results are recorded in the Code coverage section above. CI verification and manual exploratory testing remain outstanding.
+Local test results do not replace a successful CI run. Review the checks for each change; manual exploratory testing remains valuable alongside automated tests.
 
 ## Scope and limitations
 
 The tests verify selected implemented behavior. They do not prove that every input, concurrent request or security scenario is handled correctly. In particular, test coverage must not be interpreted as a complete security assessment.
 
-See [README.md](README.md) for current auction rules and outstanding features, [Documentation/Security.md](Documentation/Security.md) for security limitations, and [postman/README.md](postman/README.md) for HTTP test instructions.
+See [README.md](../README.md) for current auction rules and outstanding features, [Security.md](Security.md) for security limitations, and [postman/README.md](../postman/README.md) for HTTP test instructions.
 
 

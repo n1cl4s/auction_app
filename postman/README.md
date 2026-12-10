@@ -7,7 +7,7 @@ This directory contains automated API tests, security tests and exploratory test
 
 | File | What it is for |
 | --- | --- |
-| `simple-auctions-utforskande.postman_collection.json` | Manual exploratory testing against the current auction model |
+| `simple-auctions-exploratory.postman_collection.json` | Manual exploratory testing against the current auction model |
 | `auction-api.postman_collection.json` | Automated API tests against the current API (TASK-19) |
 | `auction-security.postman_collection.json` | Automated security tests for CSRF protection, rate limiting, account lockout, administrator management and session revocation |
 
@@ -284,7 +284,7 @@ Positive administrator scenarios are covered by the separate security collection
 
 ## Exploratory testing
 
-The `simple-auctions-utforskande.postman_collection.json` collection is intended for manual exploratory testing.
+The `simple-auctions-exploratory.postman_collection.json` collection is intended for manual exploratory testing.
 
 It has been updated to support the current auction model and CSRF protection.
 
@@ -315,7 +315,7 @@ This automated run does not replace manual exploratory verification in Postman.
 
 ## Local verification results
 
-The following table summarizes the latest successful local Newman runs.
+The following table summarizes previously recorded successful local Newman runs. Counts can change as the collections are updated; run them again for current results.
 
 | Collection / folder | HTTP requests | Assertions passed | Failures |
 | --- | ---: | ---: | ---: |
@@ -360,25 +360,13 @@ The `--bail` option prevents unnecessary follow-up failures.
 
 ## Continuous integration
 
-The main API collection is intended to run as part of the CI pipeline.
+The CI pipeline runs the main API collection and the three security folders with Newman. It creates a disposable test administrator and waits between security folders to respect the login rate limit. The Postman job is skipped for documentation-only pull requests.
 
-The security collection has been verified locally but still requires CI integration and verification.
-
-CI must account for:
-
-- An isolated MySQL test database.
-- Required database migration permissions.
-- Test administrator setup.
-- CSRF token and cookie handling.
-- Rate-limit isolation between collection runs.
-- Appropriate Newman script timeouts.
-- Secure handling of test credentials.
-
-Local verification does not replace a successful CI pipeline run.
+See [CI pipeline](../Documentation/CI.md) for the checks and where to find their results. Local verification does not replace a successful CI pipeline run.
 
 ## Related documentation
 
 - [Project README](../README.md)
 - [Authentication and security](../Documentation/Security.md)
-- [Database testing](../DatabaseTest.md)
-- [Test documentation](../Test.md)
+- [Database testing](../Documentation/DatabaseTest.md)
+- [Test documentation](../Documentation/Test.md)
