@@ -232,37 +232,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer1 = fixture.CreateClient();
         using var buyer2 = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
-
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
         await TestData.RegisterAndLoginAsync(buyer1, TestData.UniqueEmail());
-        await TestData.RegisterAndLoginAsync(buyer2, TestData.UniqueEmail());
-
-        var results = await Task.WhenAll(
-            buyer1.PostAsync($"/api/auctions/{auctionId}/buy-now", null),
-            buyer2.PostAsync($"/api/auctions/{auctionId}/buy-now", null));
-        var codes = results.Select(r => r.StatusCode).OrderBy(c => c).ToList();
-
-        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
-    }
-
-    // Both buyers see the car as free, but the first one is saved before the second
-    [Fact]
-    public async Task BuyNowTooLateTest()
-    {
-        await fixture.ResetDatabaseAsync();
-        using var seller = fixture.CreateClient();
-        using var buyer1 = fixture.CreateClient();
-        using var buyer2 = fixture.CreateClient();
-        var buyer1Email = TestData.UniqueEmail();
-        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
-        await TestData.RegisterAndLoginAsync(buyer1, buyer1Email);
         await TestData.RegisterAndLoginAsync(buyer2, TestData.UniqueEmail());
 
         using var create = await seller.PostAsJsonAsync("/api/auctions", new
@@ -275,35 +245,38 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var auctionId = int.Parse(create.Headers.Location!.ToString().Split('/').Last());
 
-        // Buyer 1 buys the car, but the purchase is not finished yet
+        // Lock the auction, so both purchases have to wait right before they are saved
         await using var connection = new MySqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-        await using var insert = new MySqlCommand("""
-            INSERT INTO buy_now_purchases (auction_id, buyer_id, price, purchased_at)
-            SELECT @auction, id, 8000, UTC_TIMESTAMP(6) FROM users WHERE email = @email;
-            """, connection, transaction);
-        insert.Parameters.AddWithValue("@auction", auctionId);
-        insert.Parameters.AddWithValue("@email", buyer1Email);
-        Assert.Equal(1, await insert.ExecuteNonQueryAsync());
+        await using var lockAuction = new MySqlCommand(
+            "SELECT id FROM auctions WHERE id = @id FOR UPDATE;", connection, transaction);
+        lockAuction.Parameters.AddWithValue("@id", auctionId);
+        Assert.Equal(auctionId, Convert.ToInt32(await lockAuction.ExecuteScalarAsync()));
 
-        // Buyer 2 tries to buy the same car and has to wait
-        var purchase = buyer2.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        // Both buyers buy the car through the API
+        var purchase1 = buyer1.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        var purchase2 = buyer2.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+
+        // Wait until both purchases are stopped by the lock
         await using var waiting = new MySqlCommand(
             "SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state = 'LOCK WAIT';",
             connection, transaction);
-        var isWaiting = false;
-        for (var i = 0; i < 100 && !isWaiting; i++)
+        var waitingCount = 0;
+        for (var i = 0; i < 100 && waitingCount < 2; i++)
         {
             await Task.Delay(100);
-            isWaiting = Convert.ToInt32(await waiting.ExecuteScalarAsync()) > 0;
+            waitingCount = Convert.ToInt32(await waiting.ExecuteScalarAsync());
         }
-        Assert.True(isWaiting);
+        Assert.Equal(2, waitingCount);
 
-        // Buyer 1 is finished, so buyer 2 is too late
+        // Release the lock, only one of them gets the car
         await transaction.CommitAsync();
-        using var response = await purchase;
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var response1 = await purchase1;
+        using var response2 = await purchase2;
+        var codes = new[] { response1.StatusCode, response2.StatusCode }.Order().ToArray();
+
+        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
     }
 
     // After buy now the auction should show as ended with the buyer as winner
