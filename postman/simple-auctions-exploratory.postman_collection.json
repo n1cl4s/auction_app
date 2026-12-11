@@ -1184,6 +1184,39 @@
               }
             }
           ]
+        },
+        {
+          "name": "18 - Reject image larger than 5 MiB",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "Log in as the seller. Select a temporary PNG file larger than 5242880 bytes using Body > binary. The API must reject the upload with HTTP 413.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/png"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": null
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Oversized image is rejected\", function () {",
+                  "    pm.response.to.have.status(413);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
