@@ -88,6 +88,34 @@
     {
       "key": "bidComparisonAuctionId",
       "value": ""
+    },
+    {
+      "key": "buyNowRunId",
+      "value": ""
+    },
+    {
+      "key": "buyNowAuctionId",
+      "value": ""
+    },
+    {
+      "key": "noBuyNowAuctionId",
+      "value": ""
+    },
+    {
+      "key": "upcomingBuyNowAuctionId",
+      "value": ""
+    },
+    {
+      "key": "equalBuyNowAuctionId",
+      "value": ""
+    },
+    {
+      "key": "aboveBuyNowAuctionId",
+      "value": ""
+    },
+    {
+      "key": "buyNowBuyerId",
+      "value": ""
     }
   ],
   "item": [
@@ -4337,6 +4365,713 @@
                   "pm.test(\"Correct saved bids, highest first\", function () {",
                   "    const actual = pm.response.json().map(b => b.amount);",
                   "    pm.expect(actual).to.eql([9000, 6000, 5000]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TM-13 Buy now",
+      "description": "Register seller and buyer through Setup first. Run requests in order using Send. Dedicated auctions isolate buy now scenarios. Use an isolated test database.",
+      "item": [
+        {
+          "name": "Log in as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Cadillac Series 62",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{buyNowRunId}} Cadillac Series 62\",\n  \"carModel\": \"Cadillac Series 62\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 200000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"buyNowRunId\", \"buy-now-\" + Date.now());",
+                  "[\"buyNowAuctionId\", \"noBuyNowAuctionId\", \"upcomingBuyNowAuctionId\", \"equalBuyNowAuctionId\", \"aboveBuyNowAuctionId\", \"buyNowBuyerId\"].forEach(k => pm.collectionVariables.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"buyNowAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"buyNowAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Buick Special",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{buyNowRunId}} Buick Special\",\n  \"carModel\": \"Buick Special\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": null,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"noBuyNowAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"noBuyNowAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Ford Thunderbird",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{buyNowRunId}} Ford Thunderbird\",\n  \"carModel\": \"Ford Thunderbird\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 200000,\n  \"endTime\": \"{{futureEndTime}}\",\n  \"startTime\": \"{{buyNowStartTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"buyNowStartTime\", new Date(Date.now() + 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"upcomingBuyNowAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"upcomingBuyNowAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Ferrari 812 Superfast",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{buyNowRunId}} Ferrari 812 Superfast\",\n  \"carModel\": \"Ferrari 812 Superfast\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 200000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"equalBuyNowAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"equalBuyNowAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Plymouth Fury",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{buyNowRunId}} Plymouth Fury\",\n  \"carModel\": \"Plymouth Fury\",\n  \"startingPrice\": 100000,\n  \"buyNowPrice\": 200000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"aboveBuyNowAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"aboveBuyNowAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject purchase of own auction",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject purchase without buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{noBuyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject purchase before start time",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{upcomingBuyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject purchase of unknown auction",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/2147483647/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place bid equal to buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{equalBuyNowAuctionId}}/bids",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject purchase when bid equals buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{equalBuyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place bid above buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{aboveBuyNowAuctionId}}/bids",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 201000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject purchase when bid exceeds buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{aboveBuyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place bid below buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}/bids",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"buyNowBuyerId\", pm.response.json().buyerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete successful buy now purchase",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify sold auction and winner",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Auction is ended\", function () {",
+                  "    pm.expect(pm.response.json().ended).to.eql(true);",
+                  "});",
+                  "pm.test(\"Buyer is the winner\", function () {",
+                  "    const buyerId = Number(pm.collectionVariables.get(\"buyNowBuyerId\"));",
+                  "    pm.expect(buyerId).to.be.above(0);",
+                  "    pm.expect(pm.response.json().winnerId).to.eql(buyerId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject repeated buy now purchase",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject bid after successful purchase",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}/bids",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 101000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify rejected bid was not saved",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}/bids"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only original bid exists\", function () {",
+                  "    pm.expect(pm.response.json().map(b => b.amount)).to.eql([100000]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous purchase",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{equalBuyNowAuctionId}}/buy-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public view of sold auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{buyNowAuctionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Sold auction remains publicly visible\", function () {",
+                  "    pm.expect(pm.response.json().ended).to.eql(true);",
                   "});"
                 ]
               }
