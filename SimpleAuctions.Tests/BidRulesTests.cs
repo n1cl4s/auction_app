@@ -10,7 +10,7 @@ public class BidRulesTests
         var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
         string? result = BidRules.Validate(0, endTime, endTime.AddHours(-1), 1, 2);
 
-        Assert.NotNull(result);
+        Assert.Equal("Amount must be greater than zero.", result);
     }
 
     [Fact]
@@ -19,7 +19,7 @@ public class BidRulesTests
         var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
         var now = endTime;
 
-        string? result = BidRules.Validate(100, endTime, now, 1, 2);
+        string? result = BidRules.Validate(1000, endTime, now, 1, 2);
 
         Assert.NotNull(result);
     }
@@ -43,7 +43,7 @@ public class BidRulesTests
         int sellerId = 1;
         int buyerId = 1;
 
-        string? result = BidRules.Validate(100, endTime, now, sellerId, buyerId);
+        string? result = BidRules.Validate(1000, endTime, now, sellerId, buyerId);
 
         Assert.NotNull(result);
 
@@ -55,7 +55,7 @@ public class BidRulesTests
         var endTime = new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
         var now = endTime.AddHours(-1);
 
-        string? result = BidRules.Validate(100.50m, endTime, now, 1, 2);
+        string? result = BidRules.Validate(1000.50m, endTime, now, 1, 2);
 
         Assert.NotNull(result);
     }
