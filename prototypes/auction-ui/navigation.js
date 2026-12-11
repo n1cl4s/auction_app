@@ -1,9 +1,21 @@
+const frontendBase =
+    location.pathname === "/app" ||
+    location.pathname.startsWith("/app/")
+        ? "/app"
+        : "";
+
+function frontendPath(path = "/") {
+    return path === "/"
+        ? frontendBase || "/"
+        : frontendBase + path;
+}
+
 const navigation = document.querySelector(".navigation");
 
 function createLink(label, href, className = "") {
     const link = document.createElement("a");
     link.textContent = label;
-    link.href = href;
+    link.href = frontendPath(href);
     link.className = className;
     return link;
 }
@@ -19,7 +31,7 @@ function createButton(label, action) {
 
 function showGuest() {
     navigation.replaceChildren(
-        createLink("Explore", "/", location.pathname === "/" ? "active" : ""),
+        createLink("Explore", "/", location.pathname === frontendPath("/") ? "active" : ""),
         createLink("Log in", "/account", "login-link")
     );
 }
@@ -56,7 +68,7 @@ async function logout(event) {
             throw new Error("Logout failed");
         }
 
-        window.location.assign("/");
+        window.location.assign(frontendPath("/"));
     } catch {
         alert("Unable to log out. Please try again.");
     } finally {
@@ -90,7 +102,7 @@ async function loadNavigation() {
         }
 
         navigation.replaceChildren(
-            createLink("Explore", "/", location.pathname === "/" ? "active" : "")
+            createLink("Explore", "/", location.pathname === frontendPath("/") ? "active" : "")
         );
 
         const account = document.createElement("span");
@@ -101,17 +113,17 @@ async function loadNavigation() {
             createLink(
                 "My bids",
                 "/my-bids",
-                location.pathname === "/my-bids" ? "active" : ""
+                location.pathname === frontendPath("/my-bids") ? "active" : ""
             ),
             createLink(
                 "My auctions",
                 "/my-auctions",
-                location.pathname === "/my-auctions" ? "active" : ""
+                location.pathname === frontendPath("/my-auctions") ? "active" : ""
             ),
             createLink(
                 "My profile",
                 "/profile",
-                window.location.pathname === "/profile" ? "active" : ""
+                window.location.pathname === frontendPath("/profile") ? "active" : ""
             ),
             account,
             createButton("Log out", logout)
@@ -126,14 +138,14 @@ async function loadNavigation() {
             const adminLink = createLink(
                 "Administration",
                 "/admin",
-                location.pathname === "/admin" ? "active" : ""
+                location.pathname === frontendPath("/admin") ? "active" : ""
             );
 
             navigation.insertBefore(adminLink, account);
         }
     } catch {
         navigation.replaceChildren(
-            createLink("Explore", "/", location.pathname === "/" ? "active" : "")
+            createLink("Explore", "/", location.pathname === frontendPath("/") ? "active" : "")
         );
 
         const status = document.createElement("span");

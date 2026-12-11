@@ -145,4 +145,45 @@ public sealed class FrontendEndpointTests(AuctionApiFixture fixture)
             "application/javascript",
             response.Content.Headers.ContentType?.MediaType);
     }
+
+    [Fact]
+    public async Task GalleryFiltersUseFrontendRoute()
+    {
+        using var client = fixture.CreateClient();
+
+        var content = await client.GetStringAsync("/app");
+
+        Assert.Contains("action=\"/app\"", content);
+        Assert.DoesNotContain("action=\"/\"", content);
+        Assert.Contains("class=\"filter-reset\" href=\"/app\"", content);
+    }
+
+    [Theory]
+    [InlineData("/app/account")]
+    [InlineData("/app/profile")]
+    [InlineData("/app/my-auctions")]
+    [InlineData("/app/my-bids")]
+    [InlineData("/app/create-auction")]
+    [InlineData("/app/auction/1")]
+    [InlineData("/app/admin")]
+    public async Task FrontendPagesUseCorrectHomeLink(string route)
+    {
+        using var client = fixture.CreateClient();
+
+        var content = await client.GetStringAsync(route);
+
+        Assert.Contains("href=\"/app\"", content);
+        Assert.DoesNotContain("href=\"/\"", content);
+    }
+
+    [Fact]
+    public async Task NavigationSupportsFrontendBasePath()
+    {
+        using var client = fixture.CreateClient();
+
+        var content = await client.GetStringAsync(
+            "/app/navigation.js");
+
+        Assert.Contains("function frontendPath(", content);
+    }
 }

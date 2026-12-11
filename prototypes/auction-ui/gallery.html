@@ -579,7 +579,7 @@ header {
 
 </style>
 
-<form class="backend-filters" action="/" method="get">
+<form class="backend-filters" action="/app" method="get">
 
     <div class="filter-search">
         <label for="search">Search</label>
@@ -733,7 +733,7 @@ header {
         }
 
         location.assign(
-            "/" + (query.size ? "?" + query.toString() : "")
+            "/app" + (query.size ? "?" + query.toString() : "")
         );
     });
 })();

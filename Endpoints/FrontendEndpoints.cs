@@ -57,6 +57,49 @@ public static class FrontendEndpoints
             return Results.NotFound();
         }
 
+        if (contentType.StartsWith("text/html", StringComparison.Ordinal))
+        {
+            var html = File.ReadAllText(path);
+
+            foreach (var route in new[]
+            {
+                "/",
+                "/account",
+                "/profile",
+                "/my-auctions",
+                "/my-bids",
+                "/create-auction",
+                "/admin",
+                "/navigation.css",
+                "/navigation.js"
+            })
+            {
+                var target = route == "/" ? "/app" : "/app" + route;
+
+                html = html.Replace(
+                    $"""href="{route}" """.TrimEnd(),
+                    $"""href="{target}" """.TrimEnd());
+
+                html = html.Replace(
+                    $"""src="{route}" """.TrimEnd(),
+                    $"""src="{target}" """.TrimEnd());
+
+                html = html.Replace(
+                    $"""location.assign("{route}")""",
+                    $"""location.assign("{target}")""");
+
+                html = html.Replace(
+                    $"""location.replace("{route}")""",
+                    $"""location.replace("{target}")""");
+            }
+
+            html = html.Replace(
+                "\"/auction/\"",
+                "\"/app/auction/\"");
+
+            return Results.Content(html, contentType);
+        }
+
         return Results.File(path, contentType);
     }
 }
