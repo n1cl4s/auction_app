@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auction. | My profile</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F3EEE7;
+    color: #302820;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 6%;
+    background: #FCFAF7;
+    border-bottom: 1px solid #D8CFC3;
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    letter-spacing: -1.5px;
+    color: #302820;
+    text-decoration: none;
+}
+
+.navigation {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.login-link {
+    padding: 10px 24px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+main {
+    max-width: 1000px;
+    margin: 65px auto;
+    padding: 0 24px;
+}
+
+h1 {
+    font-family: Georgia, serif;
+    font-size: 42px;
+    font-weight: normal;
+    margin-bottom: 30px;
+}
+
+.profile-card {
+    padding: 32px;
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 9px;
+    box-shadow: 0 5px 25px rgba(48,40,32,.05);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #D8CFC3;
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #E8DFD3;
+    color: #81705C;
+}
+
+h2 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+    font-size: 25px;
+}
+
+.field {
+    padding: 18px 0;
+}
+
+.label {
+    color: #71695F;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.value {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+#message {
+    color: #923C36;
+    line-height: 1.6;
+}
+
+footer {
+    text-align: center;
+    color: #71695F;
+    font-size: 12px;
+    padding: 30px;
+}
+
+@media (max-width: 650px) {
+    header {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    main {
+        margin-top: 30px;
+    }
+
+    .navigation {
+        gap: 12px;
+    }
+
+    .profile-card {
+        padding: 22px;
+    }
+}
+</style>
+
+<link rel="stylesheet" href="/navigation.css">
+</head>
+
+<body>
+<header>
+    <a class="logo" href="/">auction.</a>
+
+    <nav class="navigation">
+        <a href="/">Explore</a>
+        <a href="/account">Log in</a>
+    </nav>
+</header>
+
+<main>
+    <h1>My profile</h1>
+
+    <section class="profile-card" id="profile" hidden>
+        <div class="card-header">
+            <div class="avatar">
+                <svg width="30" height="30"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                </svg>
+            </div>
+
+            <h2>Account details</h2>
+        </div>
+
+        <div class="field">
+            <div class="label">User ID</div>
+            <div class="value" id="user-id"></div>
+        </div>
+
+        <div class="field">
+            <div class="label">Email address</div>
+            <div class="value" id="user-email"></div>
+        </div>
+    </section>
+
+    <p id="message" role="status">Loading profile...</p>
+</main>
+
+<footer>auction. — Simple Car Auctions</footer>
+
+<script>
+async function loadProfile() {
+    const message = document.getElementById("message");
+
+    try {
+        const sessionResponse = await fetch("/api/auth/login", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (sessionResponse.status === 401) {
+            window.location.replace("/account");
+            return;
+        }
+
+        if (!sessionResponse.ok) {
+            throw new Error("Session unavailable");
+        }
+
+        const session = await sessionResponse.json();
+
+        if (!session.authenticated || !session.user) {
+            window.location.replace("/account");
+            return;
+        }
+
+        const response = await fetch(
+            "/api/users/" + encodeURIComponent(session.user.id),
+            {
+                credentials: "same-origin",
+                cache: "no-store"
+            }
+        );
+
+        if (response.status === 401) {
+            window.location.replace("/account");
+            return;
+        }
+
+        if (response.status === 403) {
+            message.textContent = "Access denied.";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Profile unavailable");
+        }
+
+        const user = await response.json();
+
+        document.getElementById("user-id").textContent = user.id;
+        document.getElementById("user-email").textContent = user.email;
+        document.getElementById("profile").hidden = false;
+
+        message.textContent = "";
+
+    } catch {
+        message.textContent =
+            "Unable to load your profile. Please try again.";
+    }
+}
+
+loadProfile();
+</script>
+
+<script src="/navigation.js"></script>
+</body>
+</html>

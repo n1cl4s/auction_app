@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auction. | Account</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F3EEE7;
+    color: #302820;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 6%;
+    background: #FCFAF7;
+    border-bottom: 1px solid #D8CFC3;
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    letter-spacing: -1.5px;
+}
+
+a {
+    color: #675441;
+    text-decoration: none;
+}
+
+.layout {
+    max-width: 1100px;
+    margin: 65px auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(48,40,32,.08);
+}
+
+.visual {
+    position: relative;
+    min-height: 580px;
+    background: #D8CFC3;
+}
+
+.visual img {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    object-fit: cover;
+}
+
+.visual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        transparent 35%,
+        rgba(30,24,18,.75)
+    );
+}
+
+.visual-copy {
+    position: absolute;
+    bottom: 40px;
+    left: 35px;
+    right: 35px;
+    color: white;
+    z-index: 1;
+}
+
+.visual-copy h2 {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    font-weight: normal;
+    margin-bottom: 12px;
+}
+
+.panel {
+    padding: 55px 45px;
+}
+
+.eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #71695F;
+}
+
+h1 {
+    font-family: Georgia, serif;
+    font-size: 40px;
+    font-weight: normal;
+    margin: 16px 0;
+}
+
+.subtitle {
+    color: #71695F;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    margin: 20px 0 8px;
+}
+
+input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #D8CFC3;
+    border-radius: 5px;
+    background: white;
+    color: #302820;
+    font-size: 15px;
+}
+
+input:focus-visible,
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #81705C;
+    outline-offset: 3px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    font-size: 14px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.primary {
+    margin-top: 25px;
+    background: #81705C;
+    color: white;
+    border: 1px solid #81705C;
+}
+
+.primary:hover {
+    background: #665645;
+}
+
+.secondary {
+    background: transparent;
+    border: 1px solid #81705C;
+    color: #675441;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.separator {
+    border-top: 1px solid #D8CFC3;
+    margin: 28px 0;
+    padding-top: 22px;
+    text-align: center;
+    color: #71695F;
+    font-size: 13px;
+}
+
+.message {
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 16px;
+}
+
+.message.error {
+    color: #923C36;
+}
+
+.message.success {
+    color: #42634B;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #71695F;
+    font-size: 12px;
+}
+
+@media (max-width: 800px) {
+    .layout {
+        grid-template-columns: 1fr;
+        margin: 25px 15px;
+    }
+
+    .visual {
+        min-height: 220px;
+    }
+
+    .panel {
+        padding: 30px 24px;
+    }
+}
+</style>
+</head>
+
+<body>
+<header>
+    <a class="logo" href="/">auction.</a>
+    <a href="/">Explore auctions</a>
+</header>
+
+<main class="layout">
+    <section class="visual">
+        <img src="/api/auctions/1/images/1" alt="">
+        <div class="visual-copy">
+            <h2>Exceptional cars.<br>Timeless stories.</h2>
+            <p>Discover your next classic.</p>
+        </div>
+    </section>
+
+    <section class="panel">
+
+
+        <h1 id="heading">Log in</h1>
+
+        <p class="subtitle" id="subtitle">
+            Log in to discover, bid and collect.
+        </p>
+
+        <form id="auth-form">
+            <label for="email">Email address</label>
+            <input
+                id="email"
+                type="email"
+                maxlength="254"
+                autocomplete="email"
+                placeholder="Your email address"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                id="password"
+                type="password"
+                maxlength="128"
+                autocomplete="current-password"
+                placeholder="Your password"
+                required
+            >
+
+            <button class="primary" id="submit" type="submit">
+                Log in
+            </button>
+        </form>
+
+        <div id="message"
+             class="message"
+             role="status"
+             aria-live="polite"></div>
+
+        <div class="separator" id="separator">
+            Register account
+        </div>
+
+        <button class="secondary" id="toggle" type="button">
+            Register
+        </button>
+    </section>
+</main>
+
+<footer>auction. — Simple Car Auctions</footer>
+
+<script>
+const form = document.getElementById("auth-form");
+const email = document.getElementById("email");
+const password = document.getElementById("password");
+const submit = document.getElementById("submit");
+const toggle = document.getElementById("toggle");
+const message = document.getElementById("message");
+
+let registering = false;
+
+function showMessage(text, type = "error") {
+    message.textContent = text;
+    message.className = "message " + type;
+}
+
+function setMode(value) {
+    registering = value;
+
+    document.getElementById("heading").textContent =
+        value ? "Register account" : "Log in";
+
+    document.getElementById("subtitle").textContent =
+        value
+            ? "Join auction. and discover exceptional cars."
+            : "Log in to discover, bid and collect.";
+
+    submit.textContent =
+        value ? "Register account" : "Log in";
+
+    toggle.textContent =
+        value ? "Log in" : "Register";
+
+    document.getElementById("separator").textContent =
+        value
+            ? "Already have an account?"
+            : "Register account";
+
+    password.autocomplete =
+        value ? "new-password" : "current-password";
+
+    password.value = "";
+    showMessage("");
+}
+
+toggle.addEventListener("click", () => {
+    setMode(!registering);
+});
+
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    showMessage("");
+
+    if (registering && !password.value.trim()) {
+        showMessage("Please enter a valid password.");
+        return;
+    }
+
+    submit.disabled = true;
+    toggle.disabled = true;
+
+    try {
+        const csrf = await fetch("/api/auth/csrf", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (!csrf.ok) {
+            throw new Error("Unable to obtain security token.");
+        }
+
+        const { token } = await csrf.json();
+
+        if (!token) {
+            throw new Error("Missing security token.");
+        }
+
+        const response = await fetch(
+            registering ? "/api/users" : "/api/auth/login",
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": token
+                },
+                body: JSON.stringify({
+                    email: email.value.trim(),
+                    password: password.value
+                })
+            }
+        );
+
+        if (response.ok) {
+            if (registering) {
+                setMode(false);
+                showMessage(
+                    "Account created. You can now log in.",
+                    "success"
+                );
+            } else {
+                password.value = "";
+                window.location.assign("/");
+            }
+
+            return;
+        }
+
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 401) {
+            showMessage("Unable to log in. Check your credentials.");
+        } else if (response.status === 429) {
+            showMessage("Too many attempts. Please try again later.");
+        } else if (response.status === 409) {
+            showMessage("Email is already registered.");
+        } else {
+            showMessage(
+                data.message || "Unable to complete your request."
+            );
+        }
+
+    } catch {
+        showMessage("Unable to connect. Please try again.");
+    } finally {
+        submit.disabled = false;
+        toggle.disabled = false;
+    }
+});
+</script>
+</body>
+</html>

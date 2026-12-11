@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auction. | Auction details</title>
+
+<link rel="stylesheet" href="/navigation.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F3EEE7;
+    color: #302820;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 6%;
+    background: #FCFAF7;
+    border-bottom: 1px solid #D8CFC3;
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    letter-spacing: -1.5px;
+    color: #302820;
+    text-decoration: none;
+}
+
+.navigation {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.login-link {
+    padding: 10px 24px;
+    border-radius: 5px;
+}
+
+main {
+    max-width: 1500px;
+    margin: 30px auto;
+    padding: 0 5%;
+}
+
+.back {
+    display: inline-block;
+    color: #675441;
+    text-decoration: none;
+    margin-bottom: 28px;
+    font-size: 14px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 36px;
+    align-items: start;
+}
+
+.main-image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: #E8DFD3;
+    border-radius: 8px;
+}
+
+.thumbnails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.thumbnail {
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.thumbnail.selected {
+    border-color: #81705C;
+}
+
+.thumbnail img {
+    display: block;
+    width: 110px;
+    height: 75px;
+    object-fit: cover;
+}
+
+.panel {
+    padding: 30px;
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 8px;
+}
+
+.status {
+    display: inline-block;
+    background: #E8DFD3;
+    padding: 7px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+h1, h2 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+}
+
+h1 {
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.2;
+    margin: 20px 0;
+}
+
+h2 {
+    font-size: 27px;
+}
+
+.label {
+    color: #71695F;
+    font-size: 13px;
+}
+
+.price {
+    font-family: Georgia, serif;
+    font-size: 38px;
+    margin: 10px 0 25px;
+}
+
+.countdown {
+    font-size: 24px;
+    color: #675441;
+    margin: 10px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.section {
+    margin-top: 35px;
+    border-top: 1px solid #D8CFC3;
+    padding-top: 12px;
+}
+
+.specs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding: 25px;
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 8px;
+}
+
+.value {
+    margin-top: 8px;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.description {
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bid-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px;
+    border-bottom: 1px solid #D8CFC3;
+    background: #FCFAF7;
+}
+
+.muted {
+    color: #71695F;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+footer {
+    text-align: center;
+    color: #71695F;
+    font-size: 12px;
+    padding: 40px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 850px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .navigation {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 550px) {
+    .specs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .panel {
+        padding: 22px;
+    }
+
+    .price {
+        font-size: 30px;
+    }
+}
+
+#bid-amount {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin: 10px 0;
+    padding: 0 14px;
+    background: white;
+    border: 1px solid #D8CFC3;
+    border-radius: 5px;
+    font-size: 15px;
+    color: #302820;
+}
+
+.action-button {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px;
+    background: #81705C;
+    border: 1px solid #81705C;
+    border-radius: 5px;
+    color: white;
+    font-size: 14px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.action-button:hover {
+    background: #665645;
+}
+
+.secondary-button {
+    background: transparent;
+    color: #675441;
+}
+
+.secondary-button:hover {
+    background: #E8DFD3;
+}
+
+.action-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+#action-message {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #923C36;
+}
+
+</style>
+</head>
+
+<body>
+<header>
+    <a class="logo" href="/">auction.</a>
+
+    <nav class="navigation">
+        <a href="/">Explore</a>
+        <a href="/account">Log in</a>
+    </nav>
+</header>
+
+<main>
+    <a class="back" href="/">&larr; Back to auctions</a>
+
+    <p id="message" role="status">Loading auction...</p>
+
+    <div id="auction" hidden>
+        <div class="layout">
+            <section>
+                <img id="main-image"
+                     class="main-image"
+                     alt=""
+                     hidden>
+
+                <p id="no-image" class="muted" hidden>
+                    No image available.
+                </p>
+
+                <div class="thumbnails" id="thumbnails"></div>
+            </section>
+
+            <section class="panel">
+                <span class="status" id="status"></span>
+
+                <h1 id="name"></h1>
+
+                <p class="label" id="price-label"></p>
+                <div class="price" id="price"></div>
+
+                <div id="buy-now-info" hidden>
+                    <p class="label">Buy now price</p>
+                    <div class="price" id="buy-now-price"></div>
+                </div>
+
+                <div class="section">
+                    <div class="label" id="time-label">
+                        Time remaining
+                    </div>
+
+                    <div class="countdown" id="countdown"></div>
+
+                    <p class="muted" id="end-time"></p>
+                    <p id="winner" hidden></p>
+<div id="auction-actions" class="section" hidden>
+    <p id="action-notice" class="muted" role="status"></p>
+
+    <form id="bid-form" hidden>
+        <label for="bid-amount" class="label">
+            Your bid (SEK)
+        </label>
+
+        <input id="bid-amount"
+               type="number"
+               min="1"
+               step="1"
+               required
+               placeholder="Enter amount">
+
+        <button class="action-button" type="submit">
+            Place bid
+        </button>
+    </form>
+
+    <button id="buy-now-button"
+            class="action-button secondary-button"
+            type="button"
+            hidden>
+        Buy now
+    </button>
+
+    <a id="bid-login"
+       class="action-button"
+       href="/account"
+       hidden>
+        Log in to place a bid
+    </a>
+
+    <p id="action-message" role="status"></p>
+</div>
+
+                </div>
+            </section>
+        </div>
+
+        <section class="section">
+            <h2>Vehicle details</h2>
+            <div class="specs" id="specs"></div>
+        </section>
+
+        <section class="section">
+            <h2>Description</h2>
+            <p class="description" id="description"></p>
+        </section>
+
+        <section class="section">
+            <h2>Bid history</h2>
+            <div id="bids"></div>
+        </section>
+    </div>
+</main>
+
+<footer>auction. — Simple Car Auctions</footer>
+
+<script>
+(() => {
+    const id = location.pathname.split("/").pop();
+
+    const byId = name => document.getElementById(name);
+
+    function element(tag, className, value) {
+        const node = document.createElement(tag);
+        node.className = className;
+
+        if (value !== undefined) {
+            node.textContent = value;
+        }
+
+        return node;
+    }
+
+    function money(value) {
+        return value == null
+            ? "Not available"
+            : Number(value).toLocaleString("sv-SE") + " kr";
+    }
+
+    async function getJson(url) {
+        const response = await fetch(url, {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                response.status === 404
+                    ? "Auction not found."
+                    : "Unable to load auction."
+            );
+        }
+
+        return response.json();
+    }
+
+    function renderImages(car, images) {
+        const valid = images
+            .filter(image =>
+                new RegExp(
+                    "^/api/auctions/" + id + "/images/[0-9]+$"
+                ).test(image.url)
+            )
+            .sort((a, b) => a.displayOrder - b.displayOrder);
+
+        if (!valid.length) {
+            byId("no-image").hidden = false;
+            return;
+        }
+
+        const main = byId("main-image");
+
+        main.src = valid[0].url;
+        main.alt = car.name;
+        main.hidden = false;
+
+        main.addEventListener("error", () => {
+            main.hidden = true;
+            byId("no-image").hidden = false;
+        });
+
+        valid.forEach((image, index) => {
+            const button = element(
+                "button",
+                "thumbnail" + (index === 0 ? " selected" : "")
+            );
+
+            button.type = "button";
+            button.setAttribute(
+                "aria-label",
+                "View image " + (index + 1)
+            );
+
+            const img = document.createElement("img");
+            img.src = image.url;
+            img.alt = "";
+
+            button.append(img);
+
+            button.addEventListener("click", () => {
+                main.hidden = false;
+                byId("no-image").hidden = true;
+                main.src = image.url;
+
+                document.querySelectorAll(".thumbnail")
+                    .forEach(item =>
+                        item.classList.remove("selected")
+                    );
+
+                button.classList.add("selected");
+            });
+
+            byId("thumbnails").append(button);
+        });
+    }
+
+    function updateCountdown(car) {
+        const now = Date.now();
+        const end = Date.parse(car.endTime);
+        const start = Date.parse(car.startTime);
+
+        const ended = car.ended === true || end <= now;
+        const upcoming = !ended && start > now;
+
+        byId("status").textContent = ended
+            ? "Closed"
+            : upcoming
+                ? "Upcoming"
+                : "Active auction";
+
+        const availableBuyNow =
+            !ended &&
+            !upcoming &&
+            car.buyNowPrice != null &&
+            (
+                car.currentPrice == null ||
+                Number(car.currentPrice) < Number(car.buyNowPrice)
+            );
+
+        byId("buy-now-info").hidden = !availableBuyNow;
+
+        if (ended) {
+            byId("time-label").textContent = "Auction status";
+            byId("countdown").textContent = "Auction closed";
+            return;
+        }
+
+        byId("time-label").textContent =
+            upcoming ? "Starts in" : "Time remaining";
+
+        const seconds = Math.max(
+            0,
+            Math.floor(((upcoming ? start : end) - now) / 1000)
+        );
+
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor(seconds / 3600) % 24;
+        const minutes = Math.floor(seconds / 60) % 60;
+
+        byId("countdown").textContent =
+            days + "d " + hours + "h " +
+            minutes + "m " + (seconds % 60) + "s";
+    }
+
+    function renderSpecs(car) {
+        const specs = [
+            ["Model", car.carModel],
+            ["Model year", car.modelYear],
+            ["Mileage", car.mileageKm == null
+                ? null
+                : Number(car.mileageKm).toLocaleString("sv-SE") + " km"],
+            ["Transmission", car.transmission],
+            ["Fuel type", car.fuelType],
+            ["Color", car.color]
+        ];
+
+        for (const [label, value] of specs) {
+            const field = element("div", "");
+
+            field.append(
+                element("div", "label", label),
+                element("div", "value", value ?? "Not specified")
+            );
+
+            byId("specs").append(field);
+        }
+    }
+
+    function renderBids(bids) {
+        if (!Array.isArray(bids) || !bids.length) {
+            byId("bids").append(
+                element("p", "muted", "No bids yet.")
+            );
+
+            return;
+        }
+
+        for (const bid of bids) {
+            const row = element("div", "bid-row");
+
+            row.append(
+                element("span", "", "Bidder #" + bid.buyerId),
+                element("strong", "", money(bid.amount))
+            );
+
+            byId("bids").append(row);
+        }
+    }
+
+    let currentUser = null;
+    let submitting = false;
+
+    async function loadUser() {
+        const response = await fetch("/api/auth/login", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (response.status === 401) {
+            return null;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to check your session.");
+        }
+
+        const session = await response.json();
+
+        return session.authenticated ? session.user : null;
+    }
+
+    function updateActions(car) {
+        const now = Date.now();
+
+        const ended = car.ended === true ||
+            Date.parse(car.endTime) <= now;
+
+        const upcoming = Date.parse(car.startTime) > now;
+
+        const ownAuction = currentUser &&
+            Number(currentUser.id) === Number(car.sellerId);
+
+        const active = !ended && !upcoming;
+
+        byId("auction-actions").hidden = false;
+
+        byId("bid-form").hidden =
+            !active || !currentUser || ownAuction;
+
+        byId("bid-login").hidden =
+            !active || Boolean(currentUser);
+
+        byId("buy-now-button").hidden =
+            !active ||
+            !currentUser ||
+            ownAuction ||
+            car.buyNowPrice == null ||
+            (
+                car.currentPrice != null &&
+                Number(car.currentPrice) >= Number(car.buyNowPrice)
+            );
+
+        byId("action-notice").textContent =
+            ended ? "This auction is closed." :
+            upcoming ? "This auction has not started." :
+            ownAuction ? "This is your own auction." : "";
+    }
+
+    async function submitAction(action, payload) {
+        if (submitting) return;
+
+        submitting = true;
+
+        const message = byId("action-message");
+        message.textContent = "";
+
+        const buttons = document.querySelectorAll(
+            "#auction-actions button"
+        );
+
+        buttons.forEach(button => button.disabled = true);
+
+        try {
+            const csrf = await fetch("/api/auth/csrf", {
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+
+            if (!csrf.ok) {
+                throw new Error("Unable to obtain security token.");
+            }
+
+            const { token } = await csrf.json();
+
+            if (!token) {
+                throw new Error("Missing security token.");
+            }
+
+            const response = await fetch(
+                "/api/auctions/" + id + "/" + action,
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": token
+                    },
+                    body: JSON.stringify(payload)
+                }
+            );
+
+            if (response.status === 401) {
+                location.assign("/account");
+                return;
+            }
+
+            if (!response.ok) {
+                const data = await response.json()
+                    .catch(() => ({}));
+
+                throw new Error(
+                    data.message || "Unable to complete request."
+                );
+            }
+
+            location.reload();
+
+        } catch (error) {
+            message.textContent = error.message;
+        } finally {
+            submitting = false;
+            buttons.forEach(button => button.disabled = false);
+        }
+    }
+
+    function connectActions(car) {
+        byId("bid-form").addEventListener(
+            "submit",
+            event => {
+                event.preventDefault();
+
+                const amount = Number(byId("bid-amount").value);
+
+                if (!Number.isSafeInteger(amount) || amount <= 0) {
+                    byId("action-message").textContent =
+                        "Enter a valid amount in whole kronor.";
+                    return;
+                }
+
+                submitAction("bids", { amount });
+            }
+        );
+
+        byId("buy-now-button").addEventListener(
+            "click",
+            () => {
+                const confirmed = window.confirm(
+                    "Buy " + car.name + " for " +
+                    money(car.buyNowPrice) + "?"
+                );
+
+                if (confirmed) {
+                    submitAction("buy-now", {});
+                }
+            }
+        );
+    }
+
+    async function loadAuction() {
+        try {
+            if (!/^[0-9]+$/.test(id)) {
+                throw new Error("Invalid auction.");
+            }
+
+            const [detail, images, auctions] =
+                await Promise.all([
+                    getJson("/api/auctions/" + id),
+                    getJson("/api/auctions/" + id + "/images"),
+                    getJson("/api/auctions")
+                ]);
+
+            const listing = auctions.find(
+                auction => String(auction.id) === id
+            );
+
+            const car = { ...listing, ...detail };
+
+            if (!Number.isFinite(Date.parse(car.startTime)) ||
+                !Number.isFinite(Date.parse(car.endTime))) {
+                throw new Error("Auction dates unavailable.");
+            }
+
+            document.title = "auction. | " + car.name;
+
+            byId("name").textContent = car.name;
+
+            byId("price-label").textContent =
+                car.currentPrice == null
+                    ? "Starting price"
+                    : car.ended || Date.parse(car.endTime) <= Date.now()
+                        ? "Highest bid"
+                        : "Current bid";
+
+            byId("price").textContent =
+                money(car.currentPrice ?? car.startingPrice);
+
+            byId("buy-now-price").textContent =
+                money(car.buyNowPrice);
+
+            byId("description").textContent =
+                car.description || "No description provided.";
+
+            byId("end-time").textContent =
+                "Scheduled end: " +
+                new Date(car.endTime).toLocaleString("sv-SE");
+
+            if (car.ended && car.winnerId != null) {
+                byId("winner").textContent =
+                    "Winner: User #" + car.winnerId;
+
+                byId("winner").hidden = false;
+            }
+
+            renderImages(car, images);
+            renderSpecs(car);
+            renderBids(car.bids);
+            updateCountdown(car);
+
+            setInterval(() => {
+                updateCountdown(car);
+                updateActions(car);
+            }, 1000);
+
+            byId("auction").hidden = false;
+            byId("message").textContent = "";
+
+            try {
+                currentUser = await loadUser();
+                connectActions(car);
+                updateActions(car);
+            } catch {
+                byId("action-notice").textContent =
+                    "Unable to check your account. Refresh the page.";
+
+                byId("auction-actions").hidden = false;
+            }
+
+
+        } catch (error) {
+            byId("message").textContent = error.message;
+        }
+    }
+
+    loadAuction();
+})();
+</script>
+
+<script src="/navigation.js"></script>
+</body>
+</html>

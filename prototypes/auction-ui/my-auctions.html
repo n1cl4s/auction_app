@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auction. | My auctions</title>
+
+<link rel="stylesheet" href="/navigation.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F3EEE7;
+    color: #302820;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 6%;
+    background: #FCFAF7;
+    border-bottom: 1px solid #D8CFC3;
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    letter-spacing: -1.5px;
+    color: #302820;
+    text-decoration: none;
+}
+
+.navigation {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.login-link {
+    padding: 10px 24px;
+    border-radius: 5px;
+}
+
+main {
+    max-width: 1500px;
+    margin: 45px auto;
+    padding: 0 5%;
+}
+
+h1 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: #71695F;
+    margin-bottom: 35px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.car-card {
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.image-wrap {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #E8DFD3;
+}
+
+.image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: #F3EEE7;
+    border-radius: 4px;
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+.content {
+    padding: 20px;
+}
+
+h2 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+    margin: 0 0 12px;
+}
+
+.specs {
+    color: #71695F;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.price {
+    border-top: 1px solid #D8CFC3;
+    padding-top: 16px;
+    margin-top: 18px;
+}
+
+.amount {
+    font-family: Georgia, serif;
+    font-size: 26px;
+    margin: 6px 0 12px;
+}
+
+.label {
+    color: #71695F;
+    font-size: 12px;
+}
+
+.empty {
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 8px;
+    text-align: center;
+    padding: 65px 24px;
+}
+
+.empty p {
+    color: #71695F;
+    line-height: 1.6;
+}
+
+.button {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 12px 24px;
+    background: #81705C;
+    color: white;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+.button:hover {
+    background: #665645;
+}
+
+footer {
+    text-align: center;
+    color: #71695F;
+    font-size: 12px;
+    padding: 40px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 950px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .navigation {
+        gap: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+<header>
+    <a class="logo" href="/">auction.</a>
+
+    <nav class="navigation">
+        <a href="/">Explore</a>
+        <a href="/account">Log in</a>
+    </nav>
+</header>
+
+<main>
+    <h1 id="heading"></h1>
+
+    <p class="subtitle" id="subtitle"></p>
+
+    <a id="create-auction-link"
+       class="button"
+       href="/create-auction"
+       hidden>
+        Create auction
+    </a>
+
+
+    <p id="message" role="status">Loading auctions...</p>
+
+    <section class="empty" id="empty" hidden>
+        <h2 id="empty-title"></h2>
+        <p id="empty-description"></p>
+        <a class="button" href="/">Explore auctions</a>
+    </section>
+
+    <section class="grid" id="gallery"></section>
+</main>
+
+<footer>auction. — Simple Car Auctions</footer>
+
+<script>
+const isBids = location.pathname === "/my-bids";
+
+const heading = isBids ? "My bids" : "My auctions";
+
+document.title = "auction. | " + heading;
+
+document.getElementById("heading").textContent = heading;
+
+document.getElementById("subtitle").textContent =
+    isBids
+        ? "Keep track of your auction activity."
+        : "Manage your auction listings.";
+
+document.getElementById("empty-title").textContent =
+    isBids ? "No bids yet" : "No auctions yet";
+
+document.getElementById("empty-description").textContent =
+    isBids
+        ? "Auctions you have placed bids on will appear here."
+        : "Your published auctions will appear here.";
+
+function element(tag, className, value) {
+    const node = document.createElement(tag);
+
+    node.className = className;
+
+    if (value !== undefined) {
+        node.textContent = value;
+    }
+
+    return node;
+}
+
+async function getJson(url) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store"
+    });
+
+    if (response.status === 401) {
+        location.replace("/account");
+        throw new Error("Authentication required");
+    }
+
+    if (!response.ok) {
+        throw new Error("Request failed");
+    }
+
+    return response.json();
+}
+
+function money(value) {
+    return value == null
+        ? "Not available"
+        : Number(value).toLocaleString("sv-SE") + " kr";
+}
+
+async function createCard(auction, userId) {
+    const id = encodeURIComponent(auction.id);
+
+    const [detail, images] = await Promise.all([
+        getJson("/api/auctions/" + id),
+        getJson("/api/auctions/" + id + "/images")
+    ]);
+
+    const car = { ...auction, ...detail };
+
+    const card = element("article", "car-card");
+    const imageWrap = element("div", "image-wrap");
+
+    const image = images.slice().sort(
+        (a, b) => a.displayOrder - b.displayOrder
+    )[0];
+
+    if (image && /^\/api\/auctions\/\d+\/images\/\d+$/.test(image.url)) {
+        const img = document.createElement("img");
+
+        img.src = image.url;
+        img.alt = car.name;
+        img.loading = "lazy";
+
+        imageWrap.append(img);
+    }
+
+    const ended = car.ended === true ||
+        Date.parse(car.endTime) <= Date.now();
+
+    const upcoming = !ended &&
+        Date.parse(car.startTime) > Date.now();
+
+    const status = ended
+        ? "Closed"
+        : upcoming
+            ? "Upcoming"
+            : "Active auction";
+
+    imageWrap.append(element("span", "status", status));
+
+    const content = element("div", "content");
+
+    content.append(
+        element("h2", "", car.name),
+        element("div", "specs", [
+            car.modelYear,
+            car.mileageKm == null
+                ? null
+                : Number(car.mileageKm).toLocaleString("sv-SE") + " km",
+            car.transmission,
+            car.fuelType
+        ].filter(value => value != null).join(" · "))
+    );
+
+    const price = element("div", "price");
+
+    price.append(
+        element("div", "label",
+            car.currentPrice == null
+                ? "Starting price"
+                : ended
+                    ? "Highest bid"
+                    : "Current bid"
+        ),
+        element("div", "amount",
+            money(car.currentPrice ?? car.startingPrice)
+        )
+    );
+
+    if (isBids && Array.isArray(car.bids)) {
+        const ownBids = car.bids.filter(
+            bid => Number(bid.buyerId) === Number(userId)
+        );
+
+        if (ownBids.length) {
+            const highest = Math.max(
+                ...ownBids.map(bid => Number(bid.amount))
+            );
+
+            price.append(
+                element("div", "label", "Your highest bid"),
+                element("div", "amount", money(highest))
+            );
+        }
+    }
+
+    price.append(
+        element(
+            "div",
+            "specs",
+            "Scheduled end: " +
+                new Date(car.endTime).toLocaleString("sv-SE")
+        )
+    );
+
+    const link = element("a", "button", "View auction");
+    link.href = "/auction/" + id;
+
+    content.append(price, link);
+    card.append(imageWrap, content);
+
+    return card;
+}
+
+async function loadAuctions() {
+    const message = document.getElementById("message");
+
+    try {
+        const session = await getJson("/api/auth/login");
+
+        if (!session.authenticated || !session.user) {
+            location.replace("/account");
+            return;
+        }
+
+        if (!isBids) {
+            document.getElementById(
+                "create-auction-link"
+            ).hidden = false;
+        }
+
+        const auctions = await getJson(
+            isBids
+                ? "/api/auctions/bidded"
+                : "/api/auctions/mine"
+        );
+
+        if (!Array.isArray(auctions)) {
+            throw new Error("Invalid auction response");
+        }
+
+        if (!auctions.length) {
+            document.getElementById("empty").hidden = false;
+            message.textContent = "";
+            return;
+        }
+
+        const gallery = document.getElementById("gallery");
+
+        for (const auction of auctions) {
+            gallery.append(
+                await createCard(auction, session.user.id)
+            );
+        }
+
+        message.textContent =
+            auctions.length + " auction(s)";
+
+    } catch {
+        message.textContent =
+            "Unable to load auctions. Please try again.";
+    }
+}
+
+loadAuctions();
+</script>
+
+<script src="/navigation.js"></script>
+</body>
+</html>

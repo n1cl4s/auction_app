@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auction. | Create auction</title>
+<link rel="stylesheet" href="/navigation.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F3EEE7;
+    color: #302820;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 6%;
+    background: #FCFAF7;
+    border-bottom: 1px solid #D8CFC3;
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    letter-spacing: -1.5px;
+    color: #302820;
+    text-decoration: none;
+}
+
+.navigation {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.login-link {
+    padding: 10px 24px;
+    border-radius: 5px;
+}
+
+main {
+    max-width: 1050px;
+    margin: 45px auto;
+    padding: 0 24px;
+}
+
+h1, h2 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+}
+
+h1 {
+    font-size: 42px;
+}
+
+h2 {
+    font-size: 27px;
+    margin: 0 0 24px;
+}
+
+.panel {
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 24px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    color: #675441;
+    margin-bottom: 9px;
+}
+
+input, select, textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #D8CFC3;
+    border-radius: 5px;
+    background: white;
+    color: #302820;
+    font: inherit;
+    padding: 12px 14px;
+}
+
+input, select {
+    height: 46px;
+}
+
+textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #81705C;
+    outline-offset: 3px;
+}
+
+.hint {
+    font-size: 12px;
+    color: #71695F;
+    line-height: 1.6;
+}
+
+.upload {
+    padding: 28px;
+    border: 1px dashed #B9AB9B;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.upload input {
+    height: auto;
+    background: transparent;
+    border: none;
+}
+
+#preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+#preview img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 5px;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.button {
+    padding: 13px 25px;
+    border: 1px solid #81705C;
+    border-radius: 5px;
+    background: #81705C;
+    color: white;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: #665645;
+}
+
+.secondary {
+    background: transparent;
+    color: #675441;
+}
+
+.secondary:hover {
+    background: #E8DFD3;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+#message {
+    color: #923C36;
+    line-height: 1.7;
+}
+
+footer {
+    padding: 35px;
+    text-align: center;
+    font-size: 12px;
+    color: #71695F;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    header {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel {
+        padding: 22px;
+    }
+
+    main {
+        margin-top: 25px;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+
+    .navigation {
+        gap: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+<header>
+    <a class="logo" href="/">auction.</a>
+    <nav class="navigation">
+        <a href="/">Explore</a>
+        <a href="/account">Log in</a>
+    </nav>
+</header>
+
+<main>
+    <h1>Create auction</h1>
+
+    <form id="auction-form" hidden>
+        <section class="panel">
+            <h2>Vehicle information</h2>
+
+            <div class="grid">
+                <div class="full">
+                    <label for="name">Auction name *</label>
+                    <input id="name" maxlength="200" required>
+                </div>
+
+                <div>
+                    <label for="carModel">Car model</label>
+                    <input id="carModel" maxlength="200">
+                </div>
+
+                <div>
+                    <label for="modelYear">Model year</label>
+                    <input id="modelYear" type="number"
+                           min="0" max="65535" step="1">
+                </div>
+
+                <div>
+                    <label for="mileageKm">Mileage (km)</label>
+                    <input id="mileageKm" type="number"
+                           min="0" max="4294967295" step="1">
+                </div>
+
+                <div>
+                    <label for="color">Color</label>
+                    <input id="color" maxlength="50">
+                </div>
+
+                <div>
+                    <label for="transmission">Transmission</label>
+                    <input id="transmission" maxlength="50"
+                           placeholder="e.g. manual">
+                </div>
+
+                <div>
+                    <label for="fuelType">Fuel type</label>
+                    <input id="fuelType" maxlength="50"
+                           placeholder="e.g. petrol">
+                </div>
+
+                <div class="full">
+                    <label for="description">Description</label>
+                    <textarea id="description"
+                        placeholder="Describe the vehicle"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Pricing and schedule</h2>
+
+            <div class="grid">
+                <div>
+                    <label for="startingPrice">
+                        Starting price (SEK) *
+                    </label>
+
+                    <input id="startingPrice" type="number"
+                           min="1000" max="9999999999"
+                           step="1" required>
+                </div>
+
+                <div>
+                    <label for="buyNowPrice">
+                        Buy now price (SEK)
+                    </label>
+
+                    <input id="buyNowPrice" type="number"
+                           min="0" max="9999999999.99"
+                           step="0.01">
+                </div>
+
+                <div>
+                    <label for="startTime">Start time</label>
+                    <input id="startTime" type="datetime-local">
+
+                    <p class="hint">
+                        Leave empty to start immediately.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="endTime">End time *</label>
+                    <input id="endTime" type="datetime-local"
+                           required>
+                </div>
+            </div>
+
+            <p class="hint">
+                Times are entered in your local time zone.
+            </p>
+        </section>
+
+        <section class="panel">
+            <h2>Vehicle images</h2>
+
+            <div class="upload">
+                <label for="images">Select vehicle images</label>
+
+                <input id="images" type="file"
+                       accept="image/png,image/jpeg" multiple>
+
+                <p class="hint">
+                    JPEG or PNG. Maximum 5 MB per image.
+                </p>
+            </div>
+
+            <div id="preview"></div>
+        </section>
+
+        <div class="actions">
+            <a class="button secondary"
+               href="/my-auctions">Cancel</a>
+
+            <button class="button" id="submit" type="submit">
+                Create auction
+            </button>
+        </div>
+    </form>
+
+    <p id="message" role="status">Checking your account...</p>
+
+    <a id="created-link" class="button" hidden>
+        View created auction
+    </a>
+</main>
+
+<footer>auction. — Simple Car Auctions</footer>
+
+<script>
+(() => {
+    const byId = id => document.getElementById(id);
+    const form = byId("auction-form");
+    const message = byId("message");
+
+    let files = [];
+    let previewUrls = [];
+    let createdId = null;
+    let submitting = false;
+    let creationUncertain = false;
+
+    function clearPreviews() {
+        previewUrls.forEach(url => URL.revokeObjectURL(url));
+        previewUrls = [];
+        byId("preview").replaceChildren();
+    }
+
+    byId("images").addEventListener("change", () => {
+        clearPreviews();
+
+        files = Array.from(byId("images").files);
+        message.textContent = "";
+
+        const invalid = files.some(file =>
+            !["image/png", "image/jpeg"].includes(file.type) ||
+            file.size > 5 * 1024 * 1024 ||
+            file.size === 0
+        );
+
+        if (invalid) {
+            files = [];
+            byId("images").value = "";
+            message.textContent =
+                "Select PNG or JPEG images up to 5 MB each.";
+            return;
+        }
+
+        for (const file of files) {
+            const img = document.createElement("img");
+            const url = URL.createObjectURL(file);
+
+            previewUrls.push(url);
+            img.src = url;
+            img.alt = file.name;
+
+            byId("preview").append(img);
+        }
+    });
+
+    function optionalText(id) {
+        return byId(id).value.trim() || null;
+    }
+
+    function optionalNumber(id) {
+        return byId(id).value === ""
+            ? null
+            : Number(byId(id).value);
+    }
+
+    function dateValue(id) {
+        return byId(id).value
+            ? new Date(byId(id).value).toISOString()
+            : null;
+    }
+
+    async function csrfToken() {
+        const response = await fetch("/api/auth/csrf", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to obtain security token.");
+        }
+
+        const { token } = await response.json();
+
+        if (!token) {
+            throw new Error("Missing security token.");
+        }
+
+        return token;
+    }
+
+    async function send(url, body, contentType) {
+        const token = await csrfToken();
+
+        return fetch(url, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": contentType,
+                "X-CSRF-TOKEN": token
+            },
+            body
+        });
+    }
+
+    async function errorMessage(response) {
+        const data = await response.json().catch(() => ({}));
+
+        return data.message ||
+            "Request failed (" + response.status + ").";
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (submitting || createdId !== null || creationUncertain) {
+            return;
+        }
+
+        message.textContent = "";
+
+        const payload = {
+            name: optionalText("name"),
+            carModel: optionalText("carModel"),
+            modelYear: optionalNumber("modelYear"),
+            mileageKm: optionalNumber("mileageKm"),
+            color: optionalText("color"),
+            transmission: optionalText("transmission"),
+            fuelType: optionalText("fuelType"),
+            description: optionalText("description"),
+            startingPrice: optionalNumber("startingPrice"),
+            buyNowPrice: optionalNumber("buyNowPrice"),
+            startTime: dateValue("startTime"),
+            endTime: dateValue("endTime")
+        };
+
+        if (!payload.name) {
+            message.textContent = "Enter an auction name.";
+            return;
+        }
+
+        if (Date.parse(payload.endTime) <= Date.now()) {
+            message.textContent = "End time must be in the future.";
+            return;
+        }
+
+        if (payload.startTime &&
+            Date.parse(payload.startTime) >=
+            Date.parse(payload.endTime)) {
+            message.textContent =
+                "Start time must be before end time.";
+            return;
+        }
+
+        if (payload.buyNowPrice !== null &&
+            payload.buyNowPrice <= payload.startingPrice) {
+            message.textContent =
+                "Buy now price must exceed the starting price.";
+            return;
+        }
+
+        submitting = true;
+
+        const controls = form.querySelectorAll(
+            "input, textarea, button"
+        );
+
+        controls.forEach(control => control.disabled = true);
+
+        try {
+            const token = await csrfToken();
+
+            message.textContent = "Creating auction...";
+
+            creationUncertain = true;
+
+            const response = await fetch("/api/auctions", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": token
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.status === 401) {
+                creationUncertain = false;
+                location.replace("/account");
+                return;
+            }
+
+            if (!response.ok) {
+                if (response.status < 500) {
+                    creationUncertain = false;
+                }
+
+                throw new Error(await errorMessage(response));
+            }
+
+            const auction = await response.json();
+
+            if (!Number.isSafeInteger(auction.id) ||
+                auction.id <= 0) {
+                throw new Error("Auction response was incomplete.");
+            }
+
+            createdId = auction.id;
+            creationUncertain = false;
+
+            const link = byId("created-link");
+            link.href = "/auction/" + createdId;
+            link.hidden = false;
+
+            for (let i = 0; i < files.length; i++) {
+                message.textContent =
+                    "Uploading image " + (i + 1) +
+                    " of " + files.length + "...";
+
+                const upload = await send(
+                    "/api/auctions/" + createdId + "/images",
+                    files[i],
+                    files[i].type
+                );
+
+                if (!upload.ok) {
+                    throw new Error(await errorMessage(upload));
+                }
+            }
+
+            location.assign("/auction/" + createdId);
+
+        } catch (error) {
+            if (createdId !== null) {
+                message.textContent =
+                    "Your auction was created, but an image " +
+                    "upload could not be completed. " +
+                    error.message;
+
+            } else if (creationUncertain) {
+                message.textContent =
+                    "The creation result could not be confirmed. " +
+                    "Check My auctions before trying again.";
+
+            } else {
+                message.textContent = error.message;
+            }
+
+        } finally {
+            submitting = false;
+
+            if (createdId === null && !creationUncertain) {
+                controls.forEach(control => control.disabled = false);
+            }
+        }
+    });
+
+    async function checkSession() {
+        try {
+            const response = await fetch("/api/auth/login", {
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+
+            if (response.status === 401) {
+                location.replace("/account");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Session unavailable");
+            }
+
+            const session = await response.json();
+
+            if (!session.authenticated || !session.user) {
+                location.replace("/account");
+                return;
+            }
+
+            form.hidden = false;
+            message.textContent = "";
+
+        } catch {
+            message.textContent =
+                "Unable to check your account. Refresh the page.";
+        }
+    }
+
+    checkSession();
+})();
+</script>
+
+<script src="/navigation.js"></script>
+</body>
+</html>
