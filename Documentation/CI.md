@@ -32,6 +32,22 @@ Test results are saved as artifacts on every run:
 
 You find them under **Actions → the run → Artifacts**. CodeQL findings are under **Security and quality → Code scanning**.
 
+## Run the workflow locally
+
+From Git Bash, macOS or Linux, install .NET 10, Docker, Node.js, Newman (`npm install -g newman`), OpenSSL and curl. Start Docker, then run:
+
+```bash
+bash scripts/local-workflow.sh
+```
+
+The optional argument selects the Git base ref for the whitespace and changed-file formatting checks; it defaults to `origin/dev`. For example, use `bash scripts/local-workflow.sh origin/main` when reviewing changes against `main`. Fetch the base ref first if needed.
+
+The script builds, checks dependencies, runs xUnit with coverage, publishes the API locally and runs the main and security Newman collections. It uses a temporary MySQL container and a dynamically allocated local API port, then stops both even if a check fails. Results, the raw coverage XML and the API log are saved under `TestResults/`. If ReportGenerator is installed, an HTML coverage report is also generated there.
+
+To reuse already restored .NET dependencies, run `LOCAL_WORKFLOW_NO_RESTORE=1 bash scripts/local-workflow.sh`.
+
+The security collections include the same 61-second rate-limit pauses as CI. The script does **not** run GitHub's CodeQL job or deploy to Render; GitHub Actions remains the authoritative full pipeline.
+
 ## Secrets
 
 The 3 check jobs do not need any secrets. The deploy job needs the secrets `RENDER_DEPLOY_HOOK_URL` and `RENDER_API_KEY`, and the variables `RENDER_SERVICE_ID` and `API_HEALTH_URL`, in the GitHub settings. The MySQL databases in CI only live while the job runs, and they use throwaway test passwords. Real passwords must never be in the code. Locally we use `dotnet user-secrets`.

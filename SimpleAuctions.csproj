@@ -12,5 +12,8 @@
     <Compile Remove="SimpleAuctions.Tests/**" />
     <Content Remove="SimpleAuctions.Tests/**" />
     <None Remove="SimpleAuctions.Tests/**" />
+    <Compile Remove="TestResults/**" />
+    <Content Remove="TestResults/**" />
+    <None Remove="TestResults/**" />
   </ItemGroup>
 </Project>
