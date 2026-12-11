@@ -92,7 +92,7 @@ The tests check behavior that is currently implemented:
 | `AdminUserManagementTests.cs` | Administrator operations and session revocation |
 | `AuditLoggingTests.cs` | Security audit records in the database |
 | `CsrfProtectionTests.cs` | CSRF token validation |
-| `DatabaseMigrationTests.cs` | Automatic security schema migration |
+| `DatabaseMigrationTests.cs` | Automatic schema migration (security columns, `start_time`, `audit_logs`, locking) |
 
 ## Security integration tests
 
@@ -130,8 +130,10 @@ The Postman security collection additionally verifies registration and login wit
 
 - The eight required authentication and security columns are added to the `users` table.
 - The `audit_logs` table is created.
+- An old `auctions` table gets `start_time`, and the old auction keeps its data.
 - Existing user data is preserved.
 - Starting the API a second time does not attempt to add duplicate columns.
+- Concurrent migrations finish without errors, and a migration waits for an existing lock.
 
 This test uses a separate MySQL Testcontainer and does not upgrade the developer's local database.
 

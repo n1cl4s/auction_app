@@ -80,5 +80,5 @@
 
   <rect class="box" x="24" y="858" width="1072" height="58" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
   <text class="section" x="560" y="882" style="font-size:16px">Startup: automatic security schema migration</text>
-  <text class="detail" x="560" y="902">DatabaseMigrator adds missing user security columns and creates audit_logs before the API accepts requests.</text>
+  <text class="detail" x="560" y="902">DatabaseMigrator adds missing user security columns and auctions.start_time, and creates audit_logs before the API accepts requests.</text>
 </svg>

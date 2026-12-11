@@ -18,7 +18,12 @@ Test log by Niclas Carlzon for bids, buy now and auctions. The group's test plan
 | Four equal bids at the same time were all accepted | Test of a risk in the test plan | Code | The highest bid was read and the new bid saved without a lock. Fixed with a transaction and `SELECT ... FOR UPDATE` | `ConcurrentBidsTest` |
 | An auction without a starting price accepted bids | Code coverage | Code and data | A missing price was read as 0 kr. The bid is now rejected | `BidWithoutStartPriceTest` |
 | Wrong status in the filter was ignored | Code coverage | Code | Validation was missing. It now gives `400` | `InvalidStatusFilterTest` |
-| Login did not work on Render, the CSRF endpoint gave `500` | Code coverage, then a request to Render | Environment | Probably HTTPS behind a proxy, the Render log was not checked. Fixed with `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` | `CsrfCookie_IsOnlySecureInProduction` tests the cookie, but not the setting in Render |
+| Login did not work on Render, the CSRF endpoint gave `500` | Code coverage, then a request to Render | Environment | Probably HTTPS behind a proxy, the Render log was not checked. Fixed with `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` | `CsrfCookie_IsOnlySecureInProduction` tests the cookie, but not the setting in Render. Registration, login and logout were run by hand on Render afterwards and worked |
+| A buy now price with decimals was accepted | Comparing the code with our rules | Code | The rule was missing. It now gives `400` | `BuyNowPriceMustBeWholeKronorTest` |
+| `startTime` was `null` in the response when an auction was created | Found by Sofia | Code | The response did not include the saved time. Fixed by Sofia in PR #53 | `StartTimeIsInResponseTest` |
+| The test for two buyers at the same time could be green by luck | Working through the test log, then code review of PR #54 | Test | The requests did not always collide. The test now holds both purchases until they are ready to be saved | `ConcurrentBuyNowTest` |
+| Bought auctions were listed as active | Found by a group member | Code | The list only checked the end time. Bought auctions are now listed as closed | `BoughtAuctionIsClosedTest` |
+| 135 tests failed at once | Running all tests | Environment | Docker did not respond, and the tests run their database in Docker. Docker was restarted | No test needed |
 
 ## 2. Intentional errors
 
@@ -64,6 +69,15 @@ Buy the same car twice. Precondition: a seller and a buyer are registered, and t
 
 The automatic test `AlreadyBoughtTest` now checks that the last step gives `409`.
 
+### Run by hand with a script against the running API
+
+Two auctions with a buy now price are created, and one of them is bought.
+
+| Auction | `?status=active` | `?status=closed` | Result |
+| --- | --- | --- | --- |
+| Bought | Not listed | Listed | As expected |
+| Not bought | Listed | Not listed | As expected |
+
 ### Boundary values, run as automatic tests
 
 | Case | Value | Expected and actual |
@@ -73,11 +87,6 @@ The automatic test `AlreadyBoughtTest` now checks that the last step gives `409`
 | Starting price | 999 kr | `400` |
 | Starting price | 1000 kr | `201` |
 | Starting price | 1000.50 kr | `400` |
+| Buy now price | 8000 kr | `201` |
+| Buy now price | 8000.50 kr | `400` |
 | First bid, starting price 5000 | 4999 kr | `400` |
-
-## 4. Not solved or not sure
-
-- The same seller can create two identical auctions.
-- The database columns for money still allow decimals. The API stops decimals in bids and starting prices.
-- `ConcurrentBuyNowTest` can be green by luck if the requests do not collide.
-- A real registration and login on Render has not been tested.

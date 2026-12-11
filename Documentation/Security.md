@@ -231,7 +231,7 @@ The migration checks for missing columns in the existing `users` table:
 | `block_reason` | Reason for blocking |
 | `session_version` | Session invalidation |
 
-The migration also creates the `audit_logs` table if it does not already exist.
+The migration also adds `auctions.start_time` (not security related) and creates the `audit_logs` table if it does not already exist.
 
 Existing user records are preserved.
 
@@ -246,16 +246,6 @@ The configured database must already exist and contain the required base applica
 The database account requires the necessary permissions, including `ALTER` and `CREATE`, when automatic schema changes are needed.
 
 Always back up existing databases before applying schema changes.
-
-### SQL migration scripts
-
-The original SQL migration scripts are retained for reference and controlled manual database upgrades:
-
-1. `Database/migrations/001-add-user-security.sql` — failed attempts, lockout and administrator blocking fields.
-2. `Database/migrations/002-add-session-version.sql` — session versioning.
-3. `Database/migrations/003-add-audit-logs.sql` — audit table and indexes.
-
-Do not reapply migrations that have already been applied automatically or manually.
 
 Do not use the destructive database reset script to upgrade a database containing data you need to keep.
 

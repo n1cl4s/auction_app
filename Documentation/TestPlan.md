@@ -79,7 +79,7 @@ Repeat for the next behavior and run the relevant broader tests before review. R
 | `AdminEndpointsMockTests.cs` | Unit (Moq) | 4 |
 | `BadRequestExceptionHandlerTests.cs` | Unit | 1 |
 | `TestDatabaseTests.cs` | Integration | 2 |
-| `DatabaseMigrationTests.cs` | Integration | 1 |
+| `DatabaseMigrationTests.cs` | Integration | 4 |
 | `AuditLoggingTests.cs` | Integration / API | 8 |
 | `UserAuthenticationTests.cs` | API | 12 |
 | `AdminUserManagementTests.cs` | API | 9 |
@@ -136,6 +136,7 @@ Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gat
 | 8 Dec | PR #31: the code was broken on purpose for each new test | Every new test turned red, then green again when the code was restored |
 | 9 Dec | `dotnet test` locally on `dev` after PR #29 to #34 | 117/117 passed |
 | 10 Dec | Code coverage on the PR #49 branch | Lines 97.4%, branches 95.8% in ReportGenerator, all tests passed. See [Test.md](Test.md#historical-code-coverage-results) |
+| 11 Dec | CI on PR #54 (buy now fixes) | All green |
 
 ## 7. Problems found and what we did
 
@@ -162,6 +163,11 @@ Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gat
 | Request without CSRF header seemed to give `201` (T-1) | Manual testing, 7 Dec | Test (error in the test script). Curl gives `400` as required | Script corrected in the notes, no code change |
 | Wrong status in the filter, like `?status=closd`, was ignored and gave `200` with all auctions | Code coverage, 10 Dec (a line no test had run) | Code (missing validation) | PR #45: unknown status gives `400`. `InvalidStatusFilterTest` failed before the fix |
 | `GET /api/auth/csrf` gave `500` on Render, so nobody could register, log in, bid or buy there. All tests were green and `/health` gave `200` | Code coverage, 10 Dec (the production settings in `Program.cs` were never tested), then a request to Render | Environment. Probable cause: the CSRF cookie requires HTTPS, but Render forwards requests to the app as HTTP (the Render log was not checked) | Set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` in Render. The endpoint now gives `200`. `CsrfCookie_IsOnlySecureInProduction` (PR #49) tests the cookie in production mode, but it would not find a wrong setting in Render |
+| Buy now price with decimals, like 8000.50, was accepted | Comparing the code with our rules, 10 Dec | Code (missing rule) | PR #54: it gives `400`. `BuyNowPriceMustBeWholeKronorTest` failed before the fix |
+| `startTime` was `null` in the response when an auction was created. The right time was saved in the database | Found by Sofia, 10 Dec | Code | Fixed in PR #53. `StartTimeIsInResponseTest` (PR #54) failed without the fix |
+| The test for two buyers at the same time could be green by luck. A first new version put one purchase straight into the database instead of using the API | Code review of PR #54 | Test (too weak) | `ConcurrentBuyNowTest` now sends two real requests and holds both until they are ready to be saved |
+| Auctions bought with buy now were still listed as active | Found by a group member, 11 Dec | Code (the list only checked the end time) | PR #54: they are listed as closed. Test `BoughtAuctionIsClosedTest` |
+| 135 tests failed at once | `dotnet test` locally, 10 Dec | Environment (Docker did not respond, and the tests run their database in Docker) | Docker was restarted, no code change |
 
 ### Intentional error (mutation check)
 
@@ -172,6 +178,26 @@ To check that our tests really protect the rules, we changed the minimum raise i
 - All other 58 tests passed, so the failure pointed straight at the changed rule.
 
 More intentional errors and bugs are listed in [TestLog-Niclas.md](TestLog-Niclas.md).
+
+### Example: code, tests and documentation that did not match
+
+Our rule is that all prices are in whole kronor. On 10 December we compared the rule with the code and saw that bids and starting prices followed it, but the buy now price did not. No test covered it.
+
+| What | What we changed |
+| --- | --- |
+| Test | `BuyNowPriceMustBeWholeKronorTest`, written first and red before the fix |
+| Code | `AuctionEndpoints.cs` rejects a buy now price with decimals |
+| Documentation | Missed at first. The review of PR #54 pointed it out, and then [AuctionRules.md](AuctionRules.md) and the README were updated |
+
+### How we checked code and tests made with AI
+
+We used AI for suggestions. We did not trust a suggestion just because the test was green:
+
+- New tests had to be red before the fix.
+- We broke the code on purpose to see that the test turned red (see above).
+- Another group member reviewed the pull request.
+
+One example is the first new version of the test for two buyers at the same time. It was green, but the review of PR #54 showed that it skipped the API for one of the buyers. The test was rewritten.
 
 ## 8. Not covered and remaining risks
 
