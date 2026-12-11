@@ -7,7 +7,7 @@ The rules are in the code in [AuctionEndpoints.cs](../Endpoints/AuctionEndpoints
 - You must be logged in, and you become the seller.
 - The auction must have a name (1–200 characters) and an end time in the future.
 - The starting price must be at least 1000 kr and in whole kronor.
-- The buy now price is not needed, but if there is one it must be higher than the starting price.
+- The buy now price is not needed, but if there is one it must be higher than the starting price and in whole kronor.
 - The start time (`startTime`) is optional. It must be before the end time. If you leave it out, the auction starts right away.
 - An auction with a start time in the future is `upcoming`. Nobody can bid on it or buy it until it has started.
 

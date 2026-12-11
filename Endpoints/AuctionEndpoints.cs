@@ -81,6 +81,8 @@ public static class AuctionEndpoints
                 return Results.BadRequest(new { message = "Starting price must be at least 1000 kr and whole kronor." });
             if (data.BuyNowPrice <= data.StartingPrice)
                 return Results.BadRequest(new { message = "Buy now price must be higher than the starting price." });
+            if (data.BuyNowPrice % 1 > 0)
+                return Results.BadRequest(new { message = "Buy now price must be in whole kronor." });
             var auction = await repository.Create(
                 data.Name.Trim(), data.EndTime, sellerId.Value, data.CarModel, data.ModelYear,
                 data.MileageKm, data.Transmission, data.FuelType, data.Description, data.Color,

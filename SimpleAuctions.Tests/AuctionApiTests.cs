@@ -349,6 +349,49 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
     }
+    // Buy now price must be in whole kronor, like the starting price
+    [Theory]
+    [InlineData(8000.50, HttpStatusCode.BadRequest)]
+    [InlineData(8000, HttpStatusCode.Created)]
+    public async Task BuyNowPriceMustBeWholeKronorTest(double buyNowPrice, HttpStatusCode expected)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+
+        using var create = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice
+        });
+
+        Assert.Equal(expected, create.StatusCode);
+    }
+
+    // The start time is in the response when an auction is created
+    [Fact]
+    public async Task StartTimeIsInResponseTest()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        var startTime = DateTimeOffset.UtcNow.AddDays(1);
+
+        using var create = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            startTime,
+            endTime = DateTimeOffset.UtcNow.AddDays(2),
+            startingPrice = 5000m
+        });
+
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var auction = await create.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.String, auction.GetProperty("startTime").ValueKind);
+        Assert.Equal(startTime, auction.GetProperty("startTime").GetDateTimeOffset());
+    }
 
     [Fact]
     public async Task BuyNowPriceIsSavedTest()
