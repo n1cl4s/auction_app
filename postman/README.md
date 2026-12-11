@@ -284,34 +284,164 @@ Positive administrator scenarios are covered by the separate security collection
 
 ## Exploratory testing
 
-The `simple-auctions-exploratory.postman_collection.json` collection is intended for manual exploratory testing.
+The `simple-auctions-exploratory.postman_collection.json` collection
+is intended for manual exploratory testing of the current Auction API.
 
-It has been updated to support the current auction model and CSRF protection.
+On 11 December 2026, the collection was expanded from 30 to 277
+requests, adding 247 requests with additional functional coverage,
+validation scenarios and response assertions.
 
-The collection includes scenarios for:
+### Collection coverage
 
-- Creating and viewing auctions.
-- Duplicate auction data.
-- Invalid bids.
-- Bidding on your own auction.
-- Bidding after the auction has ended.
-- Bidding without authentication.
-- Boundary values and invalid input.
+| Folder | Requests |
+| --- | ---: |
+| 00 - Setup | 9 |
+| TM-01 Duplicate auction (as seller) | 3 |
+| TM-02..05 Invalid bids (as buyer) | 6 |
+| TM-06 Bid on own auction (as seller) | 1 |
+| TM-07 Bid after end time | 4 |
+| TM-08 Bid without login | 2 |
+| Boundary values (as buyer) | 5 |
+| TM-09 Image upload and retrieval | 18 |
+| TM-10 Car auction creation and validation | 23 |
+| TM-11 Search filtering and sorting | 38 |
+| TM-12 Bidding and bid history | 36 |
+| TM-13 Buy now | 24 |
+| TM-14 Auction lifecycle and results | 31 |
+| TM-15 My auctions and my bids | 31 |
+| TM-16 User profiles and authentication | 25 |
+| TM-17 Administrator management | 21 |
+| **Total** | **277** |
 
-Run individual requests in Postman and inspect the response status, response body and resulting application state.
+The request count describes saved collection requests and excludes
+additional HTTP calls made by the automatic CSRF script.
 
-Switch between seller and buyer accounts as required by each scenario.
+### How to use the exploratory collection
 
-The most recently authenticated user is the active user in the shared cookie context.
+1. Start Docker and configure an isolated test database.
+2. Start the API using `dotnet run`.
+3. Import the exploratory collection into Postman.
+4. Set `baseUrl` to the address of the test API.
+5. Keep Postman's cookie handling enabled.
+6. Register the seller and buyer through the Setup folder
+   when required by the selected scenario.
+7. Select the relevant test folder and send requests individually
+   in the documented order.
+8. Inspect the response status, response body, assertions and
+   resulting application state.
 
-Some requests are intentionally invalid and are expected to return HTTP error responses.
+The collection generates unique test account email addresses
+and dynamic auction timestamps.
 
-The exploratory collection should not be treated as an automated pass/fail test suite.
+A collection-level pre-request script automatically obtains
+a fresh CSRF token before each state-changing request.
 
-On 8 December, a temporary copy was run with Newman using explicit role switches,
-a wait and status assertions. One large bid returned 500 instead of the expected
-400. See [the recorded results](../Documentation/ManualTesting.md#9-exploratory-collection-verification-8-december-2026).
-This automated run does not replace manual exploratory verification in Postman.
+The most recently authenticated user is the active user in
+the shared cookie context. Follow the documented role switches.
+
+Some requests intentionally contain invalid data and are
+expected to return HTTP error responses.
+
+### Images and realistic test data
+
+The image scenarios use existing sample images from
+`Database/sample-images/`.
+
+Select the appropriate local binary file if Postman cannot
+resolve its saved file path.
+
+Image scenarios include valid JPEG and PNG uploads,
+image retrieval, invalid content, ownership checks and
+file-size validation.
+
+The oversized image scenario requires a temporary file
+larger than the permitted 5 MiB limit.
+
+For realistic UI/UX test data, see the existing
+`scripts/seed-manual-auctions.sh` script and the database
+sample data. Seed data does not replace API upload testing.
+
+### Time-dependent scenarios
+
+Auction lifecycle and ended-auction scenarios use dynamic
+start and end timestamps.
+
+Follow the request descriptions and wait for the relevant
+timestamp before continuing.
+
+When using Newman for local verification, a temporary
+collection may include scripted waits and a longer script
+timeout, such as `--timeout-script 240000`.
+
+Allow at least 61 seconds between login-heavy test folders
+to avoid interference from the shared login rate limit.
+
+### Administrator scenarios
+
+TM-17 requires an existing disposable administrator account
+in the isolated test database.
+
+Provide `adminEmail` and `adminPassword` locally through
+Postman environment variables.
+
+See the administrator setup instructions in the security
+collection section above.
+
+Never commit passwords, authentication cookies or CSRF tokens.
+
+Only disposable test users should be blocked or unblocked
+during exploratory testing.
+
+### Local verification - 11 December 2026
+
+All 247 newly added requests were verified locally in
+separate Newman runs against an isolated MySQL test database.
+
+The time-dependent scenarios were verified using temporary
+copies containing appropriate waits.
+
+This verification does not represent a single uninterrupted
+run of all 277 requests and does not replace manual exploratory
+testing in Postman.
+
+The exploratory collection is not intended to replace the
+automated API or security collections used in CI.
+
+### Known issue: status filtering after Buy now
+
+The auction detail endpoint marks a purchased auction as ended,
+but the repository status filters currently depend on the
+scheduled start and end timestamps without checking purchases.
+
+This may cause a sold auction to remain in active listings
+until its scheduled end time.
+
+Expected behaviour after a successful Buy now purchase:
+
+| Filter | Expected visibility |
+| --- | --- |
+| `status=active` | Excluded |
+| `status=closed` | Included |
+| `active=true` | Excluded |
+| `active=false` | Included |
+
+A separate temporary regression run reported 36 assertions,
+with 32 passing and four failing. The detailed failure output
+should be checked to confirm each individual failure.
+
+The four regression checks are not included in the permanent
+collection while the issue remains unresolved.
+
+After the application issue is fixed, rerun these checks
+and add them as permanent regression coverage.
+
+### Previous exploratory verification
+
+On 8 December, a temporary copy was run with Newman using
+explicit role switches, a wait and status assertions.
+One large bid returned 500 instead of the expected 400.
+
+See [the recorded results](../Documentation/ManualTesting.md#9-exploratory-collection-verification-8-december-2026).
 
 ## Local verification results
 
