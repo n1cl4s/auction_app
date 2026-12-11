@@ -24,6 +24,7 @@ More documentation (shared guides are in `Documentation/`; Postman-specific inst
 | File | What it is about |
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
+| [Documentation/Frontend.md](Documentation/Frontend.md) | Frontend, UI/UX, setup and integration testing |
 | [Documentation/Api.md](Documentation/Api.md) | All endpoints, filters, CSRF usage and request examples |
 | [Documentation/AuctionRules.md](Documentation/AuctionRules.md) | Rules for auctions, bids, buy now and results |
 | [Documentation/class-diagram.md](Documentation/class-diagram.md) | Class diagram |
@@ -220,6 +221,7 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 | `Database/legacy-simple-auctions.sql` | Old schema from the original simple-auctions project. Not used by the API |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
+| `prototypes/auction-ui/` | Responsive frontend prototype and integration tests |
 | `Documentation/` | Design, architecture and class diagram |
 
 ## Not done yet and risks
