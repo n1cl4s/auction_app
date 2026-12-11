@@ -1219,6 +1219,855 @@
           ]
         }
       ]
+    },
+    {
+      "name": "TM-10 Car auction creation and validation",
+      "description": "Log in as the seller through Setup. Explore valid and invalid car auction data. Verify HTTP responses and validation messages. Log out before the final anonymous request. Use an isolated test database.",
+      "item": [
+        {
+          "name": "01 - Create auction with full car details",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Created auction has an ID\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Create auction with required fields only",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Exploratory minimal auction\",\n  \"startingPrice\": 1000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Created auction has an ID\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Accept minimum starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Created auction has an ID\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Reject starting price 999",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 999,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Reject zero starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 0,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Reject negative starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": -1000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Reject fractional starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000.5,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Reject missing starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Accept valid buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": 2000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Created auction has an ID\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Reject equal buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": 1000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Reject lower buy now price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 2000,\n  \"buyNowPrice\": 1000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Reject empty name",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Reject missing name",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Accept name with 200 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Created auction has an ID\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - Reject name with 201 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 - Reject past end time",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"2000-01-01T12:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 - Reject negative model year",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": -1,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 - Reject negative mileage",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": -1,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 - Reject car model exceeding 200 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 - Reject color exceeding 50 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 - Reject transmission exceeding 50 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 - Reject fuel type exceeding 50 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 - Reject anonymous auction creation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "Log out through Setup before sending.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Buick Special - Exploratory\",\n  \"carModel\": \"Buick Special\",\n  \"modelYear\": 1954,\n  \"mileageKm\": 70000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Exploratory car auction.\",\n  \"color\": \"black\",\n  \"startingPrice\": 449000,\n  \"buyNowPrice\": 500000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
