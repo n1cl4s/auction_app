@@ -20,7 +20,15 @@ traditional auction websites:
 
 ## Architecture
 
-The browser prototype uses HTML, CSS, JavaScript and Python.
+The browser frontend uses HTML, CSS and JavaScript.
+
+The application supports two frontend hosting modes:
+
+- Integrated ASP.NET Core frontend for deployment.
+- Python prototype for local development and regression testing.
+
+The integrated frontend is served under `/app`.
+The existing API endpoints remain unchanged.
 
 The Python server serves the frontend and forwards supported
 API requests to the existing ASP.NET Core API.
@@ -31,6 +39,12 @@ The API remains responsible for authentication, authorization,
 validation, auction rules and database operations.
 
 ### Request flow
+
+Integrated frontend:
+
+Browser -> ASP.NET Core frontend and API -> MySQL
+
+Local prototype:
 
 Browser -> Python frontend and API proxy -> ASP.NET Core API -> MySQL
 
@@ -106,7 +120,15 @@ Run:
 
     ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile --urls http://localhost:5001
 
-### Terminal 2: Start the frontend
+### Integrated frontend
+
+After starting the API, open:
+
+    http://localhost:5001/app
+
+The integrated frontend does not require Python.
+
+### Terminal 2: Start the optional Python prototype
 
 From the repository root:
 
@@ -285,23 +307,70 @@ Recorded regression results:
 The previously identified auction status issue was resolved
 by the backend changes in dev.
 
+## Integrated frontend and Render deployment
+
+The production frontend uses the existing ASP.NET Core application,
+Dockerfile and Render deployment pipeline.
+
+No separate Python service is required.
+
+Planned public frontend URL:
+
+    https://auction-app-wdol.onrender.com/app
+
+The frontend and API use the same origin. Existing authentication,
+authorization, CSRF protection and production cookie settings are retained.
+
+### Automated verification
+
+| Test area | Recorded result |
+| --- | --- |
+| Frontend endpoint and navigation tests | 25/25 PASS |
+| Production frontend and security tests | 15/15 PASS |
+| Docker Release build | PASS |
+| Published frontend files | 11 files present |
+| Environment and Python files in final image | None found |
+| Docker startup in Production environment | PASS |
+| Docker HTTP endpoint checks | 6/6 PASS |
+| Existing API root and health endpoint | PASS |
+| Responsive navigation visibility | PASS |
+
+Production security tests use the HTTPS test client.
+
+The existing CI pipeline runs the frontend xUnit tests together
+with the backend regression suite.
+
+The deployment workflow includes additional frontend HTTP checks.
+
+### Deployment limitations
+
+- Public Render deployment remains to be verified after merging.
+- HTTPS authentication must be verified on the public service.
+- IP-based rate limiting behind the Render proxy requires verification.
+- Complete browser workflows and physical mobile testing remain necessary.
+- Data Protection keys are not persisted across container replacement
+  in the locally verified Docker configuration.
+- In-memory sessions are lost when the application restarts.
+- Users may need to authenticate again after deployment.
+
 ## Known limitations and remaining work
 
-- The frontend is currently a local prototype.
+- The integrated frontend has been verified locally in Docker.
 - Production deployment and HTTPS configuration remain
   to be verified.
 - Automated tests do not yet cover complete authenticated
   browser workflows.
 - Responsive layouts are implemented, but comprehensive
   cross-browser and physical mobile-device testing remains.
-- The frontend integration suite is not yet integrated
-  into the existing CI pipeline.
+- The Python prototype regression suite remains a local test suite.
+- The frontend xUnit tests are included in the existing CI test command.
 - The API auction detail response does not expose a
   separate completed purchase price.
 - The highest bid must not be interpreted as the final
   sale price following a direct purchase.
-- The Postman Visualizer and browser gallery share a
-  template, which introduces a maintenance dependency.
+- The Python prototype reuses the Postman Visualizer template.
+- The integrated gallery is maintained separately and must remain
+  consistent with the approved frontend design.
 
 These limitations must be considered before production
 release.

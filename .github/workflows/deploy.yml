@@ -70,3 +70,24 @@ jobs:
 
           echo "Health-endpoint svarade inte med 200."
           exit 1
+
+      - name: Kontrollera publicerad frontend
+        env:
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+        run: |
+          base_url="${API_HEALTH_URL%/health}"
+
+          for path in /app /app/gallery.js /app/navigation.js /app/navigation.css; do
+            echo "Checking $path"
+
+            code=$(curl --silent --show-error --max-time 15 \
+              --output /dev/null --write-out '%{http_code}' \
+              "${base_url}${path}")
+
+            if [ "$code" != "200" ]; then
+              echo "::error::Frontend $path returned HTTP $code"
+              exit 1
+            fi
+          done
+
+          echo "Frontend deployment checks passed."
