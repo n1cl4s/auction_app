@@ -3,8 +3,8 @@
 
 |||
 |:---|:---|
-| Generated on: | 2026-12-11 - 17:13:08 |
-| Coverage date: | 2026-12-11 - 17:12:39 |
+| Generated on: | 2026-12-11 - 18:22:09 |
+| Coverage date: | 2026-12-11 - 18:22:00 |
 | Parser: | Cobertura |
 | Assemblies: | 1 |
 | Classes: | 34 |

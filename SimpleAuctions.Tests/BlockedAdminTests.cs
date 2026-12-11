@@ -33,6 +33,11 @@ public sealed class BlockedAdminTests(AuctionApiFixture fixture)
         users.Setup(r => r.GetById(It.IsAny<int>())).ReturnsAsync(admin with { IsBlocked = true });
         Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync());
 
+        // Log in again, now the mock says the user does not exist
+        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
+        users.Setup(r => r.GetById(It.IsAny<int>())).ReturnsAsync((User?)null);
+        Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync());
+
         async Task<HttpStatusCode> SendAsync()
         {
             using var request = new HttpRequestMessage(new HttpMethod(method), path);
