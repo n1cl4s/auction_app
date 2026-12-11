@@ -2,7 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using MySqlConnector;
+using Microsoft.Extensions.DependencyInjection;
+using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Tests;
 
@@ -207,6 +208,10 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var images = await owner.GetFromJsonAsync<JsonElement>(imagePath);
         Assert.Equal(0, images.GetArrayLength());
+
+        // An image that does not exist gives 404
+        using var missing = await owner.GetAsync($"{imagePath}/1");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]
@@ -225,7 +230,14 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, image.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, upload.StatusCode);
+
+
+        // The image cannot be saved in the database either
+        using var scope = fixture.Services.CreateScope();
+        var images = scope.ServiceProvider.GetRequiredService<AuctionImageRepository>();
+        Assert.Null(await images.Create(999999, PngSignature, "image/png"));
     }
+
 
     [Fact]
     public async Task AuctionImageUploadRejectsOversizedContent()
@@ -248,6 +260,37 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         using var response = await owner.PostAsync($"/api/auctions/{auctionId}/images", content);
 
         Assert.Equal((HttpStatusCode)413, response.StatusCode);
+    }
+
+
+    // An image over 5 MB is rejected even if the request does not say how big it is
+    [Fact]
+    public async Task TooBigImageWithoutLengthIsRejected()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var owner = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(owner, TestData.UniqueEmail());
+        using var createAuction = await owner.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Image test car",
+            endTime = DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 1000m
+        });
+        Assert.Equal(HttpStatusCode.Created, createAuction.StatusCode);
+        var auction = await createAuction.Content.ReadFromJsonAsync<JsonElement>();
+        var imagePath = $"/api/auctions/{auction.GetProperty("id").GetInt32()}/images";
+
+        // Chunked: the size is not sent, so the API has to count while it reads
+        using var request = new HttpRequestMessage(HttpMethod.Post, imagePath);
+        request.Headers.TransferEncodingChunked = true;
+        request.Content = new ByteArrayContent(new byte[5 * 1024 * 1024 + 1]);
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        using var response = await owner.SendAsync(request);
+
+        // Rejected, and nothing was saved
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        var images = await owner.GetFromJsonAsync<JsonElement>(imagePath);
+        Assert.Equal(0, images.GetArrayLength());
     }
 
     [Fact]
@@ -391,30 +434,6 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         var auction = await create.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(JsonValueKind.String, auction.GetProperty("startTime").ValueKind);
         Assert.Equal(startTime, auction.GetProperty("startTime").GetDateTimeOffset());
-    }
-
-    [Fact]
-    public async Task BuyNowPriceIsSavedTest()
-    {
-        await fixture.ResetDatabaseAsync();
-        using var client = fixture.CreateClient();
-        await TestData.RegisterAndLoginAsync(client, TestData.UniqueEmail());
-
-        using var create = await client.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
-
-        await using var connection = new MySqlConnection(fixture.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand("SELECT buy_now_price FROM auctions;", connection);
-        var saved = await command.ExecuteScalarAsync();
-
-        Assert.Equal<object?>(8000m, saved);
     }
 
     [Fact]

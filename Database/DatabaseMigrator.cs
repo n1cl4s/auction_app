@@ -25,7 +25,7 @@ public static class DatabaseMigrator
 
     // Updates existing databases without removing stored data.
     public static async Task MigrateAsync(
-        string connectionString)
+        string connectionString, int lockSeconds = 30)
     {
         await using var connection =
             new MySqlConnection(connectionString);
@@ -37,18 +37,17 @@ public static class DatabaseMigrator
             """
             SELECT GET_LOCK(
                 CONCAT('migrate:', SHA2(DATABASE(), 224)),
-                30
+                @lockSeconds
             );
             """,
             connection);
 
         lockCommand.CommandTimeout = 35;
+        lockCommand.Parameters.AddWithValue("@lockSeconds", lockSeconds);
 
         var lockResult = await lockCommand.ExecuteScalarAsync();
 
-        if (lockResult is null ||
-            lockResult == DBNull.Value ||
-            Convert.ToInt32(lockResult) != 1)
+        if (Convert.ToString(lockResult) != "1")
         {
             throw new InvalidOperationException(
                 "Could not acquire the database migration lock.");
