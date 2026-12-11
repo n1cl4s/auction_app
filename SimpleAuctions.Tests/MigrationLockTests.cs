@@ -31,7 +31,7 @@ public sealed class MigrationLockTests(AuctionApiFixture fixture)
         await DatabaseMigrator.MigrateAsync(fixture.ConnectionString, 0);
     }
 
-    
+
     // If the migration breaks, the error is not hidden
     [Fact]
     public async Task BrokenMigrationGivesErrorTest()
