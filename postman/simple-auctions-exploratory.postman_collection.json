@@ -160,6 +160,34 @@
     {
       "key": "lifecycleStartTime",
       "value": ""
+    },
+    {
+      "key": "myRunId",
+      "value": ""
+    },
+    {
+      "key": "myVolvoId",
+      "value": ""
+    },
+    {
+      "key": "mySaabId",
+      "value": ""
+    },
+    {
+      "key": "myFordId",
+      "value": ""
+    },
+    {
+      "key": "myOtherAuctionId",
+      "value": ""
+    },
+    {
+      "key": "mySecondBuyerEmail",
+      "value": ""
+    },
+    {
+      "key": "myShortEndTime",
+      "value": ""
     }
   ],
   "item": [
@@ -6133,6 +6161,1030 @@
                   "    pm.expect(auction.ended).to.eql(true);",
                   "    pm.expect(auction.winnerId).to.eql(Number(pm.collectionVariables.get(\"lifecycleSecondBuyerId\")));",
                   "    pm.expect(auction.currentPrice).to.eql(2000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TM-15 My auctions and my bids",
+      "description": "Register seller and buyer through Setup first. Run individual requests in order. A unique run ID isolates the test auctions. A third user verifies account separation. Wait until myShortEndTime before checking the ended auction. The folder uses five login requests; respect the login rate limit. Use an isolated test database.",
+      "item": [
+        {
+          "name": "Log in as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"myRunId\", \"myVolvoId\", \"mySaabId\", \"myFordId\", \"myOtherAuctionId\", \"mySecondBuyerEmail\", \"myShortEndTime\"].forEach(k => pm.collectionVariables.unset(k));",
+                  "const runId = \"my-auctions-\" + Date.now();",
+                  "pm.collectionVariables.set(\"myRunId\", runId);",
+                  "pm.collectionVariables.set(\"mySecondBuyerEmail\", runId + \"@example.test\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Volvo V70",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{myRunId}} Volvo V70\",\n  \"carModel\": \"Volvo V70\",\n  \"startingPrice\": 5000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"myVolvoId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"myVolvoId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Saab 900",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{myRunId}} Saab 900\",\n  \"carModel\": \"Saab 900\",\n  \"startingPrice\": 5000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"mySaabId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"mySaabId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Ford Thunderbird",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{myRunId}} Ford Thunderbird\",\n  \"carModel\": \"Ford Thunderbird\",\n  \"startingPrice\": 5000,\n  \"endTime\": \"{{myShortEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"myShortEndTime\", new Date(Date.now() + 120000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"myFordId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"myFordId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller sees own test auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"myVolvoId\", \"mySaabId\", \"myFordId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer sees no own test auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer has no bids on test auctions yet",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer places first bid on Volvo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{myVolvoId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer places second bid on Volvo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{myVolvoId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 6000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer places bid on Ford",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{myFordId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Multiple bids list the same auction only once",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"myVolvoId\", \"myFordId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register second buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{mySecondBuyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as second buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{mySecondBuyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New user has no own auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(ids).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New user has no bids",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(ids).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second buyer places bid on Saab",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{mySaabId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second buyer sees only own bidded auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"mySaabId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(ids).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Pontiac Streamliner",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{myRunId}} Pontiac Streamliner\",\n  \"carModel\": \"Pontiac Streamliner\",\n  \"startingPrice\": 5000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"myOtherAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"myOtherAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second buyer sees only own created auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"myOtherAuctionId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(ids).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "First buyer does not see second buyer's bids",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"myVolvoId\", \"myFordId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "First buyer does not see second buyer's auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify short auction has ended",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{myFordId}}",
+            "description": "Wait until myShortEndTime has passed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Auction has ended\", function () {",
+                  "    pm.expect(pm.response.json().ended).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ended auction remains in my bids",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"myVolvoId\", \"myFordId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller does not see another user's auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [\"myVolvoId\", \"mySaabId\", \"myFordId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller has no bids on test auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned without duplicates\", function () {",
+                  "    const auctions = pm.response.json();",
+                  "    const ids = auctions.map(a => Number(a.id));",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    const keys = [];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    const prefix = pm.collectionVariables.get(\"myRunId\") + \" \";",
+                  "    const current = auctions.filter(a => a.name.startsWith(prefix)).map(a => Number(a.id));",
+                  "    pm.expect(current).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous my auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/mine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous my bids",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/bidded",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
                   "});"
                 ]
               }
