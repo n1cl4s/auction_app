@@ -196,8 +196,10 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
 
 
     // Buy now is only allowed while the highest bid is lower than the buy now price
-    [Fact]
-    public async Task BuyNowAfterHighBidTest()
+    [Theory]
+    [InlineData(7999, HttpStatusCode.Created)]
+    [InlineData(8000, HttpStatusCode.BadRequest)]
+    public async Task BuyNowAfterHighBidTest(int amount, HttpStatusCode expected)
     {
         await fixture.ResetDatabaseAsync();
         using var seller = fixture.CreateClient();
@@ -216,10 +218,12 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
-        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount = 9000m });
+        using var bid = await bidder.PostAsJsonAsync($"/api/auctions/{auctionId}/bids", new { amount });
+        Assert.Equal(HttpStatusCode.Created, bid.StatusCode);
+
         using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
 
-        Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
+        Assert.Equal(expected, buy.StatusCode);
     }
 
 
