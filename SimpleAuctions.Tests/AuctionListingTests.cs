@@ -301,4 +301,40 @@ public sealed class AuctionListingTests(AuctionApiFixture fixture)
         if (expectedStatus == 400)
             Assert.Contains("upcoming, active or closed", await response.Content.ReadAsStringAsync());
     }
+
+
+    // A car that is bought with buy now is ended, even if the end time has not passed
+    [Theory]
+    [InlineData("status=active", "Free")]
+    [InlineData("active=true", "Free")]
+    [InlineData("status=closed", "Sold")]
+    [InlineData("active=false", "Sold")]
+    public async Task BoughtAuctionIsClosedTest(string filter, string expected)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        // Two auctions with buy now, only the first one is bought
+        var auctionIds = new List<string>();
+        foreach (var name in new[] { "Sold", "Free" })
+        {
+            using var create = await seller.PostAsJsonAsync("/api/auctions", new
+            {
+                name,
+                endTime = DateTimeOffset.UtcNow.AddDays(1),
+                startingPrice = 5000m,
+                buyNowPrice = 8000m
+            });
+            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            auctionIds.Add(create.Headers.Location!.ToString().Split('/').Last());
+        }
+        using var buy = await buyer.PostAsync($"/api/auctions/{auctionIds[0]}/buy-now", null);
+        Assert.Equal(HttpStatusCode.Created, buy.StatusCode);
+
+        Assert.Equal(new[] { expected },
+            await GetAuctionNamesAsync(buyer, $"/api/auctions?{filter}"));
+    }
 }
