@@ -40,6 +40,22 @@
     {
       "key": "shortEndTime",
       "value": ""
+    },
+    {
+      "key": "jpegImageId",
+      "value": ""
+    },
+    {
+      "key": "pngImageId",
+      "value": ""
+    },
+    {
+      "key": "missingAuctionId",
+      "value": "2147483647"
+    },
+    {
+      "key": "missingImageId",
+      "value": "2147483647"
     }
   ],
   "item": [
@@ -664,6 +680,512 @@
         }
       ],
       "description": "Log in as the buyer through Setup again. Explore invalid amounts, decimal amounts and very large amounts. Observe the response code, message and whether the auction's state changes. Run the large bid last because a valid bid can affect subsequent tests."
+    },
+    {
+      "name": "TM-09 Image upload and retrieval",
+      "description": "Create a fresh auction through Setup. Log in as the seller before uploading images. Use existing sample images from Database/sample-images. Set the Postman working directory to the repository root. Switch accounts as instructed. Run individual requests manually.",
+      "item": [
+        {
+          "name": "01 - List images before upload",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Upload JPEG as seller",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "Database/sample-images/buick-special.jpg"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"jpegImageId\");",
+                  "if (pm.response.code === 201) {",
+                  "    const image = pm.response.json();",
+                  "    pm.collectionVariables.set(\"jpegImageId\", image.id);",
+                  "    pm.test(\"Image metadata is returned\", function () {",
+                  "        pm.expect(image.id).to.be.a(\"number\");",
+                  "        pm.expect(image.displayOrder).to.be.a(\"number\");",
+                  "        pm.expect(image.contentType).to.be.a(\"string\");",
+                  "        pm.expect(image.url).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Upload PNG as seller",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/png"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "Database/sample-images/ferrari-812-superfast.png"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"pngImageId\");",
+                  "if (pm.response.code === 201) {",
+                  "    const image = pm.response.json();",
+                  "    pm.collectionVariables.set(\"pngImageId\", image.id);",
+                  "    pm.test(\"Image metadata is returned\", function () {",
+                  "        pm.expect(image.id).to.be.a(\"number\");",
+                  "        pm.expect(image.displayOrder).to.be.a(\"number\");",
+                  "        pm.expect(image.contentType).to.be.a(\"string\");",
+                  "        pm.expect(image.url).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - List uploaded images",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const images = pm.response.json();",
+                  "    pm.test(\"Both uploaded images exist\", function () {",
+                  "        const ids = images.map(image => String(image.id));",
+                  "        pm.expect(ids).to.include(String(pm.collectionVariables.get(\"jpegImageId\")));",
+                  "        pm.expect(ids).to.include(String(pm.collectionVariables.get(\"pngImageId\")));",
+                  "    });",
+                  "    pm.test(\"Images have different display orders\", function () {",
+                  "        const jpeg = images.find(image => String(image.id) === String(pm.collectionVariables.get(\"jpegImageId\")));",
+                  "        const png = images.find(image => String(image.id) === String(pm.collectionVariables.get(\"pngImageId\")));",
+                  "        pm.expect(png.displayOrder).to.be.above(jpeg.displayOrder);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Download JPEG",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images/{{jpegImageId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct image content type\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/jpeg\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Download PNG",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images/{{pngImageId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct image content type\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/png\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Reject unsupported media type",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/gif"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "Invalid GIF"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 415\", function () {",
+                  "    pm.response.to.have.status(415);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Reject incorrect PNG signature",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/png"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "Database/sample-images/buick-special.jpg"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Reject empty image",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Reject invalid JPEG content",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "This is not an image"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Reject unknown image",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images/{{missingImageId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - List images for unknown auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{missingAuctionId}}/images",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Upload to unknown auction",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{missingAuctionId}}/images",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "Database/sample-images/buick-special.jpg"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Reject upload as buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "Log in as buyer through Setup first.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "Database/sample-images/buick-special.jpg"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - Reject anonymous upload",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "Log out through Setup first.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "Database/sample-images/buick-special.jpg"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 - Public image listing",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images",
+            "description": "Remain logged out."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 - Public image download",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/images/{{jpegImageId}}",
+            "description": "Remain logged out."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
