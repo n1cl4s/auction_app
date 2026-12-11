@@ -72,6 +72,22 @@
     {
       "key": "listingSaabId",
       "value": ""
+    },
+    {
+      "key": "bidRunId",
+      "value": ""
+    },
+    {
+      "key": "bidTestAuctionId",
+      "value": ""
+    },
+    {
+      "key": "bidLimitAuctionId",
+      "value": ""
+    },
+    {
+      "key": "bidComparisonAuctionId",
+      "value": ""
     }
   ],
   "item": [
@@ -3116,6 +3132,1211 @@
                   "    const keys = [\"listingSaabId\", \"listingVolvoId\", \"listingAudiId\"];",
                   "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
                   "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TM-12 Bidding and bid history",
+      "description": "Register seller and buyer through Setup first. Run requests in order using Send. Account switches are included in this folder. Dedicated auctions isolate normal bidding, price filtering and maximum bid boundary tests. Use an isolated test database.",
+      "item": [
+        {
+          "name": "Log in as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Volvo V70",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{bidRunId}} Volvo V70\",\n  \"carModel\": \"Volvo V70\",\n  \"startingPrice\": 5000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"bidRunId\", \"bidding-\" + Date.now());",
+                  "[\"bidTestAuctionId\", \"bidLimitAuctionId\", \"bidComparisonAuctionId\"].forEach(k => pm.collectionVariables.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"bidTestAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"bidTestAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Ferrari 812 Superfast",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{bidRunId}} Ferrari 812 Superfast\",\n  \"carModel\": \"Ferrari 812 Superfast\",\n  \"startingPrice\": 100000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"bidLimitAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"bidLimitAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Saab 900",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{bidRunId}} Saab 900\",\n  \"carModel\": \"Saab 900\",\n  \"startingPrice\": 7000,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"bidComparisonAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"bidComparisonAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty bid history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct saved bids, highest first\", function () {",
+                  "    const actual = pm.response.json().map(b => b.amount);",
+                  "    pm.expect(actual).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject bid on own auction",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject first bid below starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 4999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject zero bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject negative bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected bids were not saved",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct saved bids, highest first\", function () {",
+                  "    const actual = pm.response.json().map(b => b.amount);",
+                  "    pm.expect(actual).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept first bid at starting price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Correct bid amount saved\", function () {",
+                  "    pm.expect(pm.response.json().amount).to.eql(5000);",
+                  "});",
+                  "pm.test(\"Bid belongs to correct auction\", function () {",
+                  "    pm.expect(pm.response.json().auctionId).to.eql(Number(pm.collectionVariables.get(\"bidTestAuctionId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject identical bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject lower bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 4000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject raise of 999 kr",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept raise of 1000 kr",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 6000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Correct bid amount saved\", function () {",
+                  "    pm.expect(pm.response.json().amount).to.eql(6000);",
+                  "});",
+                  "pm.test(\"Bid belongs to correct auction\", function () {",
+                  "    pm.expect(pm.response.json().auctionId).to.eql(Number(pm.collectionVariables.get(\"bidTestAuctionId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject fractional bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 7000.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept raise greater than 1000 kr",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 9000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Correct bid amount saved\", function () {",
+                  "    pm.expect(pm.response.json().amount).to.eql(9000);",
+                  "});",
+                  "pm.test(\"Bid belongs to correct auction\", function () {",
+                  "    pm.expect(pm.response.json().auctionId).to.eql(Number(pm.collectionVariables.get(\"bidTestAuctionId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject text amount",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing amount",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify saved bid history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct saved bids, highest first\", function () {",
+                  "    const actual = pm.response.json().map(b => b.amount);",
+                  "    pm.expect(actual).to.eql([9000, 6000, 5000]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify auction current price",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Current price equals highest bid\", function () {",
+                  "    const auction = pm.response.json();",
+                  "    pm.expect(auction.currentPrice).to.eql(9000);",
+                  "    pm.expect(auction.ended).to.eql(false);",
+                  "    pm.expect(auction.winnerId).to.eql(null);",
+                  "    pm.expect(auction.bids.map(b => b.amount)).to.eql([9000, 6000, 5000]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Price filter excludes auction above maximum",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{bidRunId}}&maxPrice=8999",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction IDs and order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"bidComparisonAuctionId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Price filter includes auction at maximum",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{bidRunId}}&maxPrice=9000",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction IDs and order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"bidTestAuctionId\", \"bidComparisonAuctionId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by current price ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{bidRunId}}&sort=price&order=asc",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction IDs and order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"bidComparisonAuctionId\", \"bidTestAuctionId\", \"bidLimitAuctionId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by current price descending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{bidRunId}}&sort=price&order=desc",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction IDs and order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"bidLimitAuctionId\", \"bidTestAuctionId\", \"bidComparisonAuctionId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject maximum bid plus one",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidLimitAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10000000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject extremely large bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidLimitAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 99999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid large bids were not saved",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidLimitAuctionId}}/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct saved bids, highest first\", function () {",
+                  "    const actual = pm.response.json().map(b => b.amount);",
+                  "    pm.expect(actual).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept maximum valid bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidLimitAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 9999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Correct bid amount saved\", function () {",
+                  "    pm.expect(pm.response.json().amount).to.eql(9999999999);",
+                  "});",
+                  "pm.test(\"Bid belongs to correct auction\", function () {",
+                  "    pm.expect(pm.response.json().auctionId).to.eql(Number(pm.collectionVariables.get(\"bidLimitAuctionId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify maximum valid bid was saved",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidLimitAuctionId}}/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct saved bids, highest first\", function () {",
+                  "    const actual = pm.response.json().map(b => b.amount);",
+                  "    pm.expect(actual).to.eql([9999999999]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject bid on unknown auction",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/2147483647/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown auction bid history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/2147483647/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public bid history remains accessible",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{bidTestAuctionId}}/bids",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct saved bids, highest first\", function () {",
+                  "    const actual = pm.response.json().map(b => b.amount);",
+                  "    pm.expect(actual).to.eql([9000, 6000, 5000]);",
                   "});"
                 ]
               }
