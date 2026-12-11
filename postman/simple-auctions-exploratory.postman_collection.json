@@ -116,6 +116,50 @@
     {
       "key": "buyNowBuyerId",
       "value": ""
+    },
+    {
+      "key": "lifecycleRunId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleUpcomingId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleActiveId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleEmptyId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleSingleId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleMultipleId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleSecondBuyerEmail",
+      "value": ""
+    },
+    {
+      "key": "lifecycleFirstBuyerId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleSecondBuyerId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleEndTime",
+      "value": ""
+    },
+    {
+      "key": "lifecycleStartTime",
+      "value": ""
     }
   ],
   "item": [
@@ -5072,6 +5116,1023 @@
                   "});",
                   "pm.test(\"Sold auction remains publicly visible\", function () {",
                   "    pm.expect(pm.response.json().ended).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TM-14 Auction lifecycle and results",
+      "description": "Register seller and buyer through Setup first. Run individual requests in order. The upcoming auction starts after two minutes. Three short auctions end after three minutes. Observe the timestamps before continuing. Use an isolated test database.",
+      "item": [
+        {
+          "name": "Log in as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "[\"lifecycleRunId\", \"lifecycleUpcomingId\", \"lifecycleActiveId\", \"lifecycleEmptyId\", \"lifecycleSingleId\", \"lifecycleMultipleId\", \"lifecycleSecondBuyerEmail\", \"lifecycleFirstBuyerId\", \"lifecycleSecondBuyerId\", \"lifecycleEndTime\", \"lifecycleStartTime\"].forEach(k => pm.collectionVariables.unset(k));",
+                  "const runId = \"lifecycle-\" + Date.now();",
+                  "pm.collectionVariables.set(\"lifecycleRunId\", runId);",
+                  "pm.collectionVariables.set(\"lifecycleSecondBuyerEmail\", runId + \"@example.test\");",
+                  "pm.collectionVariables.set(\"lifecycleStartTime\", new Date(Date.now() + 120000).toISOString());",
+                  "pm.collectionVariables.set(\"lifecycleEndTime\", new Date(Date.now() + 180000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject start time after end time",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid auction start\",\n  \"startingPrice\": 1000,\n  \"startTime\": \"{{futureEndTime}}\",\n  \"endTime\": \"{{lifecycleEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject start time equal to end time",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid equal times\",\n  \"startingPrice\": 1000,\n  \"startTime\": \"{{futureEndTime}}\",\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Ford Thunderbird",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{lifecycleRunId}} Ford Thunderbird\",\n  \"carModel\": \"Ford Thunderbird\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": 10000,\n  \"endTime\": \"{{futureEndTime}}\",\n  \"startTime\": \"{{lifecycleStartTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleUpcomingId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleUpcomingId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Buick Special",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{lifecycleRunId}} Buick Special\",\n  \"carModel\": \"Buick Special\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null,\n  \"endTime\": \"{{futureEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleActiveId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleActiveId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Morris Minor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{lifecycleRunId}} Morris Minor\",\n  \"carModel\": \"Morris Minor\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null,\n  \"endTime\": \"{{lifecycleEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleEmptyId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleEmptyId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Dodge",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{lifecycleRunId}} Dodge\",\n  \"carModel\": \"Dodge\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": 10000,\n  \"endTime\": \"{{lifecycleEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleSingleId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleSingleId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Plymouth Fury",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{lifecycleRunId}} Plymouth Fury\",\n  \"carModel\": \"Plymouth Fury\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null,\n  \"endTime\": \"{{lifecycleEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleMultipleId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleMultipleId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter upcoming auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{lifecycleRunId}}&status=upcoming",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"lifecycleUpcomingId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter active auctions before start",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{lifecycleRunId}}&status=active",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"lifecycleActiveId\", \"lifecycleEmptyId\", \"lifecycleSingleId\", \"lifecycleMultipleId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject bid before auction start",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleUpcomingId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject buy now before auction start",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleUpcomingId}}/buy-now",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place single winning bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleSingleId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleFirstBuyerId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleFirstBuyerId\", pm.response.json().buyerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "First buyer places bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleMultipleId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register second buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{lifecycleSecondBuyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as second buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{lifecycleSecondBuyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second buyer places higher bid",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleMultipleId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"lifecycleSecondBuyerId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"lifecycleSecondBuyerId\", pm.response.json().buyerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify no winner before auction ends",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleMultipleId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Auction still active\", function () {",
+                  "    const auction = pm.response.json();",
+                  "    pm.expect(auction.ended).to.eql(false);",
+                  "    pm.expect(auction.winnerId).to.eql(null);",
+                  "    pm.expect(auction.currentPrice).to.eql(2000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify upcoming auction becomes active",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{lifecycleRunId}}&status=active",
+            "description": "Wait until lifecycleStartTime has passed, but before lifecycleEndTime."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"lifecycleUpcomingId\", \"lifecycleActiveId\", \"lifecycleEmptyId\", \"lifecycleSingleId\", \"lifecycleMultipleId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept bid after auction start",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleUpcomingId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter closed auctions after end time",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{lifecycleRunId}}&status=closed",
+            "description": "Wait until lifecycleEndTime has passed before continuing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"lifecycleEmptyId\", \"lifecycleSingleId\", \"lifecycleMultipleId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter remaining active auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{lifecycleRunId}}&active=true",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"lifecycleUpcomingId\", \"lifecycleActiveId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter ended auctions using active false",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{lifecycleRunId}}&active=false",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"lifecycleEmptyId\", \"lifecycleSingleId\", \"lifecycleMultipleId\"];",
+                  "    const expected = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject bid after end time",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleMultipleId}}/bids",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 3000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject buy now after end time",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleSingleId}}/buy-now",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ended auction without bids has no winner",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleEmptyId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction result\", function () {",
+                  "    const auction = pm.response.json();",
+                  "    pm.expect(auction.ended).to.eql(true);",
+                  "    pm.expect(auction.winnerId).to.eql(null);",
+                  "    pm.expect(auction.currentPrice).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Single bidder wins ended auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleSingleId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction result\", function () {",
+                  "    const auction = pm.response.json();",
+                  "    pm.expect(auction.ended).to.eql(true);",
+                  "    pm.expect(auction.winnerId).to.eql(Number(pm.collectionVariables.get(\"lifecycleFirstBuyerId\")));",
+                  "    pm.expect(auction.currentPrice).to.eql(1000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Highest bidder wins ended auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleMultipleId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction result\", function () {",
+                  "    const auction = pm.response.json();",
+                  "    pm.expect(auction.ended).to.eql(true);",
+                  "    pm.expect(auction.winnerId).to.eql(Number(pm.collectionVariables.get(\"lifecycleSecondBuyerId\")));",
+                  "    pm.expect(auction.currentPrice).to.eql(2000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public auction result remains visible",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{lifecycleMultipleId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auction result\", function () {",
+                  "    const auction = pm.response.json();",
+                  "    pm.expect(auction.ended).to.eql(true);",
+                  "    pm.expect(auction.winnerId).to.eql(Number(pm.collectionVariables.get(\"lifecycleSecondBuyerId\")));",
+                  "    pm.expect(auction.currentPrice).to.eql(2000);",
                   "});"
                 ]
               }
