@@ -317,8 +317,8 @@ footer {
                     </label>
 
                     <input id="buyNowPrice" type="number"
-                           min="0" max="9999999999.99"
-                           step="0.01">
+                           min="0" max="9999999999"
+                           step="1">
                 </div>
 
                 <div>
@@ -523,6 +523,13 @@ footer {
             Date.parse(payload.endTime)) {
             message.textContent =
                 "Start time must be before end time.";
+            return;
+        }
+
+        if (payload.buyNowPrice !== null &&
+            !Number.isSafeInteger(payload.buyNowPrice)) {
+            message.textContent =
+                "Buy now price must be in whole kronor.";
             return;
         }
 

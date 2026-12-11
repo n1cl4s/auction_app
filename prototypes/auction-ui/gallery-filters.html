@@ -185,7 +185,7 @@
     <div>
         <label for="maxPrice">Maximum price (SEK)</label>
         <input id="maxPrice" name="maxPrice"
-               type="number" min="0" step="0.01"
+               type="number" min="0" step="1"
                placeholder="No limit">
     </div>
 
@@ -263,8 +263,24 @@
     mobile.addEventListener("change", updateLayout);
     updateLayout();
 
+    form.elements.namedItem("maxPrice").addEventListener(
+        "input", event => event.target.setCustomValidity("")
+    );
+
     form.addEventListener("submit", event => {
         event.preventDefault();
+
+        const maxPrice = form.elements.namedItem("maxPrice");
+
+        if (maxPrice.value !== "" &&
+            (!Number.isSafeInteger(Number(maxPrice.value)) ||
+             Number(maxPrice.value) < 0)) {
+            maxPrice.setCustomValidity(
+                "Enter a maximum price in whole kronor."
+            );
+            maxPrice.reportValidity();
+            return;
+        }
 
         const query = new URLSearchParams();
 

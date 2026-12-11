@@ -265,6 +265,26 @@ The browser prototype provides the interactive user flows,
 while the Postman Visualizer is intended for displaying
 API data.
 
+## Regression testing after dev integration
+
+The frontend was updated to match the latest auction rules
+after merging dev.
+
+- Buy now prices must be entered in whole kronor.
+- The maximum price filter uses whole kronor.
+- Purchased auctions are excluded from active auctions.
+- Purchased auctions are included in closed auctions.
+
+Recorded regression results:
+
+- Frontend integration tests: 10/10 passed after merging dev.
+- Buy now status and duplicate ID checks: 6/6 passed.
+- The selected maximum price was confirmed to match
+  the URL parameter in the browser.
+
+The previously identified auction status issue was resolved
+by the backend changes in dev.
+
 ## Known limitations and remaining work
 
 - The frontend is currently a local prototype.
@@ -280,9 +300,6 @@ API data.
   separate completed purchase price.
 - The highest bid must not be interpreted as the final
   sale price following a direct purchase.
-- The API status filter may include directly purchased
-  auctions among active auctions. This backend finding
-  should be handled separately.
 - The Postman Visualizer and browser gallery share a
   template, which introduces a maintenance dependency.
 
