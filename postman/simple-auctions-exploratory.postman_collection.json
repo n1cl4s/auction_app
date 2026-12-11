@@ -56,6 +56,22 @@
     {
       "key": "missingImageId",
       "value": "2147483647"
+    },
+    {
+      "key": "listingRunId",
+      "value": ""
+    },
+    {
+      "key": "listingVolvoId",
+      "value": ""
+    },
+    {
+      "key": "listingAudiId",
+      "value": ""
+    },
+    {
+      "key": "listingSaabId",
+      "value": ""
     }
   ],
   "item": [
@@ -2061,6 +2077,1045 @@
                 "exec": [
                   "pm.test(\"Expected HTTP 401\", function () {",
                   "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TM-11 Search filtering and sorting",
+      "description": "Log in as seller through Setup. Create Volvo, Audi and Saab in order. A unique listingRunId isolates the test auctions. Run listing requests and inspect returned auction IDs. Audi is upcoming; Volvo and Saab are active. Use an isolated test database.",
+      "item": [
+        {
+          "name": "Create Volvo 240",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{listingRunId}} Volvo 240\",\n  \"carModel\": \"Volvo 240\",\n  \"startingPrice\": 150000,\n  \"modelYear\": 1990,\n  \"mileageKm\": 200000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"endTime\": \"{{listingEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"listingRunId\", \"listing-\" + Date.now());",
+                  "[\"listingVolvoId\", \"listingAudiId\", \"listingSaabId\"].forEach(k => pm.collectionVariables.unset(k));",
+                  "pm.variables.set(\"listingEndTime\", new Date(Date.now() + 3 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"listingVolvoId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"listingVolvoId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Audi A4",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{listingRunId}} Audi A4\",\n  \"carModel\": \"Audi A4\",\n  \"startingPrice\": 250000,\n  \"modelYear\": 2020,\n  \"mileageKm\": 80000,\n  \"transmission\": \"automatic\",\n  \"fuelType\": \"diesel\",\n  \"endTime\": \"{{listingEndTime}}\",\n  \"startTime\": \"{{listingStartTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"listingEndTime\", new Date(Date.now() + 2 * 86400000).toISOString());",
+                  "pm.variables.set(\"listingStartTime\", new Date(Date.now() + 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"listingAudiId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"listingAudiId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Saab 900",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auctions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{listingRunId}} Saab 900\",\n  \"carModel\": \"Saab 900 Turbo\",\n  \"startingPrice\": 100000,\n  \"modelYear\": 1985,\n  \"mileageKm\": 150000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"endTime\": \"{{listingEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"listingEndTime\", new Date(Date.now() + 1 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.unset(\"listingSaabId\");",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"listingSaabId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List all test auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingAudiId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by auction name",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}+Volvo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with no results",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}+nonexistent"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter manual transmission",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&transmission=manual"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter automatic transmission",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&transmission=automatic"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter petrol",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&fuelType=petrol"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter diesel",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&fuelType=diesel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter unknown fuel",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&fuelType=unknown"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter maximum price",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&maxPrice=150000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Maximum price below all starting prices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&maxPrice=99999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Combine transmission fuel and price",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&transmission=manual&fuelType=petrol&maxPrice=100000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter active true",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&active=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter active false",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&active=false"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter upcoming status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status=upcoming"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter active status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status=active"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter closed status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status=closed"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept uppercase status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status=UPCOMING"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept empty status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingAudiId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status=xyz"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject misspelled status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&status=closd"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid maxPrice",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&maxPrice=abc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid active value",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&active=abc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by price ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=price&order=asc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingSaabId\", \"listingVolvoId\", \"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by price descending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=price&order=desc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\", \"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by name ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=name&order=asc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\", \"listingSaabId\", \"listingVolvoId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by name descending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=name&order=desc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\", \"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by year ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=year&order=asc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingSaabId\", \"listingVolvoId\", \"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by year descending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=year&order=desc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\", \"listingVolvoId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by mileage ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=mileage&order=asc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingAudiId\", \"listingSaabId\", \"listingVolvoId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by mileage descending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=mileage&order=desc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingSaabId\", \"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by endtime ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=endtime&order=asc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingSaabId\", \"listingAudiId\", \"listingVolvoId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sort by endtime descending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=endtime&order=desc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingAudiId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default sorting by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingAudiId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown sort falls back to ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=unknown"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingVolvoId\", \"listingAudiId\", \"listingSaabId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown order falls back to ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions?search={{listingRunId}}&sort=price&order=unknown"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct auctions returned in expected order\", function () {",
+                  "    const actual = pm.response.json().map(a => Number(a.id));",
+                  "    const keys = [\"listingSaabId\", \"listingVolvoId\", \"listingAudiId\"];",
+                  "    const wanted = keys.map(k => Number(pm.collectionVariables.get(k)));",
+                  "    pm.expect(actual).to.eql(wanted);",
                   "});"
                 ]
               }
