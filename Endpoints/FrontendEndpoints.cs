@@ -11,6 +11,12 @@ public static class FrontendEndpoints
 
         var group = app.MapGroup("/app");
 
+        app.MapGet("/app", () =>
+            ServeFile(root, "gallery.html"));
+
+        group.MapGet("/gallery.js", () =>
+            ServeFile(root, "gallery.js", "application/javascript"));
+
         group.MapGet("/account", () =>
             ServeFile(root, "auth.html"));
 
