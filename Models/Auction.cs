@@ -14,4 +14,4 @@ public record Auction(
     string? Color = null,
     decimal? StartingPrice = null,
     decimal? BuyNowPrice = null,
-    DateTimeOffset? StartTime = null);
+    DateTimeOffset StartTime = default);

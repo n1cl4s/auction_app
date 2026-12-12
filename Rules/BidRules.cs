@@ -3,7 +3,7 @@ namespace SimpleAuctions.Rules;
 public static class BidRules
 {
     // Largest whole-kronor amount representable by the DECIMAL(12,2) bids column.
-    private const decimal MaximumBidAmount = 9_999_999_999m;
+    private const long MaximumBidAmount = 9_999_999_999;
 
     public static string? Validate(decimal amount, DateTimeOffset endTime, DateTimeOffset now, int sellerId, int buyerId, decimal? highestBid = null, decimal startPrice = 0)
     {

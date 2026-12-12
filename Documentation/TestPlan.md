@@ -2,7 +2,7 @@
 
 This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
 
-Last updated: 9 December 2026.
+Last updated: 12 December 2026.
 
 ## 1. What we test
 
@@ -76,23 +76,31 @@ Repeat for the next behavior and run the relevant broader tests before review. R
 | --- | --- | --- |
 | `BidRulesTests.cs` | Unit | 9 |
 | `UserRoleTests.cs` | Unit | 2 |
-| `AdminEndpointsMockTests.cs` | Unit (Moq) | 4 |
 | `BadRequestExceptionHandlerTests.cs` | Unit | 1 |
+| `MissingDatabaseTests.cs` | Unit | 2 |
+| `BrokenLoginTests.cs` | Unit (login session and middleware) | 3 |
+| `AdminEndpointsMockTests.cs` | API (Moq) | 4 |
+| `BlockedAdminTests.cs` | API (Moq) | 1 |
+| `MissingDataTests.cs` | API (one test with Moq) | 4 |
 | `TestDatabaseTests.cs` | Integration | 2 |
 | `DatabaseMigrationTests.cs` | Integration | 4 |
+| `MigrationLockTests.cs` | Integration | 2 |
 | `AuditLoggingTests.cs` | Integration / API | 8 |
-| `UserAuthenticationTests.cs` | API | 12 |
+| `UserAuthenticationTests.cs` | API | 15 |
+| `LoginSecurityTests.cs` | API | 3 |
+| `LoginLimitTests.cs` | API | 1 |
 | `AdminUserManagementTests.cs` | API | 9 |
-| `CsrfProtectionTests.cs` | API | 1 |
-| `AuctionApiTests.cs` | API | 13 |
-| `AuctionListingTests.cs` | API | 10 |
+| `CsrfProtectionTests.cs` | API | 2 |
+| `AuctionApiTests.cs` | API | 18 |
+| `DeletedAuctionImageTests.cs` | API | 1 |
+| `AuctionListingTests.cs` | API | 12 |
 | `AuctionResultTests.cs` | API | 3 |
-| `BidApiTests.cs` | API | 16 |
+| `BidApiTests.cs` | API | 15 |
 | `BidHistoryTests.cs` | API | 3 |
 | `BuyNowApiTests.cs` | API | 12 |
-| **Total xUnit** | | **106 tests, 117 test runs** |
+| **Total xUnit** | | **136 tests, 180 test runs** |
 
-Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 117.
+Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 180.
 
 Plus the Postman collections in [postman/](../postman/README.md). Numbers are for `dev` on the date above.
 
@@ -137,6 +145,7 @@ Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gat
 | 9 Dec | `dotnet test` locally on `dev` after PR #29 to #34 | 117/117 passed |
 | 10 Dec | Code coverage on the PR #49 branch | Lines 97.4%, branches 95.8% in ReportGenerator, all tests passed. See [Test.md](Test.md#historical-code-coverage-results) |
 | 11 Dec | CI on PR #54 (buy now fixes) | All green |
+| 11 Dec | Code coverage with Coverlet on the PR #55 branch, after tests for all code no test had run | 180/180 passed. Lines 1775 of 1775, branches 624 of 624 (100%). See [Test.md](Test.md#code-coverage) |
 
 ## 7. Problems found and what we did
 
@@ -168,6 +177,8 @@ Pull requests to `dev` run the pipeline in [CI.md](CI.md): build, dependency gat
 | The test for two buyers at the same time could be green by luck. A first new version put one purchase straight into the database instead of using the API | Code review of PR #54 | Test (too weak) | `ConcurrentBuyNowTest` now sends two real requests and holds both until they are ready to be saved |
 | Auctions bought with buy now were still listed as active | Found by a group member, 11 Dec | Code (the list only checked the end time) | PR #54: they are listed as closed. Test `BoughtAuctionIsClosedTest` |
 | 135 tests failed at once | `dotnet test` locally, 10 Dec | Environment (Docker did not respond, and the tests run their database in Docker) | Docker was restarted, no code change |
+| Four tests in `BidRulesTests` were green for the wrong reason. They bid 0, 100 or 100.50 kr, which the 1000 kr rule always rejects, so they passed even without the rule they were named after | Going through all tests, 11 Dec | Test (too weak) | Bids changed to 1000 and 1000.50 kr, and `ZeroBidTest` checks the error message. With the end time rule removed on purpose, `LateBidTest` turned red |
+| The PR #55 text said 100% branch coverage, but Coverlet counted 617 of 630 | Code review of PR #55 | Tool (ReportGenerator leaves out branches inside the endpoint lambdas) | Tests for the missing branches, and three small code changes that removed branches no request could reach. Coverlet now counts 624 of 624 |
 
 ### Intentional error (mutation check)
 
@@ -201,7 +212,8 @@ One example is the first new version of the test for two buyers at the same time
 
 ## 8. Not covered and remaining risks
 
-- **Mocking:** only `AdminEndpoints` uses a mocked repository (see [Test.md](Test.md#mocking)). Other endpoints are tested only against the real database, so some of their error paths are still uncovered.
+- **Mocking:** the admin endpoints, `GET /api/auth/login`, `GET /api/auth/admin` and `GET /api/users/{id}` use `IUserRepository`, so tests can replace it with a mock (see [Test.md](Test.md#mocking)). The other endpoints are tested against the real database.
+- **Code coverage:** all lines and branches run in the tests. This shows that no code is untested, not that every test checks the right thing. The `BidRulesTests` problem in section 7 is an example.
 - **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint answers. The other tests do not run against the cloud environment.
 - **Load and performance:** not tested.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
@@ -220,7 +232,7 @@ Status of the assignment requirements on 9 December 2026.
 | What manual testing adds, and which cases to automate at which level | Done | [ManualTesting.md](ManualTesting.md) sections 6 and 7 |
 | Unit tests of rules and validation, with mocks or other test doubles | Done | Rules are covered by `BidRulesTests`. `AdminEndpointsMockTests` uses a Moq-mocked repository (see section 8). |
 | Integration tests with a real, separate, resettable test database | Done | Testcontainers MySQL 8.4, `ResetDatabaseAsync`, `TestDatabaseTests` |
-| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`, `AuctionResultTests`, `BidHistoryTests`. 117/117 passed locally on 9 December. |
+| API tests: calls, status codes, responses, data effects, login, logout, allowed and denied access | Done | `BidApiTests`, `BuyNowApiTests`, `UserAuthenticationTests`, `AdminUserManagementTests`, `CsrfProtectionTests`, `AuctionResultTests`, `BidHistoryTests`. 180/180 passed locally on 11 December. |
 | Use the manual scripts as the basis for automation | Done | `MalformedBidAmountReturnsBadRequest` covers D-1 and an out-of-range JSON number. Other cases are mapped in [ManualTesting.md](ManualTesting.md) section 7 (some are still candidates). |
 | Analyze failed tests: code, test, data or environment, related to the requirements | Done | Section 7, column "Where was the error" |
 | Verify fixes with regression tests | Done | `MalformedBidAmountReturnsBadRequest` protects the JSON-conversion fix; `BidAmountsMustFitDatabaseRange` covers D-2 and the database boundary. |

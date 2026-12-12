@@ -23,6 +23,7 @@ Test log by Niclas Carlzon for bids, buy now and auctions. The group's test plan
 | `startTime` was `null` in the response when an auction was created | Found by Sofia | Code | The response did not include the saved time. Fixed by Sofia in PR #53 | `StartTimeIsInResponseTest` |
 | The test for two buyers at the same time could be green by luck | Working through the test log, then code review of PR #54 | Test | The requests did not always collide. The test now holds both purchases until they are ready to be saved | `ConcurrentBuyNowTest` |
 | Bought auctions were listed as active | Found by a group member | Code | The list only checked the end time. Bought auctions are now listed as closed | `BoughtAuctionIsClosedTest` |
+| Four bid rule tests were green for the wrong reason | Going through all my tests | Test | They bid 0, 100 or 100.50 kr, which the 1000 kr rule always rejects. Bids changed to 1000 and 1000.50 kr, and `ZeroBidTest` checks the error message | `LateBidTest`, `OwnAuctionBidTest`, `OnlyIntBidTest`, `ZeroBidTest` |
 | 135 tests failed at once | Running all tests | Environment | Docker did not respond, and the tests run their database in Docker. Docker was restarted | No test needed |
 
 ## 2. Intentional errors
@@ -52,6 +53,7 @@ A green test does not prove that the test works. So the code was changed on purp
 | Sorted on model year instead of mileage | `AuctionListCanBeSortedByCarDetails` |
 | Wrong status code for an unknown user | `LoginRejectedTest` |
 | Removed the check for a blocked user | `AdminBlockErrorsTest`, see below |
+| Removed the end time rule | `LateBidTest` (before the fix above, this test stayed green) |
 
 In the last case the test first stayed **green**. The SQL query also stopped the second block, so the status code was the same. The test now checks the error message too.
 

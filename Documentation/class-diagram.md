@@ -182,6 +182,8 @@ classDiagram
 
     UserEndpoints ..> UserRepository
     AuthEndpoints ..> UserRepository
+    UserEndpoints ..> IUserRepository
+    AuthEndpoints ..> IUserRepository
     AdminEndpoints ..> IUserRepository
     IUserRepository <|.. UserRepository
     AuctionEndpoints ..> AuctionRepository

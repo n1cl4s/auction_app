@@ -176,12 +176,13 @@ public class AuctionRepository(IConfiguration configuration)
             savedStart.ToUniversalTime());
     }
 
-    // SQL condition for a status, an unknown status filters nothing
+    // SQL condition for an auction that is bought with buy now
+    private const string IsSold = "id IN (SELECT auction_id FROM buy_now_purchases)";
     private static string StatusCondition(string status) => status.Trim().ToLowerInvariant() switch
     {
         "upcoming" => "start_time > @statusNow",
-        "active" => "start_time <= @statusNow AND end_time > @statusNow",
-        "closed" => "end_time <= @statusNow",
+        "active" => $"start_time <= @statusNow AND end_time > @statusNow AND NOT {IsSold}",
+        "closed" => $"(end_time <= @statusNow OR {IsSold})",
         _ => "1 = 1"
     };
 
@@ -213,7 +214,7 @@ public class AuctionRepository(IConfiguration configuration)
     }
 
     private static string ActiveCondition(bool active) =>
-        active ? "start_time <= @now AND end_time > @now" : "end_time <= @now";
+            active ? $"start_time <= @now AND end_time > @now AND NOT {IsSold}" : $"(end_time <= @now OR {IsSold})";
 
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"), reader.GetString("name"),

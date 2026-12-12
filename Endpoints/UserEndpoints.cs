@@ -34,7 +34,7 @@ public static class UserEndpoints
 
         // Users can only access their own profile.
         // Password hashes are never included in API responses.
-        app.MapGet("/api/users/{id:int}", async (int id, HttpContext context, UserRepository repository) =>
+        app.MapGet("/api/users/{id:int}", async (int id, HttpContext context, IUserRepository repository) =>
         {
             int? userId = AuthenticationSession.GetUserId(context);
             if (userId is null) return Results.Unauthorized();

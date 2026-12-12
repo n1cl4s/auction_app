@@ -65,7 +65,7 @@ public static class AuctionImageEndpoints
             if (context.Request.ContentLength > MaxImageSizeBytes)
                 return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
 
-            await using var imageStream = new MemoryStream();
+            using var imageStream = new MemoryStream();
             var buffer = new byte[81920];
             int bytesRead;
             while ((bytesRead = await context.Request.Body.ReadAsync(buffer, cancellationToken)) > 0)

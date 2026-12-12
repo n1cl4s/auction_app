@@ -112,7 +112,7 @@ public static class AuthEndpoints
         // Get currently authenticated user
         group.MapGet("", async (
             HttpContext context,
-            UserRepository repository) =>
+            IUserRepository repository) =>
         {
             int? id = AuthenticationSession.GetUserId(context);
 
@@ -160,7 +160,7 @@ public static class AuthEndpoints
         // Check administrator access
         app.MapGet("/api/auth/admin", async (
             HttpContext context,
-            UserRepository repository) =>
+            IUserRepository repository) =>
         {
             int? userId = AuthenticationSession.GetUserId(context);
 

@@ -535,6 +535,9 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
         using var notAdmin = await userClient.PatchAsync($"/api/admin/users/{admin.Id}/unblock", null);
         Assert.Equal(HttpStatusCode.Forbidden, notAdmin.StatusCode);
 
+        using var noLoginUnblock = await anonymous.PatchAsync($"/api/admin/users/{user.Id}/unblock", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, noLoginUnblock.StatusCode);
+
         // Empty reason: 400. User that does not exist: 404
         using var noReason = await adminClient.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "" });
         Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
@@ -547,11 +550,23 @@ public sealed class AdminUserManagementTests(AuctionApiFixture fixture)
         using var notBlocked = await adminClient.PatchAsync($"/api/admin/users/{user.Id}/unblock", null);
         Assert.Equal(HttpStatusCode.Conflict, notBlocked.StatusCode);
 
+        // The repository says no too, even without the checks in the endpoint
+        Assert.False(await repository.UnblockUserAsync(user.Id, admin.Id));        // not blocked
+        Assert.False(await repository.BlockUserAsync(admin.Id, user.Id, "Spam"));  // not an admin
+
         // Block works once, the second time: 409
         using var block = await adminClient.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "Spam" });
         Assert.Equal(HttpStatusCode.NoContent, block.StatusCode);
         using var blockAgain = await adminClient.PatchAsJsonAsync($"/api/admin/users/{user.Id}/block", new { reason = "Spam" });
         Assert.Equal(HttpStatusCode.Conflict, blockAgain.StatusCode);
         Assert.Contains("already blocked", await blockAgain.Content.ReadAsStringAsync());
+
+        // The list shows who blocked the user and why
+        var users = await adminClient.GetFromJsonAsync<JsonElement>("/api/admin/users");
+        var blocked = users.EnumerateArray().Single(u => u.GetProperty("id").GetInt32() == user.Id);
+        Assert.Equal(admin.Id, blocked.GetProperty("blockedBy").GetInt32());
+        Assert.Equal("Spam", blocked.GetProperty("blockReason").GetString());
+        Assert.NotNull(blocked.GetProperty("blockedAt").GetString());
     }
+
 }
