@@ -71,7 +71,7 @@ public class AuctionRepository(IConfiguration configuration)
         }
         if (status is not null)
         {
-            conditions.Add(StatusCondition(status));
+            conditions.Add(StatusCondition(status, "statusNow"));
             command.Parameters.AddWithValue("@statusNow", DateTime.UtcNow);
         }
         return conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
