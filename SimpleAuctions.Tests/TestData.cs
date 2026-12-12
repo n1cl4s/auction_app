@@ -16,4 +16,22 @@ internal static class TestData
         using var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password });
         login.EnsureSuccessStatusCode();
     }
+
+    public static async Task<int> CreateAuctionAsync(
+        HttpClient seller,
+        decimal? buyNowPrice = 8000m,
+        DateTimeOffset? startTime = null,
+        DateTimeOffset? endTime = null)
+    {
+        using var response = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "Volvo V70",
+            startTime,
+            endTime = endTime ?? DateTimeOffset.UtcNow.AddDays(1),
+            startingPrice = 5000m,
+            buyNowPrice
+        });
+        response.EnsureSuccessStatusCode();
+        return int.Parse(response.Headers.Location!.ToString().Split('/').Last());
+    }
 }

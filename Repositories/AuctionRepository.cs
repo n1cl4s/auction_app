@@ -5,6 +5,10 @@ namespace SimpleAuctions.Repositories;
 
 public class AuctionRepository(IConfiguration configuration)
 {
+    private const string AuctionColumns = "id, name, end_time, seller_id, car_model, model_year, mileage_km, " +
+        "transmission, fuel_type, description, color, starting_price, buy_now_price, start_time";
+    private const string IsSold = "id IN (SELECT auction_id FROM buy_now_purchases)";
+
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
@@ -29,8 +33,7 @@ public class AuctionRepository(IConfiguration configuration)
         string direction = SortDirection(order);
 
         command.CommandText = $"""
-            SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
+            SELECT {AuctionColumns}
             FROM auctions {where} ORDER BY {orderBy} {direction}, id;
             """;
 
@@ -80,9 +83,8 @@ public class AuctionRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            """
-            SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
+            $"""
+            SELECT {AuctionColumns}
             FROM auctions WHERE seller_id = @sellerId ORDER BY end_time;
             """, connection);
         command.Parameters.AddWithValue("@sellerId", sellerId);
@@ -99,9 +101,8 @@ public class AuctionRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            """
-            SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
+            $"""
+            SELECT {AuctionColumns}
             FROM auctions
             WHERE id IN (SELECT auction_id FROM bids WHERE buyer_id = @bidderId)
             ORDER BY end_time;
@@ -119,9 +120,8 @@ public class AuctionRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var command = new MySqlCommand(
-            """
-            SELECT id, name, end_time, seller_id, car_model, model_year, mileage_km,
-                   transmission, fuel_type, description, color, starting_price, buy_now_price, start_time
+            $"""
+            SELECT {AuctionColumns}
             FROM auctions WHERE id = @id;
             """, connection);
         command.Parameters.AddWithValue("@id", id);
@@ -176,13 +176,11 @@ public class AuctionRepository(IConfiguration configuration)
             savedStart.ToUniversalTime());
     }
 
-    // SQL condition for an auction that is bought with buy now
-    private const string IsSold = "id IN (SELECT auction_id FROM buy_now_purchases)";
-    private static string StatusCondition(string status) => status.Trim().ToLowerInvariant() switch
+    private static string StatusCondition(string status, string parameterName) => status.Trim().ToLowerInvariant() switch
     {
-        "upcoming" => "start_time > @statusNow",
-        "active" => $"start_time <= @statusNow AND end_time > @statusNow AND NOT {IsSold}",
-        "closed" => $"(end_time <= @statusNow OR {IsSold})",
+        "upcoming" => $"start_time > @{parameterName}",
+        "active" => $"start_time <= @{parameterName} AND end_time > @{parameterName} AND NOT {IsSold}",
+        "closed" => $"(end_time <= @{parameterName} OR {IsSold})",
         _ => "1 = 1"
     };
 
@@ -214,7 +212,7 @@ public class AuctionRepository(IConfiguration configuration)
     }
 
     private static string ActiveCondition(bool active) =>
-            active ? $"start_time <= @now AND end_time > @now AND NOT {IsSold}" : $"(end_time <= @now OR {IsSold})";
+        StatusCondition(active ? "active" : "closed", "now");
 
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"), reader.GetString("name"),
