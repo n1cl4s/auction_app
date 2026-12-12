@@ -14,6 +14,7 @@ The API for an English (rising) car auction with buy now. The main parts are:
 - Buy now
 - Admin: block and unblock users
 - Security: access control, CSRF, login limits, audit log
+- Web interface (PR #56): pages under `/app` that use the API. A web interface is not required by the assignment
 
 ## 2. Risks we prioritize
 
@@ -28,6 +29,7 @@ We test the parts where a bug would hurt the most first.
 | Medium | Wrong status or winner shown | Users see wrong result | API tests on `GET /api/auctions/{id}` |
 | Medium | Filter and sort give wrong list | Users cannot find auctions | API tests and Postman |
 | Low | Images | Not part of the core rules | API tests for upload and list |
+| Low | Web interface (PR #56) | Not required, the API is the product | xUnit tests that pages load, private files are hidden and login works in production mode |
 
 ## 3. Test levels and methods
 
@@ -101,6 +103,13 @@ Repeat for the next behavior and run the relevant broader tests before review. R
 | **Total xUnit** | | **136 tests, 180 test runs** |
 
 Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 180.
+
+PR #56 (web interface) adds two test files. With them the total is 153 tests and 220 test runs.
+
+| Test file | Level | Tests |
+| --- | --- | --- |
+| `FrontendEndpointTests.cs` | API | 12 |
+| `FrontendSecurityTests.cs` | API (security) | 5 |
 
 Plus the Postman collections in [postman/](../postman/README.md). Numbers are for `dev` on the date above.
 
@@ -216,6 +225,7 @@ One example is the first new version of the test for two buyers at the same time
 - **Code coverage:** all lines and branches run in the tests. This shows that no code is untested, not that every test checks the right thing. The `BidRulesTests` problem in section 7 is an example.
 - **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint answers. The other tests do not run against the cloud environment.
 - **Load and performance:** not tested.
+- **Web interface (PR #56):** public HTTPS, complete browser workflows, the login limit behind the Render proxy and real mobile devices are not verified yet (from the PR description). A review found that "My bids" showed the user's own auctions instead of the auctions they bid on; Alice was asked to fix it. The coverage numbers in [Test.md](Test.md#current-code-coverage) were measured before the web interface was added.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
 - **Exploratory collection:** TM-01 to TM-08 were run with Newman on 8 December using a temporary copy with role switches, a wait, and assertions. This does not replace a human exploratory run in Postman. D-2 was fixed afterwards and verified with an API regression test; the collection has not been rerun since the fix.
 

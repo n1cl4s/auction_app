@@ -235,7 +235,7 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 
 | Name | GitHub | What they did |
 | --- | --- | --- |
-| Alice Ahlquist | Chocolatesand14 | Admin role, login security (rate limiting, account lockout, sessions, CSRF), audit log and security tests |
+| Alice Ahlquist | Chocolatesand14 | Admin role, login security (rate limiting, account lockout, sessions, CSRF), audit log, security tests and the web interface |
 | Christoffer Nilsson | Mr-Christoffer | Own auctions, filtering and sorting, mock tests and the code coverage report |
 | hadi | hadibahaulddin | CI pipeline, Postman tests, test plan, class diagram and README |
 | Niclas Carlzon | n1cl4s | Bidding rules, buy now, start price, start time, status filter, my bids and deploy to Render |
