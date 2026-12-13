@@ -13,6 +13,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 - [Test database and test data](#test-database-and-test-data)
 - [Deployed API](#deployed-api)
 - [Auction rules](#auction-rules)
+- [Frontend features](#frontend-features)
 - [Authentication and security](#authentication-and-security)
 - [Endpoints](#endpoints)
 - [Project folders](#project-folders)
@@ -177,6 +178,27 @@ The main rules:
 - All times are saved in UTC, for example `2030-01-01T12:00:00Z`.
 
 All details are in [Documentation/AuctionRules.md](Documentation/AuctionRules.md).
+
+## Frontend features
+
+The responsive auction UI includes:
+
+- **My Bids:** Shows auctions you have placed bids on, including your latest bid and your highest bid.
+- **My Auctions:** Shows auctions you have created.
+- **Buy Now:** The buy now price is displayed on auction cards and auction detail pages whenever a price has been set. The buy now button is only available when the purchase is allowed.
+- **Create Auction:** Transmission and Fuel Type use dropdown lists instead of free-text fields.
+
+Supported vehicle options:
+
+| Field | Allowed values |
+|---|---|
+| Transmission | Manual, Automatic |
+| Fuel Type | Petrol, Diesel, Electric, Hybrid, LPG, Other |
+
+Both fields are optional. The API validates the submitted values and rejects unsupported options.
+
+See [Documentation/Frontend.md](Documentation/Frontend.md) for frontend setup, integration and testing details.
+
 
 ## Authentication and security
 
