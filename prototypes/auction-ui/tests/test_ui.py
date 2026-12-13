@@ -379,5 +379,43 @@ process.stdout.write(JSON.stringify([
             [True, False, True]
         )
 
+
+
+class VehicleDropdownTests(unittest.TestCase):
+
+    def test_create_auction_uses_fixed_vehicle_dropdowns(self):
+        page = (ROOT / "create-auction.html").read_text(
+            encoding="utf-8"
+        )
+
+        expected = {
+            "transmission": ["", "manual", "automatic"],
+            "fuelType": [
+                "", "petrol", "diesel", "electric",
+                "hybrid", "lpg", "other"
+            ]
+        }
+
+        for field, values in expected.items():
+            with self.subTest(field=field):
+                match = re.search(
+                    r'<select\s+id="' + re.escape(field) +
+                    r'"[^>]*>(.*?)</select>',
+                    page,
+                    re.S
+                )
+
+                self.assertIsNotNone(
+                    match,
+                    f"{field} must be a dropdown."
+                )
+
+                actual = re.findall(
+                    r'<option\b[^>]*\bvalue="([^"]*)"',
+                    match.group(1)
+                )
+
+                self.assertEqual(actual, values)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

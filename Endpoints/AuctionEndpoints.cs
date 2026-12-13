@@ -99,11 +99,22 @@ public static class AuctionEndpoints
     private static bool IsValidCarDetails(CreateAuctionDto data) =>
         FitsIn(data.CarModel, 200)
         && IsValidYear(data.ModelYear)
-        && FitsIn(data.Transmission, 50)
-        && FitsIn(data.FuelType, 50)
+        && IsValidTransmission(data.Transmission)
+        && IsValidFuelType(data.FuelType)
         && FitsIn(data.Color, 50)
         && IsValidPrice(data.StartingPrice)
         && IsValidPrice(data.BuyNowPrice);
+
+    // Optional transmission values must match the supported options.
+    private static bool IsValidTransmission(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+        || value.Trim().ToLowerInvariant() is "manual" or "automatic";
+
+    // Optional fuel values must match the supported options.
+    private static bool IsValidFuelType(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+        || value.Trim().ToLowerInvariant() is
+            "petrol" or "diesel" or "electric" or "hybrid" or "lpg" or "other";
 
     // An empty text is fine, otherwise it must fit in the database column
     private static bool FitsIn(string? text, int maxLength) =>
