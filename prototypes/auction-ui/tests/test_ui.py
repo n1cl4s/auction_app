@@ -296,5 +296,48 @@ process.stdout.write(JSON.stringify(results));
         )
 
 
+
+class MyBidsSummaryTests(unittest.TestCase):
+
+    def test_own_bid_summary_returns_latest_and_highest(self):
+        page = (ROOT / "my-auctions.html").read_text(
+            encoding="utf-8"
+        )
+
+        match = re.search(
+            r"(function getOwnBidSummary\(.*?\n\})"
+            r"(?=\s*async function createCard)",
+            page,
+            re.S
+        )
+
+        self.assertIsNotNone(
+            match,
+            "My Bids summary function was not found."
+        )
+
+        script = match.group(1) + """
+const summary = getOwnBidSummary([
+    { id: 1, amount: 5000, buyerId: 7, time: "2026-12-13T12:00:00Z" },
+    { id: 2, amount: 9000, buyerId: 8, time: "2026-12-13T12:03:00Z" },
+    { id: 3, amount: 7000, buyerId: 7, time: "2026-12-13T12:01:00Z" },
+    { id: 4, amount: 6500, buyerId: 7, time: "2026-12-13T12:02:00Z" }
+], 7);
+
+process.stdout.write(JSON.stringify(summary));
+"""
+
+        result = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        self.assertEqual(
+            json.loads(result.stdout),
+            {"latestBid": 6500, "highestBid": 7000}
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

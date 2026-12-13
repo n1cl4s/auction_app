@@ -288,6 +288,33 @@ function money(value) {
         : Number(value).toLocaleString("sv-SE") + " kr";
 }
 
+function getOwnBidSummary(bids, userId) {
+    const ownBids = bids.filter(
+        bid => Number(bid.buyerId) === Number(userId)
+    );
+
+    if (!ownBids.length) {
+        return null;
+    }
+
+    const latest = ownBids.reduce((current, bid) => {
+        const currentTime = Date.parse(current.time);
+        const bidTime = Date.parse(bid.time);
+
+        if (bidTime > currentTime) return bid;
+        if (bidTime < currentTime) return current;
+
+        return Number(bid.id) > Number(current.id) ? bid : current;
+    });
+
+    return {
+        latestBid: Number(latest.amount),
+        highestBid: Math.max(
+            ...ownBids.map(bid => Number(bid.amount))
+        )
+    };
+}
+
 async function createCard(auction, userId) {
     const id = encodeURIComponent(auction.id);
 
@@ -359,18 +386,14 @@ async function createCard(auction, userId) {
     );
 
     if (isBids && Array.isArray(car.bids)) {
-        const ownBids = car.bids.filter(
-            bid => Number(bid.buyerId) === Number(userId)
-        );
+        const summary = getOwnBidSummary(car.bids, userId);
 
-        if (ownBids.length) {
-            const highest = Math.max(
-                ...ownBids.map(bid => Number(bid.amount))
-            );
-
+        if (summary) {
             price.append(
+                element("div", "label", "Your latest bid"),
+                element("div", "amount", money(summary.latestBid)),
                 element("div", "label", "Your highest bid"),
-                element("div", "amount", money(highest))
+                element("div", "amount", money(summary.highestBid))
             );
         }
     }
