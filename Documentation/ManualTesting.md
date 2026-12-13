@@ -195,6 +195,8 @@ Limits of manual testing: it is slow, results depend on who runs it, and it does
 
 ## 8. Repeat the run
 
+For a quicker local demo setup, run `AUCTION_API_URL=http://localhost:5055 bash scripts/seed-manual-demo.sh` from the repository root after starting the API with the manual database settings below. This matches the API port used in the instructions below. If the API is running on the frontend preview port 5001, run `bash scripts/seed-manual-demo.sh` without setting `AUCTION_API_URL`. The script starts the manual database, asks once for confirmation, creates a disposable seller, and adds 11 sample auctions with images. It prints the seller login details when finished. Each run creates new sample data.
+
 All commands are for bash (Git Bash on Windows, macOS, Linux) and run from the repository root. Docker must be running.
 
 1. Create the local credentials once. The file is git-ignored.

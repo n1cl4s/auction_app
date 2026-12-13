@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+auto_confirm=false
+if [[ ${1:-} == --yes ]]; then
+  auto_confirm=true
+  shift
+fi
+
 if [[ $# -ne 1 || ! $1 =~ ^[1-9][0-9]*$ ]]; then
-  echo "Usage: bash scripts/seed-manual-auctions.sh SELLER_ID" >&2
+  echo "Usage: bash scripts/seed-manual-auctions.sh [--yes] SELLER_ID" >&2
   echo "SELLER_ID must be a positive integer belonging to an existing test user." >&2
   exit 1
 fi
@@ -14,10 +20,12 @@ if [[ ! -f $root/.env.manual ]]; then
 fi
 
 echo "This adds 11 auctions and their sample images to the auction-manual database. Repeating it creates duplicates."
-read -r -p "Add sample auctions for seller $1? [y/N] " confirm
-if [[ $confirm != y && $confirm != Y ]]; then
-  echo "Sample data not added."
-  exit 0
+if [[ $auto_confirm != true ]]; then
+  read -r -p "Add sample auctions for seller $1? [y/N] " confirm
+  if [[ $confirm != y && $confirm != Y ]]; then
+    echo "Sample data not added."
+    exit 0
+  fi
 fi
 
 {

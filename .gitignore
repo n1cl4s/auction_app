@@ -21,3 +21,10 @@ coveragereport/
 !/Database/car-test-image.sql
 !/Database/setup-docker.sh
 !/Database/sample-images/
+
+# Frontend
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+build/
