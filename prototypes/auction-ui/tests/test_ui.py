@@ -339,5 +339,45 @@ process.stdout.write(JSON.stringify(summary));
             {"latestBid": 6500, "highestBid": 7000}
         )
 
+
+
+class BuyNowDisplayTests(unittest.TestCase):
+
+    def test_buy_now_price_visibility_only_depends_on_price(self):
+        page = (ROOT / "auction.html").read_text(
+            encoding="utf-8"
+        )
+
+        match = re.search(
+            r"function shouldShowBuyNowPrice\(car\)\s*"
+            r"\{\s*return car\.buyNowPrice != null;\s*\}",
+            page
+        )
+
+        self.assertIsNotNone(
+            match,
+            "Buy Now price visibility function was not found."
+        )
+
+        script = match.group(0) + """
+process.stdout.write(JSON.stringify([
+    shouldShowBuyNowPrice({ buyNowPrice: 65000 }),
+    shouldShowBuyNowPrice({ buyNowPrice: null }),
+    shouldShowBuyNowPrice({ buyNowPrice: 0 })
+]));
+"""
+
+        result = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        self.assertEqual(
+            json.loads(result.stdout),
+            [True, False, True]
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

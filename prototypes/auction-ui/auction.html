@@ -503,6 +503,10 @@ footer {
         });
     }
 
+    function shouldShowBuyNowPrice(car) {
+        return car.buyNowPrice != null;
+    }
+
     function updateCountdown(car) {
         const now = Date.now();
         const end = Date.parse(car.endTime);
@@ -526,7 +530,7 @@ footer {
                 Number(car.currentPrice) < Number(car.buyNowPrice)
             );
 
-        byId("buy-now-info").hidden = !availableBuyNow;
+        byId("buy-now-info").hidden = !shouldShowBuyNowPrice(car);
 
         if (ended) {
             byId("time-label").textContent = "Auction status";

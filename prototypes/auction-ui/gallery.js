@@ -169,13 +169,15 @@
                 "div",
                 "amount",
                 money(car.currentPrice ?? car.startingPrice)
-            ),
-            element(
-                "div",
-                "label",
-                "Buy now: " + money(car.buyNowPrice)
             )
         );
+
+        if (car.buyNowPrice != null) {
+            price.append(
+                element("div", "label", "Buy now price"),
+                element("div", "amount", money(car.buyNowPrice))
+            );
+        }
 
         content.append(price);
 
