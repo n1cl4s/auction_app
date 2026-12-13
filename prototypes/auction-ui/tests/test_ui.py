@@ -232,5 +232,69 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(status, 404)
 
 
+
+
+class ProxyConfigurationTests(unittest.TestCase):
+
+    def test_frontend_proxies_use_backend_port_5000(self):
+        for filename in ("server.py", "auth_proxy.py"):
+            with self.subTest(file=filename):
+                content = (ROOT / filename).read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn(
+                    'API = "http://localhost:5000"',
+                    content
+                )
+
+class MyBidsPathTests(unittest.TestCase):
+
+    def test_my_bids_path_supports_app_prefix(self):
+        page = (ROOT / "my-auctions.html").read_text(
+            encoding="utf-8"
+        )
+
+        match = re.search(
+            r"const isBids[ ]*=[ ]*(.*?);",
+            page,
+            re.S
+        )
+
+        self.assertIsNotNone(
+            match,
+            "My Bids path detection was not found."
+        )
+
+        expression = match.group(1)
+
+        script = f"""
+const paths = [
+    "/my-bids",
+    "/app/my-bids",
+    "/my-auctions",
+    "/app/my-auctions"
+];
+
+const results = paths.map(pathname => {{
+    const location = {{ pathname }};
+    return Boolean({expression});
+}});
+
+process.stdout.write(JSON.stringify(results));
+"""
+
+        result = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        self.assertEqual(
+            json.loads(result.stdout),
+            [True, True, False, False]
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

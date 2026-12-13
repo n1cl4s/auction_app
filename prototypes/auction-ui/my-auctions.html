@@ -231,7 +231,7 @@ footer {
 <footer>auction. — Simple Car Auctions</footer>
 
 <script>
-const isBids = location.pathname === "/my-bids";
+const isBids = location.pathname.replace(/^\/app(?=\/)/, "") === "/my-bids";
 
 const heading = isBids ? "My bids" : "My auctions";
 

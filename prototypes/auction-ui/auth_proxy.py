@@ -3,7 +3,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-API = "http://localhost:5001"
+API = "http://localhost:5000"
 
 ALLOWED_ROUTES = {
     ("GET", "/api/admin/users"),

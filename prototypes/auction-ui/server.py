@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qsl, urlencode
 
-API = "http://localhost:5001"
+API = "http://localhost:5000"
 ROOT = Path(__file__).resolve().parents[2]
 
 SOURCE = ROOT / "postman/visualizers/auction-gallery.js"
@@ -482,7 +482,7 @@ class Handler(BaseHTTPRequestHandler):
             print("Preview error:", error)
             self.send_error(
                 502,
-                "Check that the Auction API is running on port 5001."
+                "Check that the Auction API is running on port 5000."
             )
 
 
