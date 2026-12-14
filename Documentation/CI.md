@@ -17,6 +17,31 @@ For documentation-only pull requests, the Postman job is skipped; build, xUnit t
 
 If one job fails, the PR gets a red cross and should not be merged.
 
+## When each job runs
+
+Our flow is feature branch → PR to `dev` → `dev` → PR to `main` → `main`. This table shows which jobs run at each step.
+
+| Job | PR to `dev` | Push to `dev` (after merge) | PR `dev` → `main` | Push to `main` (after merge) |
+| --- | --- | --- | --- | --- |
+| Whitespace and C# formatting | ✓ | ✓ | ✓ | ✓ |
+| Build and xUnit tests (unit, integration, API) | ✓ | ✓ | ✓ | ✓ |
+| Dependency gate | ✓ | ✓ | ✓ | ✓ |
+| Postman tests against a test database | ✓ (skipped for docs-only) | ✓ | ✓ | ✓ |
+| CodeQL | ✓ | ✓ | ✓ | ✓ |
+| Deploy to Render (production) | — | — | — | ✓ |
+| Smoke test (`/health` returns `200`) | — | — | — | ✓ after deploy |
+
+What we want to know at each step:
+
+- **PR to `dev`:** can the change be merged? GitHub runs a pull request on a test merge with `dev`, so we test the result of the merge, not only the branch.
+- **Push to `dev`:** do all merged changes work together on `dev`?
+- **PR `dev` → `main`:** is this version ready to release?
+- **Push to `main`:** is the published API reachable and does it answer?
+
+We run all checks on every step, not only where they are needed. The project is small and a full run takes a few minutes, so the extra safety is worth it.
+
+We do not have a separate test environment. We deploy straight to production from `main`. Render builds the release from the [Dockerfile](../Dockerfile) for the commit on `main`, and the deploy job then runs the smoke test.
+
 ## Dependency gate
 
 Rule: **the pipeline stops if any package (direct or transitive) has a known vulnerability with severity High or Critical.**
