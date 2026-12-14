@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auction. | Car Auctions</title>
+<link rel="stylesheet" href="/app/navigation.css">
+</head>
+<body>
+
+
+<style>
+:root {
+    --background: #F3EEE7;
+    --surface: #FCFAF7;
+    --border: #D8CFC3;
+    --accent: #81705C;
+    --text: #302820;
+    --muted: #71695F;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 6%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.logo {
+    font-family: Georgia, serif;
+    font-size: 36px;
+    font-weight: normal;
+    letter-spacing: -1.5px;
+}
+
+.navigation {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+}
+
+.navigation span {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.navigation .active {
+    color: var(--text);
+    border-bottom: 1px solid var(--accent);
+    padding-bottom: 6px;
+}
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 235px;
+    padding: 45px 6% 60px;
+    background: linear-gradient(
+        105deg,
+        #F3EEE7 0%,
+        #E8DFD3 100%
+    );
+}
+
+.hero h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: normal;
+    letter-spacing: -1.5px;
+    margin: 0 0 14px;
+}
+
+.hero p {
+    font-family: Georgia, serif;
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 550px;
+}
+
+.hero::after {
+    content: "";
+    display: block;
+    width: 65px;
+    height: 1px;
+    background: var(--accent);
+    margin-top: 25px;
+}
+
+main {
+    max-width: 1600px;
+    margin: auto;
+    padding: 0 5% 40px;
+}
+
+.filters {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 18px;
+    margin: -25px 0 25px;
+    box-shadow: 0 6px 20px rgba(48,40,32,.05);
+}
+
+input, select {
+    background: #FFFFFF;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 13px 15px;
+    font-family: inherit;
+    font-size: 14px;
+    outline-offset: 3px;
+}
+
+input {
+    flex: 2;
+    min-width: 200px;
+}
+
+select {
+    flex: 1;
+    min-width: 140px;
+}
+
+#count {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.car-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(48,40,32,.05);
+    transition: box-shadow .25s, transform .25s;
+}
+
+.car-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(48,40,32,.10);
+}
+
+.image-wrap {
+    position: relative;
+    background: #E8E1D8;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+}
+
+.image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s ease;
+}
+
+.car-card:hover .image-wrap img {
+    transform: scale(1.025);
+}
+
+.status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 7px 12px;
+    background: #F3EEE7;
+    color: #453A30;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.status.closed {
+    background: #E0DEDA;
+    color: #4B4742;
+}
+
+.status.upcoming {
+    background: #E9DBC4;
+    color: #594526;
+}
+
+.status.unknown {
+    background: #E0DEDA;
+    color: #4B4742;
+}
+
+.content {
+    padding: 18px;
+}
+
+h2 {
+    font-family: Georgia, serif;
+    font-size: 22px;
+    line-height: 1.3;
+    font-weight: normal;
+    margin: 0 0 10px;
+}
+
+.specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.specs span {
+    padding-right: 8px;
+    border-right: 1px solid var(--border);
+}
+
+.specs span:last-child {
+    border: none;
+}
+
+.price {
+    border-top: 1px solid var(--border);
+    margin-top: 16px;
+    padding-top: 14px;
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.amount {
+    font-family: Georgia, serif;
+    font-weight: normal;
+    font-size: 26px;
+    margin: 5px 0 10px;
+}
+
+.countdown {
+    color: #675441;
+    font-size: 12px;
+    margin: 15px 0;
+}
+
+details {
+    margin-top: 15px;
+}
+
+summary {
+    cursor: pointer;
+    background: var(--accent);
+    color: white;
+    padding: 11px 16px;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 13px;
+    list-style: none;
+    transition: background .2s;
+}
+
+summary:hover {
+    background: #665645;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+.description {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--muted);
+}
+
+footer {
+    background: #E9E1D7;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    text-align: center;
+    padding: 28px;
+}
+
+@media (max-width: 950px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 580px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .navigation {
+        gap: 12px;
+    }
+
+    .hero {
+        padding: 30px 6% 50px;
+    }
+
+    input, select {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+input, select {
+    box-sizing: border-box;
+    height: 46px;
+    min-height: 46px;
+    line-height: normal;
+    padding: 0 14px;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+select {
+    padding-right: 28px;
+}
+
+.filters {
+    align-items: center;
+}
+
+
+header {
+    padding: 14px 6%;
+}
+
+.hero {
+    min-height: 250px;
+    padding: 38px 6% 52px;
+    isolation: isolate;
+}
+
+.hero-image {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 58%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 55%;
+    z-index: -2;
+}
+
+.hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        #F3EEE7 0%,
+        #F3EEE7 37%,
+        rgba(243,238,231,.92) 44%,
+        rgba(243,238,231,0) 78%
+    );
+    z-index: -1;
+}
+
+.filters {
+    padding: 14px;
+    gap: 12px;
+}
+
+@media (max-width: 700px) {
+    .hero-image {
+        opacity: .20;
+        width: 100%;
+    }
+}
+
+
+.login-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 24px;
+    background: #81705C;
+    color: #FFFFFF;
+    text-decoration: none;
+    border-radius: 5px;
+    font-size: 14px;
+    transition: background .2s;
+}
+
+.login-link:hover {
+    background: #665645;
+}
+
+.login-link:focus-visible {
+    outline: 2px solid #675441;
+    outline-offset: 3px;
+}
+
+</style>
+
+
+<header>
+    <div class="logo">auction.</div>
+    <nav class="navigation">
+        <span class="active">Explore</span>
+        <a class="login-link" href="/app/account">Log in</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <img class="hero-image" id="hero-image" alt="" hidden>
+    <h1>Find your next car</h1>
+    <p>Discover classic cars and exclusive vehicles.</p>
+</section>
+
+<main>
+    <style>
+.backend-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    background: #FCFAF7;
+    border: 1px solid #D8CFC3;
+    border-radius: 8px;
+    padding: 22px;
+    margin-bottom: 24px;
+}
+
+.backend-filters label {
+    display: block;
+    font-size: 12px;
+    color: #675441;
+    margin-bottom: 7px;
+}
+
+.backend-filters input,
+.backend-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 10px 12px;
+    background: white;
+    color: #302820;
+    border: 1px solid #D8CFC3;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.filter-search {
+    grid-column: 1 / -1;
+}
+
+.filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.filter-submit {
+    background: #81705C;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 12px 24px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.filter-submit:hover {
+    background: #665645;
+}
+
+.filter-reset {
+    color: #675441;
+    font-size: 13px;
+}
+
+.backend-filters :focus-visible {
+    outline: 2px solid #81705C;
+    outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .backend-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .backend-filters {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .filter-submit {
+        width: 100%;
+    }
+}
+
+.advanced-filters {
+    display: contents;
+}
+
+.filter-toggle {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .backend-filters {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .filter-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        padding: 12px;
+        background: #FCFAF7;
+        color: #675441;
+        border: 1px solid #D8CFC3;
+        border-radius: 5px;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .advanced-filters {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .advanced-filters.collapsed {
+        display: none;
+    }
+
+    .backend-filters input,
+    .backend-filters select {
+        font-size: 16px;
+    }
+
+    .filter-submit {
+        min-height: 44px;
+        width: 100%;
+    }
+}
+
+</style>
+
+<form class="backend-filters" action="/app" method="get">
+
+    <div class="filter-search">
+        <label for="search">Search</label>
+        <input id="search" name="search"
+               placeholder="Search for a car...">
+    </div>
+
+    <button type="button"
+            id="filter-toggle"
+            class="filter-toggle"
+            aria-expanded="true"
+            aria-controls="advanced-filters">
+        Filters &amp; sorting
+        <span id="filter-indicator" aria-hidden="true">−</span>
+    </button>
+
+    <div id="advanced-filters" class="advanced-filters">
+
+    <div>
+        <label for="transmission">Transmission</label>
+        <select id="transmission" name="transmission">
+            <option value="">All transmissions</option>
+
+        </select>
+    </div>
+
+    <div>
+        <label for="fuelType">Fuel type</label>
+        <select id="fuelType" name="fuelType">
+            <option value="">All fuel types</option>
+
+        </select>
+    </div>
+
+    <div>
+        <label for="status">Auction status</label>
+        <select id="status" name="status">
+            <option value="">All statuses</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="active">Active</option>
+            <option value="closed">Closed</option>
+        </select>
+    </div>
+
+    <div>
+        <label for="maxPrice">Maximum price (SEK)</label>
+        <input id="maxPrice" name="maxPrice"
+               type="number" min="0" step="1"
+               placeholder="No limit">
+    </div>
+
+    <div>
+        <label for="sort">Sort by</label>
+        <select id="sort" name="sort">
+            <option value="">Default</option>
+            <option value="price">Price</option>
+            <option value="name">Name</option>
+            <option value="year">Model year</option>
+            <option value="mileage">Mileage</option>
+            <option value="endtime">End time</option>
+        </select>
+    </div>
+
+    <div>
+        <label for="order">Order</label>
+        <select id="order" name="order">
+            <option value="">Default</option>
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+        </select>
+    </div>
+
+    </div>
+
+    <div class="filter-actions">
+        <a class="filter-reset" href="/app">
+            Clear filters
+        </a>
+
+        <button type="submit" class="filter-submit">
+            Apply filters
+        </button>
+    </div>
+
+</form>
+
+<script>
+(() => {
+    const form = document.querySelector(".backend-filters");
+    const params = new URLSearchParams(location.search);
+
+    for (const field of form.elements) {
+        if (field.name && params.has(field.name)) {
+            field.value = params.get(field.name);
+        }
+    }
+
+    const toggle = document.getElementById("filter-toggle");
+    const advanced = document.getElementById("advanced-filters");
+    const indicator = document.getElementById("filter-indicator");
+    const mobile = window.matchMedia("(max-width: 700px)");
+
+    function setExpanded(expanded) {
+        advanced.classList.toggle("collapsed", !expanded);
+        toggle.setAttribute("aria-expanded", String(expanded));
+        indicator.textContent = expanded ? "−" : "+";
+    }
+
+    function updateLayout() {
+        const hasFilters = Array.from(params.entries()).some(
+            ([key, value]) => key !== "search" && value.trim()
+        );
+
+        setExpanded(!mobile.matches || hasFilters);
+    }
+
+    toggle.addEventListener("click", () => {
+        setExpanded(
+            advanced.classList.contains("collapsed")
+        );
+    });
+
+    mobile.addEventListener("change", updateLayout);
+    updateLayout();
+
+    form.elements.namedItem("maxPrice").addEventListener(
+        "input", event => event.target.setCustomValidity("")
+    );
+
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const maxPrice = form.elements.namedItem("maxPrice");
+
+        if (maxPrice.value !== "" &&
+            (!Number.isSafeInteger(Number(maxPrice.value)) ||
+             Number(maxPrice.value) < 0)) {
+            maxPrice.setCustomValidity(
+                "Enter a maximum price in whole kronor."
+            );
+            maxPrice.reportValidity();
+            return;
+        }
+
+        const query = new URLSearchParams();
+
+        for (const [key, value] of new FormData(form)) {
+            if (value.trim()) {
+                query.set(key, value.trim());
+            }
+        }
+
+        location.assign(
+            "/app" + (query.size ? "?" + query.toString() : "")
+        );
+    });
+})();
+</script>
+
+
+    <div id="count" aria-live="polite">Loading auctions...</div>
+
+    <div class="grid" id="gallery">
+
+    </div>
+</main>
+
+<footer>
+    Simple Car Auctions
+</footer>
+
+
+
+<style>
+[hidden] {
+    display: none !important;
+}
+
+.auction-link {
+    display: block;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: #81705C;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.auction-link:hover {
+    background: #665645;
+}
+</style>
+<script src="/app/navigation.js"></script>
+<script src="/app/gallery.js"></script>
+</body>
+</html>

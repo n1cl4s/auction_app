@@ -13,6 +13,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 - [Test database and test data](#test-database-and-test-data)
 - [Deployed API](#deployed-api)
 - [Auction rules](#auction-rules)
+- [Frontend features](#frontend-features)
 - [Authentication and security](#authentication-and-security)
 - [Endpoints](#endpoints)
 - [Project folders](#project-folders)
@@ -24,6 +25,7 @@ More documentation (shared guides are in `Documentation/`; Postman-specific inst
 | File | What it is about |
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
+| [Documentation/Frontend.md](Documentation/Frontend.md) | Frontend, UI/UX, setup and integration testing |
 | [Documentation/Api.md](Documentation/Api.md) | All endpoints, filters, CSRF usage and request examples |
 | [Documentation/AuctionRules.md](Documentation/AuctionRules.md) | Rules for auctions, bids, buy now and results |
 | [Documentation/class-diagram.md](Documentation/class-diagram.md) | Class diagram |
@@ -169,13 +171,34 @@ The API runs on Render: <https://auction-app-wdol.onrender.com>. Check that it a
 
 The main rules:
 
-- Sellers must be logged in. The starting price is at least 1000 kr in whole kronor, and the buy now price (optional) must be higher. An optional start time lets an auction start later; nobody can bid or buy before it has started.
+- Sellers must be logged in. The starting price is at least 1000 kr in whole kronor, and the buy now price (optional) must be higher and also in whole kronor. An optional start time lets an auction start later; nobody can bid or buy before it has started.
 - Every new bid must be at least 1000 kr higher than the highest bid. The first bid must be at least the starting price. You cannot bid on your own auction or after it has ended.
 - Buy now ends the auction at once and the buyer wins. If two people buy at the same time, one gets `409 Conflict`.
 - When the auction has ended, the highest bidder wins. If nobody has bid, there is no winner.
 - All times are saved in UTC, for example `2030-01-01T12:00:00Z`.
 
 All details are in [Documentation/AuctionRules.md](Documentation/AuctionRules.md).
+
+## Frontend features
+
+The responsive auction UI includes:
+
+- **My Bids:** Shows auctions you have placed bids on, including your latest bid and your highest bid.
+- **My Auctions:** Shows auctions you have created.
+- **Buy Now:** The buy now price is displayed on auction cards and auction detail pages whenever a price has been set. The buy now button is only available when the purchase is allowed.
+- **Create Auction:** Transmission and Fuel Type use dropdown lists instead of free-text fields.
+
+Supported vehicle options:
+
+| Field | Allowed values |
+|---|---|
+| Transmission | Manual, Automatic |
+| Fuel Type | Petrol, Diesel, Electric, Hybrid, LPG, Other |
+
+Both fields are optional. The API validates the submitted values and rejects unsupported options.
+
+See [Documentation/Frontend.md](Documentation/Frontend.md) for frontend setup, integration and testing details.
+
 
 ## Authentication and security
 
@@ -220,6 +243,7 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 | `Database/legacy-simple-auctions.sql` | Old schema from the original simple-auctions project. Not used by the API |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
+| `prototypes/auction-ui/` | Responsive frontend prototype and integration tests |
 | `Documentation/` | Design, architecture and class diagram |
 
 ## Not done yet and risks
@@ -233,8 +257,10 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 
 ## Team
 
-> **TODO:** Write who did what.
-
 | Name | GitHub | What they did |
 | --- | --- | --- |
-| | | |
+| Alice Ahlquist | Chocolatesand14 | Admin role, login security (rate limiting, account lockout, sessions, CSRF), audit log, security tests and the web interface |
+| Christoffer Nilsson | Mr-Christoffer | Own auctions, filtering and sorting, mock tests and the code coverage report |
+| hadi | hadibahaulddin | CI pipeline, Postman tests, test plan, class diagram and README |
+| Niclas Carlzon | n1cl4s | Bidding rules, buy now, start price, start time, status filter, my bids and deploy to Render |
+| Sofia Uhrbom | sofiauhrbom73 | Database, car data and images, integration tests, manual testing, design documentation and code formatting rules |
