@@ -2,7 +2,7 @@
 
 These are the class diagrams for the auction API. They are drawn with [Mermaid](https://mermaid.js.org/), so GitHub renders them directly. If the code changes, update the diagrams in this file.
 
-The diagrams were last updated on 10 December 2026.
+The diagrams were last updated on 12 December 2026.
 
 The diagrams show the main responsibilities and dependencies. Method signatures are simplified, and not every private member, nullable type or asynchronous return type is shown.
 
@@ -78,7 +78,7 @@ classDiagram
 
 - The models are records that represent data. Relationships use IDs such as `SellerId` and `AuctionId`, not navigation objects, because data is read directly using SQL.
 - The user model includes administrator privileges, failed login attempts, lockout information, blocking information and a session version. The security members are shown without CLR types to keep the diagram independent of unverified type and nullability details.
-- In `Auction`, the start time and the fields after `SellerId` can be nullable in the model. The API requires a starting price when creating an auction.
+- In `Auction`, only the optional car fields and prices (`CarModel` to `BuyNowPrice`) can be nullable in the model. `StartTime` is not nullable. The API requires a starting price when creating an auction.
 - An auction can only have one Buy Now purchase record, which is why the relationship is `0..1`.
 - `ended`, `currentPrice` and `winnerId` are calculated rather than stored as separate auction columns.
 - Password hashes belong to the stored user model and must not be included in API user responses.

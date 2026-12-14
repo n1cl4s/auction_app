@@ -2,7 +2,7 @@
 
 This is the test plan for the MalmoCodeLab Auction API. It describes what we test, why, how, and what we found. We update it when we add features or find new problems.
 
-Last updated: 12 December 2026.
+Last updated: 14 December 2026.
 
 ## 1. What we test
 
@@ -93,23 +93,18 @@ Repeat for the next behavior and run the relevant broader tests before review. R
 | `LoginLimitTests.cs` | API | 1 |
 | `AdminUserManagementTests.cs` | API | 9 |
 | `CsrfProtectionTests.cs` | API | 2 |
-| `AuctionApiTests.cs` | API | 18 |
+| `AuctionApiTests.cs` | API | 20 |
 | `DeletedAuctionImageTests.cs` | API | 1 |
 | `AuctionListingTests.cs` | API | 12 |
 | `AuctionResultTests.cs` | API | 3 |
 | `BidApiTests.cs` | API | 15 |
 | `BidHistoryTests.cs` | API | 3 |
 | `BuyNowApiTests.cs` | API | 12 |
-| **Total xUnit** | | **136 tests, 180 test runs** |
+| `FrontendEndpointTests.cs` | API (web interface) | 12 |
+| `FrontendSecurityTests.cs` | API (web interface, security) | 5 |
+| **Total xUnit** | | **155 tests, 232 test runs** |
 
-Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 180.
-
-PR #56 (web interface) adds two test files. With them the total is 153 tests and 220 test runs.
-
-| Test file | Level | Tests |
-| --- | --- | --- |
-| `FrontendEndpointTests.cs` | API | 12 |
-| `FrontendSecurityTests.cs` | API (security) | 5 |
+Some tests run more than once with different values (`[Theory]`), so `dotnet test` shows 232.
 
 Plus the Postman collections in [postman/](../postman/README.md). Numbers are for `dev` on the date above.
 
@@ -222,16 +217,16 @@ One example is the first new version of the test for two buyers at the same time
 ## 8. Not covered and remaining risks
 
 - **Mocking:** the admin endpoints, `GET /api/auth/login`, `GET /api/auth/admin` and `GET /api/users/{id}` use `IUserRepository`, so tests can replace it with a mock (see [Test.md](Test.md#mocking)). The other endpoints are tested against the real database.
-- **Code coverage:** all lines and branches run in the tests. This shows that no code is untested, not that every test checks the right thing. The `BidRulesTests` problem in section 7 is an example.
+- **Code coverage:** on 11 December, before the web interface was merged, all lines and branches ran in the tests (see [Test.md](Test.md#latest-recorded-code-coverage)). The web interface code is not part of that measurement. Full coverage shows that no code is untested, not that every test checks the right thing. The `BidRulesTests` problem in section 7 is an example.
 - **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint answers. The other tests do not run against the cloud environment.
 - **Load and performance:** not tested.
-- **Web interface (PR #56):** public HTTPS, complete browser workflows, the login limit behind the Render proxy and real mobile devices are not verified yet (from the PR description). A review found that "My bids" showed the user's own auctions instead of the auctions they bid on; Alice was asked to fix it. The coverage numbers in [Test.md](Test.md#current-code-coverage) were measured before the web interface was added.
+- **Web interface (PR #56):** public HTTPS, complete browser workflows, the login limit behind the Render proxy and real mobile devices are not verified yet (from the PR description). A review found that "My bids" showed the user's own auctions instead of the auctions they bid on. It was fixed before the merge.
 - **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
 - **Exploratory collection:** TM-01 to TM-08 were run with Newman on 8 December using a temporary copy with role switches, a wait, and assertions. This does not replace a human exploratory run in Postman. D-2 was fixed afterwards and verified with an API regression test; the collection has not been rerun since the fix.
 
 ## 9. Requirement coverage
 
-Status of the assignment requirements on 9 December 2026.
+Status of the assignment requirements on 14 December 2026.
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |

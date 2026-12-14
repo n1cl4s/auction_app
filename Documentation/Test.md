@@ -186,9 +186,9 @@ Percentages are taken from the reported `line-rate` and `branch-rate` values. Th
 
 The 6 December results contained 110 uncovered lines and 95 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
 
-### Current code coverage
+### Latest recorded code coverage
 
-Measured on 11 December 2026 with Coverlet, on the PR #55 branch. All 180 tests passed.
+Measured on 11 December 2026 with Coverlet, on the PR #55 branch. All 180 tests passed. This was before the web interface (PR #56) was merged.
 
 | Metric | 10 Dec | 11 Dec |
 | --- | ---: | ---: |
