@@ -171,7 +171,7 @@ The API runs on Render: <https://auction-app-wdol.onrender.com>. Check that it a
 
 The main rules:
 
-- Sellers must be logged in. The starting price is at least 1000 kr in whole kronor, and the buy now price (optional) must be higher. An optional start time lets an auction start later; nobody can bid or buy before it has started.
+- Sellers must be logged in. The starting price is at least 1000 kr in whole kronor, and the buy now price (optional) must be higher and also in whole kronor. An optional start time lets an auction start later; nobody can bid or buy before it has started.
 - Every new bid must be at least 1000 kr higher than the highest bid. The first bid must be at least the starting price. You cannot bid on your own auction or after it has ended.
 - Buy now ends the auction at once and the buyer wins. If two people buy at the same time, one gets `409 Conflict`.
 - When the auction has ended, the highest bidder wins. If nobody has bid, there is no winner.
@@ -257,8 +257,10 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 
 ## Team
 
-> **TODO:** Write who did what.
-
 | Name | GitHub | What they did |
 | --- | --- | --- |
-| | | |
+| Alice Ahlquist | Chocolatesand14 | Admin role, login security (rate limiting, account lockout, sessions, CSRF), audit log, security tests and the web interface |
+| Christoffer Nilsson | Mr-Christoffer | Own auctions, filtering and sorting, mock tests and the code coverage report |
+| hadi | hadibahaulddin | CI pipeline, Postman tests, test plan, class diagram and README |
+| Niclas Carlzon | n1cl4s | Bidding rules, buy now, start price, start time, status filter, my bids and deploy to Render |
+| Sofia Uhrbom | sofiauhrbom73 | Database, car data and images, integration tests, manual testing, design documentation and code formatting rules |

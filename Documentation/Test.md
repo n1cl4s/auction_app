@@ -186,7 +186,27 @@ Percentages are taken from the reported `line-rate` and `branch-rate` values. Th
 
 The 6 December results contained 110 uncovered lines and 95 uncovered branches. High coverage does not guarantee that the application is free of defects or security vulnerabilities.
 
-The checked-in 6 December coverage report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). To see current coverage, collect it again. The checked-in report was generated with ReportGenerator:
+### Latest recorded code coverage
+
+Measured on 11 December 2026 with Coverlet, on the PR #55 branch. All 180 tests passed. This was before the web interface (PR #56) was merged.
+
+| Metric | 10 Dec | 11 Dec |
+| --- | ---: | ---: |
+| Line coverage | 97.4% (1700/1745) | 100% (1775/1775) |
+| Branch coverage, Coverlet | not recorded | 100% (624/624) |
+| Branch coverage, ReportGenerator | 95.8% (391/408) | 100% (416/416) |
+
+The 10 December figures come from ReportGenerator.
+
+Use the Coverlet numbers in `coverage.cobertura.xml` (`branches-covered` and `branches-valid` on the second line). ReportGenerator leaves out the branches inside the endpoint lambdas, so its summary shows fewer branches. On 11 December it showed 100% while Coverlet counted 617 of 630; a code review of PR #55 found this.
+
+To find the exact line of a branch that no test runs, collect the coverage in JSON format and look for `"Hits":0`:
+
+```bash
+dotnet test SimpleAuctions.slnx --collect:"XPlat Code Coverage;Format=json"
+```
+
+The report is available in [coverage/SummaryGithub.md](coverage/SummaryGithub.md) (readable on GitHub) and as an HTML report in [coverage/index.html](coverage/index.html) (open locally in a browser). To see current coverage, collect it again. The checked-in report was generated with ReportGenerator:
 
 ```bash
 reportgenerator -reports:"<path to coverage.cobertura.xml>" -targetdir:Documentation/coverage -reporttypes:"Html;MarkdownSummaryGithub"
@@ -194,7 +214,7 @@ reportgenerator -reports:"<path to coverage.cobertura.xml>" -targetdir:Documenta
 
 ### Mocking
 
-Most tests are integration tests that run against a real MySQL database in a Testcontainer. Some error paths cannot be reached that way, for example when the repository reports that a block or unblock did not update any row. To test those paths, `AdminEndpoints` depends on the `IUserRepository` interface instead of the concrete `UserRepository`, and [AdminEndpointsMockTests.cs](../SimpleAuctions.Tests/AdminEndpointsMockTests.cs) replaces it with a Moq mock through `CreateClientWithServices`.
+Most tests are integration tests that run against a real MySQL database in a Testcontainer. Some error paths cannot be reached that way, for example when the repository reports that a block or unblock did not update any row. To test those paths, `AdminEndpoints` depends on the `IUserRepository` interface instead of the concrete `UserRepository`, and [AdminEndpointsMockTests.cs](../SimpleAuctions.Tests/AdminEndpointsMockTests.cs) replaces it with a Moq mock through `CreateClientWithServices`. `GET /api/auth/login`, `GET /api/auth/admin` and `GET /api/users/{id}` use the interface too. [BlockedAdminTests.cs](../SimpleAuctions.Tests/BlockedAdminTests.cs) checks that a user who is blocked or deleted during a request gets `401`, and `MissingDataTests.MissingUserTest` checks that a deleted user gives `404`. The middleware normally stops such users first, so the mock is the only way to reach these checks.
 
 | Test | Scenario | Expected result |
 | --- | --- | --- |

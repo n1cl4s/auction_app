@@ -243,7 +243,8 @@ Administrator privileges are assigned through the database by an authorized oper
 
 - The buyer must be authenticated.
 - Sellers cannot bid on their own auctions.
-- Bids cannot be placed after the auction has ended.
+- Bids cannot be placed before the auction has started or after it has ended.
+- Bids cannot be placed when the auction has been bought with buy now.
 - Bid amounts must be positive and in whole kronor.
 - The first bid must be at least the starting price.
 - Each subsequent bid must be at least 1000 kr higher than the highest existing bid.
@@ -258,7 +259,7 @@ Possible responses include:
 | `403 Forbidden` | The seller attempts to bid on their own auction. |
 | `404 Not Found` | The auction does not exist. |
 
-Protection against simultaneous conflicting bids remains an area for improvement.
+If several bids come at the same time, `BidRepository` locks the auction row with `SELECT ... FOR UPDATE`, so the bids are checked one at a time.
 
 ## Database
 
@@ -277,7 +278,7 @@ The old [legacy schema](../Database/legacy-simple-auctions.sql) from the origina
 
 The current API exposes structured car-auction fields and supports image uploads and public image retrieval.
 
-Buy Now is available through `POST /api/auctions/{id}/buy-now`. Purchases are stored in `buy_now_purchases`. Bids and Buy Now are rejected before the auction's `start_time`.
+Buy Now is available through `POST /api/auctions/{id}/buy-now`. Purchases are stored in `buy_now_purchases`. Bids and Buy Now are rejected before the auction's `start_time`. See [AuctionRules.md](AuctionRules.md) for the rules.
 
 ### Database relationships
 
@@ -441,7 +442,6 @@ See [Test.md](Test.md) for running the tests and [DatabaseTest.md](DatabaseTest.
 - Multiple application instances would require shared session storage and coordinated rate limiting.
 - Database migrations currently use the application database connection.
 - Concurrent schema migrations are coordinated between application instances using a database-specific MySQL advisory lock (GET_LOCK). Regression tests verify concurrent execution and lock waiting behavior.
-- Simultaneous conflicting bids require additional concurrency protection.
 - Reverse proxy deployments require trusted forwarded-header configuration.
 - Audit retention, monitoring and dedicated audit access policies remain future improvements.
 - Administrator cancellation of auctions is not implemented.
