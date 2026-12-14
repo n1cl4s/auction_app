@@ -13,6 +13,7 @@ A seller puts up a car with a starting price and can also set a buy now price. B
 - [Test database and test data](#test-database-and-test-data)
 - [Deployed API](#deployed-api)
 - [Auction rules](#auction-rules)
+- [Frontend features](#frontend-features)
 - [Authentication and security](#authentication-and-security)
 - [Endpoints](#endpoints)
 - [Project folders](#project-folders)
@@ -24,6 +25,7 @@ More documentation (shared guides are in `Documentation/`; Postman-specific inst
 | File | What it is about |
 | --- | --- |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
+| [Documentation/Frontend.md](Documentation/Frontend.md) | Frontend, UI/UX, setup and integration testing |
 | [Documentation/Api.md](Documentation/Api.md) | All endpoints, filters, CSRF usage and request examples |
 | [Documentation/AuctionRules.md](Documentation/AuctionRules.md) | Rules for auctions, bids, buy now and results |
 | [Documentation/class-diagram.md](Documentation/class-diagram.md) | Class diagram |
@@ -177,6 +179,27 @@ The main rules:
 
 All details are in [Documentation/AuctionRules.md](Documentation/AuctionRules.md).
 
+## Frontend features
+
+The responsive auction UI includes:
+
+- **My Bids:** Shows auctions you have placed bids on, including your latest bid and your highest bid.
+- **My Auctions:** Shows auctions you have created.
+- **Buy Now:** The buy now price is displayed on auction cards and auction detail pages whenever a price has been set. The buy now button is only available when the purchase is allowed.
+- **Create Auction:** Transmission and Fuel Type use dropdown lists instead of free-text fields.
+
+Supported vehicle options:
+
+| Field | Allowed values |
+|---|---|
+| Transmission | Manual, Automatic |
+| Fuel Type | Petrol, Diesel, Electric, Hybrid, LPG, Other |
+
+Both fields are optional. The API validates the submitted values and rejects unsupported options.
+
+See [Documentation/Frontend.md](Documentation/Frontend.md) for frontend setup, integration and testing details.
+
+
 ## Authentication and security
 
 - Passwords are hashed with ASP.NET Core Identity's password hasher and are never returned by the API.
@@ -220,6 +243,7 @@ See [Documentation/Api.md](Documentation/Api.md) for all endpoints, filters and 
 | `Database/legacy-simple-auctions.sql` | Old schema from the original simple-auctions project. Not used by the API |
 | `SimpleAuctions.Tests/` | The xUnit tests |
 | `postman/` | The Postman tests |
+| `prototypes/auction-ui/` | Responsive frontend prototype and integration tests |
 | `Documentation/` | Design, architecture and class diagram |
 
 ## Not done yet and risks

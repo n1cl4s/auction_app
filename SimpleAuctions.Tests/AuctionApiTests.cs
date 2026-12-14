@@ -509,4 +509,63 @@ public sealed class AuctionApiTests(AuctionApiFixture fixture)
         if (expectedStatus == 400)
             Assert.Contains("Car details", await response.Content.ReadAsStringAsync());
     }
+
+    // Unsupported transmission and fuel values must be rejected.
+    [Theory]
+    [InlineData("transmission", "cvt")]
+    [InlineData("transmission", "semi-automatic")]
+    [InlineData("fuelType", "hydrogen")]
+    [InlineData("fuelType", "steam")]
+    public async Task UnsupportedVehicleOptionsAreRejected(
+        string field, string value)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(
+            client, TestData.UniqueEmail());
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/auctions",
+            new Dictionary<string, object>
+            {
+                ["name"] = "Invalid vehicle option",
+                ["endTime"] = DateTimeOffset.UtcNow.AddDays(1),
+                ["startingPrice"] = 1000m,
+                [field] = value
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // Every supported vehicle option must be accepted.
+    [Theory]
+    [InlineData("transmission", "manual")]
+    [InlineData("transmission", "automatic")]
+    [InlineData("fuelType", "petrol")]
+    [InlineData("fuelType", "diesel")]
+    [InlineData("fuelType", "electric")]
+    [InlineData("fuelType", "hybrid")]
+    [InlineData("fuelType", "lpg")]
+    [InlineData("fuelType", "other")]
+    public async Task SupportedVehicleOptionsAreAccepted(
+        string field, string value)
+    {
+        await fixture.ResetDatabaseAsync();
+        using var client = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(
+            client, TestData.UniqueEmail());
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/auctions",
+            new Dictionary<string, object>
+            {
+                ["name"] = "Valid vehicle option",
+                ["endTime"] = DateTimeOffset.UtcNow.AddDays(1),
+                ["startingPrice"] = 1000m,
+                [field] = value
+            });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
 }
