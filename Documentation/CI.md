@@ -26,10 +26,10 @@ Our flow is feature branch → PR to `dev` → `dev` → PR to `main` → `main`
 | Whitespace and C# formatting | ✓ | ✓ | ✓ | ✓ |
 | Build and xUnit tests (unit, integration, API) | ✓ | ✓ | ✓ | ✓ |
 | Dependency gate | ✓ | ✓ | ✓ | ✓ |
-| Postman tests against a test database | ✓ (skipped for docs-only) | ✓ | ✓ | ✓ |
+| Postman tests against a test database | ✓ (skipped for docs-only) | ✓ | ✓ (skipped for docs-only) | ✓ |
 | CodeQL | ✓ | ✓ | ✓ | ✓ |
 | Deploy to Render (production) | — | — | — | ✓ |
-| Smoke test (`/health` returns `200`) | — | — | — | ✓ after deploy |
+| Smoke test (`/health` and the website under `/app`) | — | — | — | ✓ after deploy |
 
 What we want to know at each step:
 
@@ -40,7 +40,7 @@ What we want to know at each step:
 
 We run all checks on every step, not only where they are needed. The project is small and a full run takes a few minutes, so the extra safety is worth it.
 
-We do not have a separate test environment. We deploy straight to production from `main`. Render builds the release from the [Dockerfile](../Dockerfile) for the commit on `main`, and the deploy job then runs the smoke test.
+We do not have a separate test environment. We deploy straight to production from `main`. Render builds the release from the [Dockerfile](../Dockerfile) for the commit on `main`. The deploy job then runs the smoke test: `/health` must return `200`, and the website at `/app` and its files must load.
 
 ## Dependency gate
 
