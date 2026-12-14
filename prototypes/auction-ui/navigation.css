@@ -1,0 +1,116 @@
+.navigation a {
+    text-decoration: none;
+    color: #675441;
+}
+
+.navigation .login-link {
+    background: #81705C;
+    color: #FFFFFF;
+    border: 1px solid #81705C;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.navigation .login-link:hover {
+    background: #665645;
+}
+
+.navigation button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.navigation .account-email {
+    font-size: 12px;
+    color: #71695F;
+    overflow-wrap: anywhere;
+}
+
+.navigation .account-role {
+    font-size: 12px;
+    color: #675441;
+    border-left: 1px solid #D8CFC3;
+    padding-left: 16px;
+}
+
+.navigation {
+    flex-wrap: wrap;
+}
+
+/* Responsive navigation */
+
+.mobile-menu-toggle {
+    display: none;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid #D8CFC3;
+    border-radius: 5px;
+    color: #675441;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.navigation a:focus-visible,
+.navigation button:focus-visible,
+.mobile-menu-toggle:focus-visible {
+    outline: 2px solid #81705C;
+    outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+    header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .mobile-menu-toggle {
+        display: inline-flex;
+        margin-left: auto;
+    }
+
+    header .navigation {
+        display: none;
+        flex: 0 0 100%;
+        min-width: 0;
+        width: 100%;
+        padding: 12px 0;
+        border-top: 1px solid #D8CFC3;
+        box-sizing: border-box;
+    }
+
+    header .navigation.menu-open {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .navigation a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 10px 12px;
+        box-sizing: border-box;
+        border-radius: 4px;
+    }
+
+    .navigation a.active {
+        background: #E8DFD3;
+    }
+
+    .navigation .login-link {
+        justify-content: center;
+        min-height: 44px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .navigation .account-email {
+        padding: 12px;
+        text-align: center;
+    }
+}

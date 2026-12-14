@@ -16,4 +16,9 @@
     <Content Remove="TestResults/**" />
     <None Remove="TestResults/**" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="prototypes/auction-ui/*.html;prototypes/auction-ui/*.css;prototypes/auction-ui/*.js"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

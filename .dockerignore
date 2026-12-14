@@ -3,3 +3,12 @@ obj/
 SimpleAuctions.Tests/
 Documentation/coverage/
 .git/
+.env
+.env.*
+**/.env
+**/.env.*
+**/__pycache__/
+**/*.pyc
+**/bin/
+**/obj/
+TestResults/
