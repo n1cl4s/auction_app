@@ -24,6 +24,7 @@ More documentation (shared guides are in `Documentation/`; Postman-specific inst
 
 | File | What it is about |
 | --- | --- |
+| [Documentation/LocalDemo.md](Documentation/LocalDemo.md) | Simple local setup and Postman demonstration |
 | [Documentation/Design.md](Documentation/Design.md) | How the system is built |
 | [Documentation/Frontend.md](Documentation/Frontend.md) | Frontend, UI/UX, setup and integration testing |
 | [Documentation/Api.md](Documentation/Api.md) | All endpoints, filters, CSRF usage and request examples |
