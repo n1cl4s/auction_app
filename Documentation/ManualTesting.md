@@ -248,3 +248,32 @@ The collection is designed for individual manual requests, not a straight-throug
 | Boundary bid: `99999999999` | 400 | **500**; MySQL reported an out-of-range `amount` value. No extra bid was persisted. See D-2 above. |
 
 The run checked HTTP statuses and the ended auction's winner. It did not assess the usefulness of response messages or replace a human exploratory session in Postman.
+
+## 10. Browser and API exploration, 15 December 2026
+
+**Scope:** `dev` at commit `d2f9fb1ad1fd3ce985fe46e98b322535052d24a8`. The integrated web interface and API ran locally in Development mode against a new, disposable MySQL 8.4 container. Two fictitious accounts and two auctions were created for this run. The temporary server and database were removed afterwards; the existing local database containers were not changed.
+
+This was an assistant-operated exploratory session using browser interactions and a few direct API requests from the browser, not a human-conducted session or an automated regression suite. Results apply only to the cases below.
+
+| Area and steps | Expected | Observed | Result |
+| --- | --- | --- | --- |
+| Open the gallery with an empty database. | Show an empty state without auction cards. | `0 of 0 auctions` and `No auctions match your filters.` | PASS |
+| Register a seller and log in. | Registration succeeds and login opens the gallery. | Account created message appeared; login opened the gallery. | PASS |
+| Submit an empty auction form. | Required fields prevent submission. | The name field received focus and the form stayed open. | PASS |
+| Create a Volvo auction without an image, starting at 5,000 kr with a 12,000 kr buy-now price. | Show the created auction and its details. | Details showed the entered vehicle information and prices, `No image available`, and `This is your own auction.` My auctions showed the listing. | PASS |
+| Create a Ford auction with a sample JPEG, starting at 7,000 kr with a 15,000 kr buy-now price. | Save the image and display it with the auction. | The details page displayed the selected image, and its image element loaded successfully. The gallery also displayed the image. | PASS |
+| Filter by automatic transmission and diesel; search for Volvo; search for a nonexistent car. | Show only matching auctions, or an empty result message. | The combined filters showed only Ford; Volvo search showed only Volvo; the nonexistent search showed no matches. | PASS |
+| Log out, open My auctions, then register and log in as a buyer. | Protect the private page and allow the second user to sign in. | My auctions redirected to the login page; buyer registration and login succeeded. | PASS |
+| As buyer, bid 4,999 kr on the Volvo, then 5,000 kr. | Reject the bid below the starting price and accept the bid at the starting price. | 4,999 returned 400 with `First bid must be at least the start price.`; 5,000 was accepted and appeared in the bid history and My bids. | PASS |
+| Bid 5,999 kr, then 6,000 kr on the same auction. | Reject an increase of 999 kr and accept an increase of 1,000 kr. | 5,999 returned 400 with an explanatory message; 6,000 was accepted and the history showed both accepted bids. | PASS |
+| Buy the Ford using Buy now and confirm the dialog. | Record the purchase, close the auction and show the buyer as winner. | The page showed `Closed`, `This auction is closed.`, and `Winner: User #2`; bid and buy controls were no longer shown. | PASS |
+| As a regular user, request the admin user list. | Deny access. | `GET /api/admin/users` returned 403. | PASS |
+| Send bids with text `abc`, an amount of `99999999999`, and a valid amount without a CSRF header. | Reject all three without creating a bid. | Each returned 400; the bid history API still returned only the two accepted bids. | PASS |
+| Log out and request login status and the admin user list. | Reject both requests. | Both returned 401. | PASS |
+
+### Observations and limits
+
+- On the initially empty database, the account page's request for auction 1's images returned 404; the account form remained usable. An auction created without an image displayed the intended fallback.
+- Browser developer tools showed expected 401 and 403 responses during anonymous-session and regular-user admin checks. These responses alone are not test failures.
+- This session did not exercise admin operations, auction expiry, all input boundaries, responsiveness across devices, or concurrent bid and buy-now requests. In particular, it does not resolve the concurrency concern from the earlier review of PR #62.
+- No complete xUnit, Newman, or other automated test suite was run as part of this session.
