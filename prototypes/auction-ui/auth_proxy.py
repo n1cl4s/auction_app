@@ -1,9 +1,10 @@
+import os
 import re
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-API = "http://localhost:5000"
+API = os.environ.get("AUCTION_API_URL", "http://localhost:5000")
 
 ALLOWED_ROUTES = {
     ("GET", "/api/admin/users"),
@@ -69,8 +70,8 @@ def proxy_auth(handler, path):
         return False
 
     if handler.headers.get("Host") not in (
-        "localhost:8080",
-        "127.0.0.1:8080",
+        f"localhost:{handler.server.server_port}",
+        f"127.0.0.1:{handler.server.server_port}",
     ):
         handler.send_error(403)
         return True

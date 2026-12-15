@@ -1,5 +1,6 @@
 import html
 import json
+import os
 import re
 import urllib.request
 
@@ -10,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qsl, urlencode
 
-API = "http://localhost:5000"
+API = os.environ.get("AUCTION_API_URL", "http://localhost:5000")
 ROOT = Path(__file__).resolve().parents[2]
 
 SOURCE = ROOT / "postman/visualizers/auction-gallery.js"
@@ -491,16 +492,14 @@ class Handler(BaseHTTPRequestHandler):
             print("Preview error:", error)
             self.send_error(
                 502,
-                "Check that the Auction API is running on port 5000."
+                "Check that the Auction API is running."
             )
 
 
 if __name__ == "__main__":
+    port = int(os.environ.get("AUCTION_UI_PORT", "8080"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print("Auction UI/UX preview")
-    print("http://localhost:8080")
-    print("Press Ctrl+C to stop.")
-
-    ThreadingHTTPServer(
-        ("127.0.0.1", 8080),
-        Handler
-    ).serve_forever()
+    print(f"http://127.0.0.1:{server.server_port}")
+    print("Press Ctrl+C to stop.", flush=True)
+    server.serve_forever()

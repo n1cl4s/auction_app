@@ -59,7 +59,7 @@ You find them under **Actions → the run → Artifacts**. CodeQL findings are u
 
 ## Run the workflow locally
 
-From Git Bash, macOS or Linux, install .NET 10, Docker, Node.js, Newman (`npm install -g newman`), OpenSSL and curl. Start Docker, then run:
+From Git Bash, macOS or Linux, install .NET 10, Docker, Node.js, Python 3, Newman (`npm install -g newman`), OpenSSL and curl. Start Docker, then run:
 
 ```bash
 bash scripts/local-workflow.sh
@@ -67,11 +67,11 @@ bash scripts/local-workflow.sh
 
 The optional argument selects the Git base ref for the whitespace and changed-file formatting checks; it defaults to `origin/dev`. For example, use `bash scripts/local-workflow.sh origin/main` when reviewing changes against `main`. Fetch the base ref first if needed.
 
-The script builds, checks dependencies, runs xUnit with coverage, publishes the API locally and runs the main and security Newman collections. It uses a temporary MySQL container and a dynamically allocated local API port, then stops both even if a check fails. Results, the raw coverage XML and the API log are saved under `TestResults/`. If ReportGenerator is installed, an HTML coverage report is also generated there.
+The script builds, checks dependencies, runs xUnit with coverage, publishes the API locally and runs the main and security Newman collections and the Python prototype tests. It uses a temporary MySQL container and dynamically allocated local API and prototype ports, then stops the processes and container even if a check fails. Results, the raw coverage XML and the API and prototype logs are saved under `TestResults/`. If ReportGenerator is installed, an HTML coverage report is also generated there.
 
 To reuse already restored .NET dependencies, run `LOCAL_WORKFLOW_NO_RESTORE=1 bash scripts/local-workflow.sh`.
 
-The security collections include the same 61-second rate-limit pauses as CI. The script does **not** run GitHub's CodeQL job or deploy to Render; GitHub Actions remains the authoritative full pipeline.
+The security collections include the same 61-second rate-limit pauses as CI. Coverage measures the .NET tests, not the Python prototype. Browser exploration remains manual. The script does **not** run GitHub's CodeQL job or deploy to Render; GitHub Actions remains the authoritative full pipeline.
 
 ## Secrets
 
