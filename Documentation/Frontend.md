@@ -146,6 +146,9 @@ or executing integration tests.
     python -m unittest discover -s prototypes/auction-ui/tests -p "test_*.py" -v
 
 Both servers and the test database must be available.
+Alternatively, the [local workflow](CI.md#run-the-workflow-locally)
+starts the prototype and a temporary API and database, then runs this suite
+alongside the other automated tests.
 
 ## Automated testing
 
