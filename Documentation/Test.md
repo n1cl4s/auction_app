@@ -258,5 +258,3 @@ Local test results do not replace a successful CI run. Review the checks for eac
 The tests verify selected implemented behavior. They do not prove that every input, concurrent request or security scenario is handled correctly. In particular, test coverage must not be interpreted as a complete security assessment.
 
 See [AuctionRules.md](AuctionRules.md) for the auction rules, [README.md](../README.md) for outstanding features, [Security.md](Security.md) for security limitations, and [postman/README.md](../postman/README.md) for HTTP test instructions.
-
-
