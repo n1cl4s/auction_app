@@ -17,7 +17,7 @@
     <None Remove="TestResults/**" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="prototypes/auction-ui/*.html;prototypes/auction-ui/*.css;prototypes/auction-ui/*.js"
+    <None Update="prototypes/auction-ui/*.html;prototypes/auction-ui/*.css;prototypes/auction-ui/*.js;Database/sample-images/mercedes-benz-w128.png"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

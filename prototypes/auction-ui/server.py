@@ -176,7 +176,7 @@ def render_page(query=""):
 
     template = render_card(
         template.split("{{#each cars}}", 1)[0],
-        {"heroImage": hero_car.get("imageUrl", "")}
+        {"heroImage": "/app/mercedes-benz-w128.png"}
     ) + "{{#each cars}}" + template.split(
         "{{#each cars}}", 1
     )[1]
@@ -339,6 +339,15 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
+            if path == "/app/mercedes-benz-w128.png":
+                data = (ROOT / "Database/sample-images/mercedes-benz-w128.png").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
             if path in ("/navigation.js", "/navigation.css"):
                 content = Path(__file__).with_name(
                     path[1:]

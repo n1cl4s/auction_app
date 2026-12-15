@@ -220,7 +220,7 @@ footer {
 
 <main class="layout">
     <section class="visual">
-        <img id="account-image" alt="" hidden>
+        <img id="account-image" src="/app/mercedes-benz-w128.png" alt="">
         <div class="visual-copy">
             <h2>Exceptional cars.<br>Timeless stories.</h2>
             <p>Discover your next classic.</p>
@@ -287,53 +287,6 @@ const submit = document.getElementById("submit");
 const toggle = document.getElementById("toggle");
 const message = document.getElementById("message");
 
-async function loadAccountImage() {
-    const image = document.getElementById("account-image");
-    if (!image) return;
-    image.hidden = true;
-    image.style.display = "none";
-
-    async function getList(url) {
-        try {
-            const response = await fetch(url, {
-                headers: { Accept: "application/json" }
-            });
-            if (!response.ok) return [];
-            const items = await response.json();
-            return Array.isArray(items) ? items : [];
-        } catch {
-            return [];
-        }
-    }
-
-    const auctions = await getList("/api/auctions");
-    for (const auction of auctions) {
-        const id = auction?.id;
-        if (!Number.isSafeInteger(id) || id < 1) continue;
-        const endpoint = "/api/auctions/" + id + "/images";
-        const pictures = await getList(endpoint);
-        const valid = pictures.filter(item =>
-            Number.isSafeInteger(item?.id) && item.id > 0 &&
-            item.url === endpoint + "/" + item.id
-        );
-        valid.sort((a, b) => a.displayOrder - b.displayOrder);
-
-        for (const picture of valid) {
-            image.src = picture.url;
-            try {
-                await image.decode();
-                image.hidden = false;
-                image.style.removeProperty("display");
-                return;
-            } catch {
-                // Keep the background visible and try the next picture.
-                image.removeAttribute("src");
-            }
-        }
-    }
-}
-
-loadAccountImage();
 
 let registering = false;
 

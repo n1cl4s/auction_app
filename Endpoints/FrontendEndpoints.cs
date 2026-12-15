@@ -14,6 +14,11 @@ public static class FrontendEndpoints
         app.MapGet("/app", () =>
             ServeFile(root, "gallery.html"));
 
+        group.MapGet("/mercedes-benz-w128.png", () =>
+            Results.File(
+                Path.Combine(app.Environment.ContentRootPath, "Database", "sample-images", "mercedes-benz-w128.png"),
+                "image/png"));
+
         group.MapGet("/gallery.js", () =>
             ServeFile(root, "gallery.js", "application/javascript"));
 
