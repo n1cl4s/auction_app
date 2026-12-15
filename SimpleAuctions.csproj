@@ -8,4 +8,17 @@
   <ItemGroup>
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="SimpleAuctions.Tests/**" />
+    <Content Remove="SimpleAuctions.Tests/**" />
+    <None Remove="SimpleAuctions.Tests/**" />
+    <Compile Remove="TestResults/**" />
+    <Content Remove="TestResults/**" />
+    <None Remove="TestResults/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="prototypes/auction-ui/*.html;prototypes/auction-ui/*.css;prototypes/auction-ui/*.js;Database/sample-images/mercedes-benz-w128.png"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

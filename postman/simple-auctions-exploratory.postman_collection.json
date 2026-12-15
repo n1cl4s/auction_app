@@ -1,0 +1,709 @@
+{
+  "info": {
+    "name": "Simple Auctions - Exploratory",
+    "description": "Manual exploratory testing of the car auction API. Use Send for one request at a time. Run Setup to register two test accounts and create an auction as the seller. Switch between seller and buyer through Setup as instructed in each folder. Postman uses the most recently logged-in session. Cookies must be enabled. A CSRF token is retrieved automatically before each state-changing request. The API allows five login requests per minute per IP; wait 61 seconds without login requests if the limit is reached. Use only a local test database. The collection is not intended to be run in full automatically with Newman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "auctionId",
+      "value": ""
+    },
+    {
+      "key": "shortAuctionId",
+      "value": ""
+    },
+    {
+      "key": "exploratoryRunId",
+      "value": ""
+    },
+    {
+      "key": "sellerEmail",
+      "value": ""
+    },
+    {
+      "key": "buyerEmail",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "PostmanTest123!"
+    },
+    {
+      "key": "futureEndTime",
+      "value": ""
+    },
+    {
+      "key": "shortEndTime",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Setup",
+      "item": [
+        {
+          "name": "Register seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Log in as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create auction (as seller)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"auctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "  // Only keep the ID of an auction created successfully.",
+                  "  pm.collectionVariables.set(\"auctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Exploratory\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "View auction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
+          }
+        },
+        {
+          "name": "List auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions"
+          }
+        },
+        {
+          "name": "Log in as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Who is logged in?",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ],
+      "description": "Register the seller and buyer (201; 409 if the same test account already exists). Log in as the seller, create the auction (201), view it and list auctions. Then log in as the buyer when needed. Log out only when you want to end the session. For a new set of test accounts, clear exploratoryRunId, auctionId and shortAuctionId in the collection variables and run Setup again."
+    },
+    {
+      "name": "TM-01 Duplicate auction (as seller)",
+      "item": [
+        {
+          "name": "Create auction 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Duplicate\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create auction 2 (identical)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Duplicate\",\n  \"endTime\": \"{{futureEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List auctions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions"
+          }
+        }
+      ],
+      "description": "Log in as the seller through Setup. Create two identical auctions and observe whether both are accepted or a duplicate is rejected; this is an exploratory check."
+    },
+    {
+      "name": "TM-02..05 Invalid bids (as buyer)",
+      "item": [
+        {
+          "name": "TM-02 Bid 0 kr",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TM-03 Negative bid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TM-04 step 1: Bid 1000",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TM-04 step 2: Lower bid 900",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 900\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TM-05 Equal bid 1000",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "View auction (check currentPrice and bids)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
+          }
+        }
+      ],
+      "description": "Log in as the buyer through Setup. Use a new auction from Setup with a starting price of 1000 kr and no previous bids. Zero and negative bids should be rejected. The first bid of 1000 kr should be accepted; a lower or equal bid should then be rejected."
+    },
+    {
+      "name": "TM-06 Bid on own auction (as seller)",
+      "item": [
+        {
+          "name": "Bid 2000 as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "Log in as the seller who created auctionId through Setup. An otherwise valid bid on the seller's own auction should be rejected with 403."
+    },
+    {
+      "name": "TM-07 Bid after end time",
+      "item": [
+        {
+          "name": "Step 1: Create short auction (as seller, ends in 2 minutes)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const end = new Date(Date.now() + 2 * 60 * 1000).toISOString();",
+                  "pm.collectionVariables.set(\"shortEndTime\", end);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"shortAuctionId\");",
+                  "if (pm.response.code === 201) {",
+                  "  // Only keep the ID of an auction created successfully.",
+                  "  pm.collectionVariables.set(\"shortAuctionId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volvo PV444 - Short auction\",\n  \"endTime\": \"{{shortEndTime}}\",\n  \"carModel\": \"Volvo PV444\",\n  \"modelYear\": 1955,\n  \"mileageKm\": 120000,\n  \"transmission\": \"manual\",\n  \"fuelType\": \"petrol\",\n  \"description\": \"Created for exploratory testing.\",\n  \"color\": \"black\",\n  \"startingPrice\": 1000,\n  \"buyNowPrice\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Step 2: Bid 1000 before end time (as buyer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Step 4: Bid 2000 AFTER end time (wait until shortEndTime has passed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Step 5: View auction (check ended and winnerId)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auctions/{{shortAuctionId}}"
+          }
+        }
+      ],
+      "description": "Log in as the seller and create the short auction. Switch to the buyer through Setup and place the first bid before the end time. Wait until shortEndTime has passed (two minutes after creation) before placing the next bid. The bid after the end time should be rejected. If time runs out before the first bid, create a new short auction."
+    },
+    {
+      "name": "TM-08 Bid without login",
+      "item": [
+        {
+          "name": "Log out",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Bid 1000 without login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "Log out before sending the bid. A bid without an authenticated session should be rejected with 401, even if the CSRF token is valid."
+    },
+    {
+      "name": "Boundary values (as buyer)",
+      "item": [
+        {
+          "name": "Bid 0.01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0.01\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bid with three decimal places 500.999",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500.999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bid with text abc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bid without amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Very large bid 99999999999",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 99999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "Log in as the buyer through Setup again. Explore invalid amounts, decimal amounts and very large amounts. Observe the response code, message and whether the auction's state changes. Run the large bid last because a valid bid can affect subsequent tests."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Initialize disposable test accounts once for this collection.",
+          "if (!pm.collectionVariables.get('exploratoryRunId')) {",
+          "  const runId = Date.now();",
+          "  pm.collectionVariables.set('exploratoryRunId', String(runId));",
+          "  pm.collectionVariables.set('sellerEmail', `exploratory-seller-${runId}@example.test`);",
+          "  pm.collectionVariables.set('buyerEmail', `exploratory-buyer-${runId}@example.test`);",
+          "}",
+          "pm.collectionVariables.set('futureEndTime', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());",
+          "",
+          "// Fetch a fresh CSRF token for every state-changing request.",
+          "// Postman/Newman must keep the authentication and antiforgery cookies enabled.",
+          "const csrfMethod = pm.request.method.toUpperCase();",
+          "if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(csrfMethod)) {",
+          "  pm.request.headers.remove('X-CSRF-TOKEN');",
+          "  const csrfBaseUrl = pm.variables.replaceIn('{{baseUrl}}').replace(/\\/+$/, '');",
+          "  pm.sendRequest({",
+          "    url: csrfBaseUrl + '/api/auth/csrf',",
+          "    method: 'GET',",
+          "    header: { Accept: 'application/json' }",
+          "  }, function (error, response) {",
+          "    if (error || !response || response.code !== 200) {",
+          "      throw new Error('CSRF token request failed: ' + (error ? error.message : (response ? response.code : 'no response')));",
+          "    }",
+          "    const token = response.json().token;",
+          "    if (typeof token !== 'string' || !token.trim()) {",
+          "      throw new Error('The API did not return a valid CSRF token.');",
+          "    }",
+          "    pm.request.headers.upsert({ key: 'X-CSRF-TOKEN', value: token });",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="720" viewBox="0 0 1600 720" role="img" aria-labelledby="title description">
+  <title id="title">Auction API runtime architecture</title>
+  <desc id="description">Browser and API clients pass requests through ASP.NET Core security middleware and minimal API endpoint groups to SQL repositories and bid rules backed by MySQL. In-memory security state and startup database migration are also shown.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="#EDC270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: Aptos, Arial, sans-serif; fill: #F6EBD5; }
+      .eyebrow { font-size: 19px; font-weight: 700; letter-spacing: 2px; fill: #EDC270; }
+      .card { fill: #241C15; stroke-width: 2; }
+      .section { font-size: 17px; font-weight: 700; letter-spacing: 1.4px; }
+      .title { font-size: 25px; font-weight: 700; }
+      .detail { font-size: 19px; fill: #BEB19D; }
+      .small-title { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+      .small-detail { font-size: 18px; fill: #BEB19D; }
+      .flow { fill: none; stroke: #EDC270; stroke-width: 3; marker-end: url(#arrow); }
+      .side-flow { fill: none; stroke: #C48B37; stroke-width: 2.5; stroke-dasharray: 8 7; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1600" height="720" fill="#191410"/>
+  <text class="eyebrow" x="48" y="58">REQUEST FLOW</text>
+  <text class="detail" x="1550" y="58" text-anchor="end">One ASP.NET Core host serves the browser UI and API</text>
+
+  <rect class="card" x="42" y="115" width="224" height="270" rx="18" stroke="#BEB19D"/>
+  <rect x="42" y="115" width="8" height="270" rx="4" fill="#BEB19D"/>
+  <text class="section" x="68" y="153" fill="#BEB19D">CLIENTS</text>
+  <text class="title" x="68" y="205">Browser UI</text>
+  <text class="detail" x="68" y="241">Served under /app</text>
+  <text class="title" x="68" y="300">Postman</text>
+  <text class="detail" x="68" y="337">HTTP client</text>
+
+  <rect class="card" x="310" y="115" width="310" height="270" rx="18" stroke="#C48B37"/>
+  <rect x="310" y="115" width="8" height="270" rx="4" fill="#C48B37"/>
+  <text class="section" x="336" y="153" fill="#EDC270">REQUEST SECURITY</text>
+  <text class="title" x="336" y="205">ASP.NET Core</text>
+  <text class="detail" x="336" y="241">Rate limiting · cookie auth</text>
+  <text class="detail" x="336" y="277">Session checks · authorization</text>
+  <text class="detail" x="336" y="313">CSRF checks on unsafe requests</text>
+
+  <rect class="card" x="665" y="115" width="270" height="270" rx="18" stroke="#EDC270"/>
+  <rect x="665" y="115" width="8" height="270" rx="4" fill="#EDC270"/>
+  <text class="section" x="691" y="153" fill="#EDC270">ENDPOINTS</text>
+  <text class="title" x="691" y="205">Minimal API</text>
+  <text class="detail" x="691" y="241">Auth and user routes</text>
+  <text class="detail" x="691" y="277">Auctions, bids, Buy Now</text>
+  <text class="detail" x="691" y="313">Images, admin, frontend</text>
+
+  <rect class="card" x="980" y="115" width="290" height="270" rx="18" stroke="#78AAA0"/>
+  <rect x="980" y="115" width="8" height="270" rx="4" fill="#78AAA0"/>
+  <text class="section" x="1006" y="153" fill="#78AAA0">DATA AND RULES</text>
+  <text class="title" x="1006" y="205">Repositories</text>
+  <text class="detail" x="1006" y="241">MySqlConnector · parameterized SQL</text>
+  <text class="title" x="1006" y="300">BidRules</text>
+  <text class="detail" x="1006" y="337">Validates bid constraints</text>
+
+  <rect class="card" x="1315" y="115" width="243" height="270" rx="18" stroke="#86B69D"/>
+  <rect x="1315" y="115" width="8" height="270" rx="4" fill="#86B69D"/>
+  <text class="section" x="1341" y="153" fill="#86B69D">STORAGE</text>
+  <text class="title" x="1341" y="205">MySQL 8.4</text>
+  <text class="detail" x="1341" y="241">Users · auctions · bids</text>
+  <text class="detail" x="1341" y="277">Images · purchases</text>
+  <text class="detail" x="1341" y="313">Security audit events</text>
+
+  <path class="flow" d="M266 250 H300"/>
+  <path class="flow" d="M620 250 H655"/>
+  <path class="flow" d="M935 250 H970"/>
+  <path class="flow" d="M1270 250 H1305"/>
+
+  <rect class="card" x="310" y="470" width="390" height="126" rx="16" stroke="#5B452E"/>
+  <text class="small-title" x="336" y="508" fill="#EDC270">IN-PROCESS SECURITY STATE</text>
+  <text class="small-detail" x="336" y="543">Active session IDs and login rate limits</text>
+  <text class="small-detail" x="336" y="572">Cleared when the API process restarts</text>
+  <path class="side-flow" d="M465 385 V460"/>
+
+  <rect class="card" x="980" y="470" width="330" height="126" rx="16" stroke="#5B452E"/>
+  <text class="small-title" x="1006" y="508" fill="#EDC270">STARTUP MIGRATION</text>
+  <text class="small-detail" x="1006" y="543">DatabaseMigrator updates schema</text>
+  <text class="small-detail" x="1006" y="572">before requests are accepted</text>
+  <path class="side-flow" d="M1262 485 C1330 455 1397 436 1432 394"/>
+
+  <text class="small-detail" x="800" y="660" text-anchor="middle">The API and /app browser UI run in the same application host.</text>
+</svg>

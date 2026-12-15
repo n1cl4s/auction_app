@@ -1,3 +1,30 @@
+# Build output
 /bin
 /obj
-/Database
+**/bin/
+**/obj/
+
+# Test results and code coverage
+**/TestResults/
+coverage-report/
+coveragereport/
+
+# Local manual-testing credentials
+/.env.manual
+
+# Database files
+/Database/*
+!/Database/*.cs
+!/Database/car-auctions.sql
+!/Database/reset-car-auctions.sql
+!/Database/car-test-data.sql
+!/Database/car-test-image.sql
+!/Database/setup-docker.sh
+!/Database/sample-images/
+
+# Frontend
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+build/

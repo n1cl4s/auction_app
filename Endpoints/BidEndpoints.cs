@@ -1,5 +1,6 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Security;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -15,10 +16,11 @@ public static class BidEndpoints
         });
         group.MapPost("", async (int id, CreateBidDto data, HttpContext context, BidRepository repository) =>
         {
-            int? buyerId = context.Session.GetInt32("UserId");
+            int? buyerId = AuthenticationSession.GetUserId(context);
             if (buyerId is null) return Results.Unauthorized();
             var result = await repository.Create(id, data.Amount, buyerId.Value);
             if (!result.Found) return Results.NotFound();
+            if (result.Forbidden) return Results.Json(new { message = result.Error }, statusCode: 403);
             if (result.Error is not null) return Results.BadRequest(new { message = result.Error });
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
         });
