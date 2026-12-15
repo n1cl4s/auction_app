@@ -16,14 +16,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
         using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
@@ -37,14 +30,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var seller = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
 
         using var buy = await seller.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
 
@@ -60,14 +46,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
         using var first = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
@@ -85,14 +64,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var anonymous = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
 
         using var buy = await anonymous.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
 
@@ -120,13 +92,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller, buyNowPrice: null);
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
         using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
@@ -144,14 +110,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
 
         await using var connection = new MySqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
@@ -177,14 +136,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var bidder = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
         await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
 
@@ -207,14 +159,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
         await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
@@ -292,14 +237,7 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         using var buyer = fixture.CreateClient();
         await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
 
-        var auctionResponse = await seller.PostAsJsonAsync("/api/auctions", new
-        {
-            name = "Volvo V70",
-            endTime = DateTimeOffset.UtcNow.AddDays(1),
-            startingPrice = 5000m,
-            buyNowPrice = 8000m
-        });
-        var auctionId = int.Parse(auctionResponse.Headers.Location!.ToString().Split('/').Last());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
         await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
 
         using var buy = await buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
