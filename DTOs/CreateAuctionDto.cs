@@ -13,4 +13,3 @@ public record CreateAuctionDto(
     decimal? StartingPrice = null,
     decimal? BuyNowPrice = null,
     DateTimeOffset? StartTime = null);
-
