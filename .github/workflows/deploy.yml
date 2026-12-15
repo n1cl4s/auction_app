@@ -17,20 +17,54 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      - name: Validate Render deployment configuration
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+        run: |
+          missing=false
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Missing Actions secret RENDER_DEPLOY_HOOK_URL."
+            missing=true
+          fi
+          if [ -z "$RENDER_API_KEY" ]; then
+            echo "::error::Missing Actions secret RENDER_API_KEY."
+            missing=true
+          fi
+          if [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "::error::Missing Actions variable RENDER_SERVICE_ID. Add the Render service ID as a repository variable."
+            missing=true
+          fi
+          if [ -z "$API_HEALTH_URL" ]; then
+            echo "::error::Missing Actions variable API_HEALTH_URL. Add the public health endpoint as a repository variable."
+            missing=true
+          fi
+          if [ "$missing" = true ]; then
+            echo "::error::Deployment was not started. Check Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "Required deployment settings are present."
+
       - name: Starta Render-deploy för vald commit
         id: render
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          response=$(curl --fail --silent --show-error --max-time 30 --request POST \
-            "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}")
+          if ! response=$(curl --fail --silent --show-error --max-time 30 --request POST \
+            "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"); then
+            echo "::error::Could not confirm the Render deployment request. Check Render deployment history before rerunning; a deployment may have started."
+            exit 1
+          fi
 
           if ! deploy_id=$(jq -er '.deploy.id' <<< "$response"); then
-            echo "Render returnerade inget deploy-ID. Kontrollera tjänstens deployhistorik."
+            echo "::error::Render returned no deployment ID. Check Render deployment history before rerunning; a deployment may have started."
             exit 1
           fi
 
           echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
+          echo "Render accepted deployment $deploy_id. Waiting for its status."
 
       - name: Vänta tills den nya versionen är live
         env:
@@ -39,21 +73,30 @@ jobs:
           DEPLOY_ID: ${{ steps.render.outputs.deploy_id }}
         run: |
           for attempt in {1..60}; do
-            response=$(curl --fail --silent --show-error --max-time 10 \
+            if ! response=$(curl --fail --silent --show-error --max-time 10 \
               --header "Authorization: Bearer $RENDER_API_KEY" \
-              "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys/$DEPLOY_ID")
-            status=$(jq -er '.status' <<< "$response")
+              "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys/$DEPLOY_ID"); then
+              echo "::error::Could not retrieve Render deployment status. Check the service ID and API key permissions, and check Render deployment history before rerunning."
+              exit 1
+            fi
+            if ! status=$(jq -er '.status' <<< "$response"); then
+              echo "::error::Render returned no deployment status. Check Render deployment history before rerunning."
+              exit 1
+            fi
             echo "Render-deploy $DEPLOY_ID: $status"
 
             case "$status" in
               live) exit 0 ;;
-              build_failed|update_failed|pre_deploy_failed|canceled|deactivated) exit 1 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
+                echo "::error::Render deployment ended with status $status. Check Render deployment logs."
+                exit 1
+                ;;
             esac
 
             sleep 10
           done
 
-          echo "Render-deployen blev inte live inom väntetiden."
+          echo "::error::Render deployment did not become live within the waiting period. Check Render deployment history before rerunning; it may still be running."
           exit 1
 
       - name: Kontrollera API:ts publika health-endpoint
