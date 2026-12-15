@@ -220,7 +220,7 @@ footer {
 
 <main class="layout">
     <section class="visual">
-        <img id="account-image" alt="" hidden>
+        <img id="account-image" src="/app/mercedes-benz-w128.png" alt="">
         <div class="visual-copy">
             <h2>Exceptional cars.<br>Timeless stories.</h2>
             <p>Discover your next classic.</p>
@@ -287,38 +287,6 @@ const submit = document.getElementById("submit");
 const toggle = document.getElementById("toggle");
 const message = document.getElementById("message");
 
-async function loadAccountImage() {
-    const image = document.getElementById("account-image");
-
-    try {
-        const response = await fetch("/api/auctions/1/images", {
-            cache: "no-store"
-        });
-
-        if (!response.ok) return;
-
-        const images = await response.json();
-
-        if (!Array.isArray(images)) return;
-
-        const first = images
-            .filter(item => typeof item?.url === "string" &&
-                /^\/api\/auctions\/1\/images\/[0-9]+$/.test(item.url))
-            .sort((a, b) => a.displayOrder - b.displayOrder)[0];
-
-        if (!first) return;
-
-        image.onload = () => {
-            image.hidden = false;
-        };
-
-        image.src = first.url;
-    } catch {
-        // Keep the existing background if the image is unavailable.
-    }
-}
-
-loadAccountImage();
 
 let registering = false;
 

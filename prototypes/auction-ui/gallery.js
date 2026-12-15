@@ -3,7 +3,6 @@
 
     const gallery = document.getElementById("gallery");
     const count = document.getElementById("count");
-    const hero = document.getElementById("hero-image");
 
     const allowedFilters = [
         "search",
@@ -314,15 +313,6 @@
             );
         }
 
-        const heroCar = cars.find(car =>
-            car.imageUrl &&
-            car.name?.toLowerCase().includes("mercedes")
-        ) ?? cars.find(car => car.imageUrl);
-
-        if (heroCar) {
-            hero.src = heroCar.imageUrl;
-            hero.hidden = false;
-        }
 
         updateCountdowns();
     }
