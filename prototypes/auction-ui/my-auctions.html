@@ -84,6 +84,13 @@ h1 {
     background: #E8DFD3;
 }
 
+.image-wrap img.placeholder-image {
+    object-fit: contain;
+    background: #F0E2D5;
+    box-sizing: border-box;
+    padding: 0;
+}
+
 .image-wrap img {
     width: 100%;
     height: 100%;
@@ -315,6 +322,18 @@ function getOwnBidSummary(bids, userId) {
     };
 }
 
+
+function formatCarValue(value) {
+    if (value == null || value === "") {
+        return value;
+    }
+
+    const text = String(value);
+    return text.toUpperCase() === "LPG"
+        ? "LPG"
+        : text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 async function createCard(auction, userId) {
     const id = encodeURIComponent(auction.id);
 
@@ -332,15 +351,28 @@ async function createCard(auction, userId) {
         (a, b) => a.displayOrder - b.displayOrder
     )[0];
 
-    if (image && /^\/api\/auctions\/\d+\/images\/\d+$/.test(image.url)) {
-        const img = document.createElement("img");
+    const fallback = "/app/images/no-image-available.png";
+    const img = document.createElement("img");
 
-        img.src = image.url;
-        img.alt = car.name;
-        img.loading = "lazy";
+    const validImage = image &&
+        /^\/api\/auctions\/\d+\/images\/\d+$/.test(image.url);
 
-        imageWrap.append(img);
+    img.src = validImage ? image.url : fallback;
+    img.alt = validImage ? (car.name ?? "Auction car") : "No image available";
+    img.loading = "lazy";
+    if (img.src.endsWith("/no-image-available.png")) {
+        img.classList.add("placeholder-image");
     }
+
+    img.addEventListener("error", () => {
+        if (img.getAttribute("src") !== fallback) {
+            img.src = fallback;
+            img.classList.add("placeholder-image");
+            img.alt = "No image available";
+        }
+    });
+
+    imageWrap.append(img);
 
     const ended = car.ended === true ||
         Date.parse(car.endTime) <= Date.now();
@@ -365,8 +397,8 @@ async function createCard(auction, userId) {
             car.mileageKm == null
                 ? null
                 : Number(car.mileageKm).toLocaleString("sv-SE") + " km",
-            car.transmission,
-            car.fuelType
+            formatCarValue(car.transmission),
+            formatCarValue(car.fuelType)
         ].filter(value => value != null).join(" · "))
     );
 

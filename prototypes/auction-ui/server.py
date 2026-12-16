@@ -238,7 +238,10 @@ def render_page(query=""):
 
         return "".join(
             '<option value="' + html.escape(value, quote=True)
-            + '">' + html.escape(value) + '</option>'
+            + '">' + html.escape(
+                "LPG" if value.lower() == "lpg"
+                else value[:1].upper() + value[1:]
+            ) + '</option>'
             for value in values
         )
 
@@ -340,6 +343,21 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
+            if path in (
+                "/app/images/no-image-available.png",
+                "/images/no-image-available.png",
+            ):
+                data = (
+                    Path(__file__).parent
+                    / "images/no-image-available.png"
+                ).read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
             if path == "/app/mercedes-benz-w128.png":
                 data = (ROOT / "Database/sample-images/mercedes-benz-w128.png").read_bytes()
                 self.send_response(200)
