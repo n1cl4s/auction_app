@@ -16,7 +16,7 @@ if [[ $# -gt 1 ]]; then
 fi
 base=${1:-$base}
 
-for tool in git dotnet docker node npx openssl curl; do
+for tool in git dotnet docker node npx openssl curl python; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing required command: $tool" >&2
     exit 1
@@ -39,12 +39,20 @@ results="$root/TestResults/local-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$results"
 mysql_id=
 api_pid=
+ui_pid=
 cookie_file=
 newman_env=
 
 cleanup() {
   local status=$?
   trap - EXIT INT TERM
+  if [[ -n $ui_pid ]] && kill -0 "$ui_pid" 2>/dev/null; then
+    if ! kill "$ui_pid"; then
+      echo "Could not stop Python prototype process $ui_pid." >&2
+      status=1
+    fi
+    wait "$ui_pid" 2>/dev/null || true
+  fi
   if [[ -n $api_pid ]] && kill -0 "$api_pid" 2>/dev/null; then
     if ! kill "$api_pid"; then
       echo "Could not stop local API process $api_pid." >&2
@@ -191,6 +199,31 @@ echo "Local API is healthy at $base_url."
 npx --no-install newman run postman/auction-api.postman_collection.json \
   --env-var "baseUrl=$base_url" --timeout-script 90000 --reporters cli,junit \
   --reporter-junit-export "$results/postman-results.xml"
+
+echo "== Python prototype tests =="
+AUCTION_API_URL="$base_url" AUCTION_UI_PORT=0 \
+  python -u prototypes/auction-ui/server.py > "$results/python-ui.log" 2>&1 &
+ui_pid=$!
+ui_url=
+for ((i = 0; i < 60; i++)); do
+  if ! kill -0 "$ui_pid" 2>/dev/null; then
+    echo "The Python prototype stopped during startup. See $results/python-ui.log." >&2
+    exit 1
+  fi
+  ui_url=$(sed -n 's/^\(http:\/\/127\.0\.0\.1:[0-9]*\)$/\1/p' "$results/python-ui.log" | head -n 1)
+  if [[ -n $ui_url ]] && curl --fail --silent --show-error --max-time 5 "$ui_url/account" >/dev/null; then
+    break
+  fi
+  ui_url=
+  sleep 2
+done
+if [[ -z $ui_url ]]; then
+  echo "The Python prototype failed its startup check. See $results/python-ui.log." >&2
+  exit 1
+fi
+echo "Python prototype is ready at $ui_url."
+AUCTION_UI_URL="$ui_url" python -m unittest discover \
+  -s prototypes/auction-ui/tests -p "test_*.py" -v
 
 cookie_file=$(mktemp "$results/cookies.XXXXXX")
 token=$(curl --fail --silent --show-error -c "$cookie_file" -b "$cookie_file" "$base_url/api/auth/csrf" |

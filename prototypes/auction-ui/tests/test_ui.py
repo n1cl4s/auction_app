@@ -1,6 +1,8 @@
 import json
+import os
 import re
 import subprocess
+import sys
 import unittest
 import urllib.request
 import urllib.error
@@ -8,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "http://localhost:8080"
+BASE = os.environ.get("AUCTION_UI_URL", "http://localhost:8080")
 
 
 def request(path, method="GET", body=None, headers=None):
@@ -67,6 +69,7 @@ class StructureTests(unittest.TestCase):
                         ["node", "--check"],
                         input=script,
                         text=True,
+                        encoding="utf-8",
                         check=True
                     )
 
@@ -227,6 +230,13 @@ class SecurityTests(unittest.TestCase):
 
         self.assertEqual(status, 403)
 
+    def test_untrusted_host_denied(self):
+        status, _ = request(
+            "/api/auctions",
+            headers={"Host": "example.invalid:8080"}
+        )
+        self.assertEqual(status, 403)
+
     def test_unknown_api_route_denied(self):
         status, _ = request("/api/unknown-route")
         self.assertEqual(status, 404)
@@ -236,16 +246,22 @@ class SecurityTests(unittest.TestCase):
 
 class ProxyConfigurationTests(unittest.TestCase):
 
-    def test_frontend_proxies_use_backend_port_5000(self):
-        for filename in ("server.py", "auth_proxy.py"):
-            with self.subTest(file=filename):
-                content = (ROOT / filename).read_text(
-                    encoding="utf-8"
+    def test_frontend_proxies_use_configured_backend(self):
+        for configured in (None, "http://127.0.0.1:12345"):
+            with self.subTest(configured=configured):
+                env = os.environ.copy()
+                env.pop("AUCTION_API_URL", None)
+                if configured is not None:
+                    env["AUCTION_API_URL"] = configured
+                result = subprocess.run(
+                    [sys.executable, "-c",
+                     "import server, auth_proxy; "
+                     "print(server.API); print(auth_proxy.API)"],
+                    cwd=ROOT, env=env, capture_output=True,
+                    text=True, check=True
                 )
-                self.assertIn(
-                    'API = "http://localhost:5000"',
-                    content
-                )
+                expected = configured or "http://localhost:5000"
+                self.assertEqual(result.stdout.splitlines(), [expected, expected])
 
 class MyBidsPathTests(unittest.TestCase):
 
