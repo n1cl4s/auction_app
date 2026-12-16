@@ -218,7 +218,7 @@ One example is the first new version of the test for two buyers at the same time
 
 - **Mocking:** the admin endpoints, `GET /api/auth/login`, `GET /api/auth/admin` and `GET /api/users/{id}` use `IUserRepository`, so tests can replace it with a mock (see [Test.md](Test.md#mocking)). The other endpoints are tested against the real database.
 - **Code coverage:** on 11 December, before the web interface was merged, all lines and branches ran in the tests (see [Test.md](Test.md#latest-recorded-code-coverage)). The web interface code is not part of that measurement. Full coverage shows that no code is untested, not that every test checks the right thing. The `BidRulesTests` problem in section 7 is an example.
-- **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint answers. The other tests do not run against the cloud environment.
+- **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint and the website under `/app` answer with `200`. The other tests do not run against the cloud environment.
 - **Load and performance:** not tested.
 - **Web interface (PR #56):** public HTTPS, complete browser workflows, the login limit behind the Render proxy and real mobile devices are not verified yet (from the PR description). A review found that "My bids" showed the user's own auctions instead of the auctions they bid on. It was fixed before the merge.
 - **Branches not up to date before merge:** this is how the buy now bug got into `dev`. GitHub now requires green CI and the latest `dev` before a pull request can be merged into `dev`.
