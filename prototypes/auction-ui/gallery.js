@@ -103,26 +103,41 @@
         return ["active", "Active auction"];
     }
 
+
+function formatCarValue(value) {
+    if (value == null || value === "") {
+        return value;
+    }
+
+    const text = String(value);
+    return text.toUpperCase() === "LPG"
+        ? "LPG"
+        : text.charAt(0).toUpperCase() + text.slice(1);
+}
+
     function renderCar(car) {
         const card = element("article", "car-card");
         const imageWrap = element("div", "image-wrap");
 
-        if (car.imageUrl) {
-            const image = element("img");
-            image.src = car.imageUrl;
-            image.alt = car.name ?? "Auction car";
-            image.loading = "lazy";
+        const image = element("img");
+        const fallback = "/app/images/no-image-available.png";
 
-            image.addEventListener("error", () => {
-                image.hidden = true;
-            });
-
-            imageWrap.append(image);
-        } else {
-            imageWrap.append(
-                element("p", "", "No image available")
-            );
+        image.src = car.imageUrl || fallback;
+        image.alt = car.imageUrl ? (car.name ?? "Auction car") : "No image available";
+        image.loading = "lazy";
+        if (image.src.endsWith("/no-image-available.png")) {
+            image.classList.add("placeholder-image");
         }
+
+        image.addEventListener("error", () => {
+            if (image.getAttribute("src") !== fallback) {
+                image.src = fallback;
+            image.classList.add("placeholder-image");
+                image.alt = "No image available";
+            }
+        });
+
+        imageWrap.append(image);
 
         const [statusClass, status] = getStatus(car);
 
@@ -146,8 +161,8 @@
         for (const value of [
             car.modelYear,
             mileage,
-            car.transmission,
-            car.fuelType
+            formatCarValue(car.transmission),
+            formatCarValue(car.fuelType)
         ]) {
             specs.append(element("span", "", value));
         }
@@ -246,7 +261,7 @@
 
         for (const value of values) {
             if (![...select.options].some(o => o.value === value)) {
-                const option = element("option", "", value);
+                const option = element("option", "", formatCarValue(value));
                 option.value = value;
                 select.append(option);
             }

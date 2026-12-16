@@ -33,6 +33,7 @@ public sealed class FrontendEndpointTests(AuctionApiFixture fixture)
     [Theory]
     [InlineData("/app/navigation.css", "text/css")]
     [InlineData("/app/mercedes-benz-w128.png", "image/png")]
+    [InlineData("/app/images/no-image-available.png", "image/png")]
     [InlineData("/app/navigation.js", "application/javascript")]
     public async Task FrontendAssetsAreAvailable(
         string route, string contentType)
