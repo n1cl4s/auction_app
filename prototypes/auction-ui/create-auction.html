@@ -106,6 +106,12 @@ input, select {
     height: 46px;
 }
 
+select {
+    padding-right: 28px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
 textarea {
     min-height: 130px;
     resize: vertical;
@@ -230,6 +236,7 @@ footer {
         gap: 12px;
     }
 }
+
 </style>
 </head>
 
@@ -274,7 +281,29 @@ footer {
 
                 <div>
                     <label for="color">Color</label>
-                    <input id="color" maxlength="50">
+                    <select id="color">
+                        <option value="">Select color</option>
+                        <option value="Black">Black</option>
+                        <option value="White">White</option>
+                        <option value="Grey">Grey</option>
+                        <option value="Silver">Silver</option>
+                        <option value="Blue">Blue</option>
+                        <option value="Red">Red</option>
+                        <option value="Green">Green</option>
+                        <option value="Yellow">Yellow</option>
+                        <option value="Orange">Orange</option>
+                        <option value="Brown">Brown</option>
+                        <option value="Beige">Beige</option>
+                        <option value="Gold">Gold</option>
+                        <option value="Purple">Purple</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <div id="other-color-group" hidden>
+                        <label for="other-color">Other color</label>
+                        <input id="other-color"
+                               maxlength="50"
+                               placeholder="Enter vehicle color">
+                    </div>
                 </div>
 
                 <div>
@@ -494,6 +523,22 @@ footer {
             "Request failed (" + response.status + ").";
     }
 
+    const colorSelect = byId("color");
+    const otherColorGroup = byId("other-color-group");
+    const otherColorInput = byId("other-color");
+
+    colorSelect.addEventListener("change", () => {
+        const isOther = colorSelect.value === "Other";
+
+        otherColorGroup.hidden = !isOther;
+        otherColorInput.disabled = !isOther;
+
+        if (!isOther) {
+            otherColorInput.value = "";
+        }
+    });
+
+
     form.addEventListener("submit", async event => {
         event.preventDefault();
 
@@ -508,7 +553,9 @@ footer {
             carModel: optionalText("carModel"),
             modelYear: optionalNumber("modelYear"),
             mileageKm: optionalNumber("mileageKm"),
-            color: optionalText("color"),
+            color: colorSelect.value === "Other"
+                ? otherColorInput.value.trim() || null
+                : optionalText("color"),
             transmission: optionalText("transmission"),
             fuelType: optionalText("fuelType"),
             description: optionalText("description"),
