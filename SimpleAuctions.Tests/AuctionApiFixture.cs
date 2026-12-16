@@ -69,6 +69,12 @@ public sealed class AuctionApiFixture : IAsyncLifetime
                 BaseAddress = new Uri("https://localhost")
             });
 
+            
+    // Creates a client that looks for the web files in another folder.
+    public HttpClient CreateClientWithContentRoot(string path) =>
+        factory.WithWebHostBuilder(builder => builder.UseContentRoot(path))
+            .CreateClient();
+
     public string ConnectionString => database.GetConnectionString();
 
     public async Task ResetDatabaseAsync()

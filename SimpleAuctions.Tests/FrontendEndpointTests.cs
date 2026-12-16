@@ -32,6 +32,7 @@ public sealed class FrontendEndpointTests(AuctionApiFixture fixture)
 
     [Theory]
     [InlineData("/app/navigation.css", "text/css")]
+    [InlineData("/app/mercedes-benz-w128.png", "image/png")]
     [InlineData("/app/navigation.js", "application/javascript")]
     public async Task FrontendAssetsAreAvailable(
         string route, string contentType)
@@ -185,5 +186,18 @@ public sealed class FrontendEndpointTests(AuctionApiFixture fixture)
             "/app/navigation.js");
 
         Assert.Contains("function frontendPath(", content);
+    }
+
+    
+    // A missing web file gives 404, not a server error
+    [Fact]
+    public async Task MissingFrontendFileReturnsNotFound()
+    {
+        var emptyFolder = Directory.CreateTempSubdirectory();
+        using var client = fixture.CreateClientWithContentRoot(emptyFolder.FullName);
+
+        using var response = await client.GetAsync("/app");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }
