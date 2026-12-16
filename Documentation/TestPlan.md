@@ -221,7 +221,7 @@ One example is the first new version of the test for two buyers at the same time
 - **Deploy:** the API runs on Render, see [CI.md](CI.md#deployment). The deploy job only checks that the health endpoint answers. The other tests do not run against the cloud environment.
 - **Load and performance:** not tested.
 - **Web interface (PR #56):** public HTTPS, complete browser workflows, the login limit behind the Render proxy and real mobile devices are not verified yet (from the PR description). A review found that "My bids" showed the user's own auctions instead of the auctions they bid on. It was fixed before the merge.
-- **Branches not up to date before merge:** GitHub does not require a branch to have the latest `dev` before merging. This is how the buy now bug got into `dev`. Possible fix: turn on "Require branches to be up to date before merging" in the ruleset.
+- **Branches not up to date before merge:** this is how the buy now bug got into `dev`. GitHub now requires green CI and the latest `dev` before a pull request can be merged into `dev`.
 - **Exploratory collection:** TM-01 to TM-08 were run with Newman on 8 December using a temporary copy with role switches, a wait, and assertions. This does not replace a human exploratory run in Postman. D-2 was fixed afterwards and verified with an API regression test; the collection has not been rerun since the fix.
 
 ## 9. Requirement coverage
