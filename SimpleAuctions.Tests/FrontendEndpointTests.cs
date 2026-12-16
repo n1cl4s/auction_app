@@ -188,7 +188,6 @@ public sealed class FrontendEndpointTests(AuctionApiFixture fixture)
         Assert.Contains("function frontendPath(", content);
     }
 
-    
     // A missing web file gives 404, not a server error
     [Fact]
     public async Task MissingFrontendFileReturnsNotFound()
