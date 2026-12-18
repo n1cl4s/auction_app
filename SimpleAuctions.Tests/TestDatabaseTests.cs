@@ -1,5 +1,6 @@
 using MySqlConnector;
 using Microsoft.Extensions.Configuration;
+using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Tests;
@@ -55,7 +56,7 @@ public sealed class TestDatabaseTests(AuctionApiFixture fixture)
             foreach (var statement in new[]
             {
                 "INSERT INTO users (id, email, password_hash) VALUES (1, 'seller@example.test', 'hash'), (2, 'buyer@example.test', 'hash')",
-                "INSERT INTO auctions (id, name, end_time, seller_id) VALUES (1, 'Car', UTC_TIMESTAMP(6), 1)"
+                "INSERT INTO auctions (id, name, end_time, buy_now_price, seller_id) VALUES (1, 'Car', UTC_TIMESTAMP(6) + INTERVAL 1 DAY, 200, 1)"
             })
             {
                 await using var command = new MySqlCommand(statement, connection);
@@ -70,7 +71,8 @@ public sealed class TestDatabaseTests(AuctionApiFixture fixture)
             })
             .Build();
         var repository = new BuyNowPurchaseRepository(configuration);
-        var created = await repository.Create(1, 2, 200);
+        var result = await repository.TryCreate(1, 2);
+        var created = Assert.IsType<BuyNowPurchase>(result.Purchase);
         var persisted = await repository.GetByAuction(1);
 
         Assert.NotNull(persisted);
