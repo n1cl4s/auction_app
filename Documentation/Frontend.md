@@ -365,7 +365,8 @@ The deployment workflow includes additional frontend HTTP checks.
   browser workflows.
 - Responsive layouts are implemented, but comprehensive
   cross-browser and physical mobile-device testing remains.
-- The Python prototype regression suite remains a local test suite.
+- The Python prototype regression suite runs in GitHub Actions with the API
+  and a dedicated MySQL database.
 - The frontend xUnit tests are included in the existing CI test command.
 - The API auction detail response does not expose a
   separate completed purchase price.
