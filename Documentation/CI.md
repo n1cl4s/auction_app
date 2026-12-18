@@ -9,7 +9,7 @@ The pipeline has 3 jobs that check the code, and 1 job that deploys it:
 | Job | What it does |
 | --- | --- |
 | **Build and xUnit tests** | Checks changed lines for whitespace errors, verifies formatting in changed C# files, builds the app, runs the dependency gate and all xUnit tests (unit, integration and API tests). Testcontainers starts its own MySQL. |
-| **Postman API tests (Newman)** | Starts MySQL and the API, then runs the main API collection and the security folders with Newman. Runs after the first job is green. |
+| **API, Postman and Python UI tests** | Starts MySQL and the API, runs the Python prototype regression tests, then runs the main API collection and security folders with Newman. Runs after the first job is green. |
 | **Static analysis (CodeQL)** | GitHub's CodeQL checks the C# code for bugs and security problems. |
 | **Deploy** | Deploys the API to Render. Only runs on a push to `main`, after the other 3 jobs are green. On pull requests and `dev` it is skipped. |
 
@@ -53,7 +53,7 @@ It uses `dotnet list package --vulnerable --include-transitive`. Low and Moderat
 Test results are saved as artifacts on every run:
 
 - `xunit-test-results`: the `.trx` file from `dotnet test`
-- `postman-test-results`: the JUnit report from Newman and the API log
+- `postman-test-results`: the JUnit reports from Newman, API log, Python prototype log and Python test output
 
 You find them under **Actions → the run → Artifacts**. CodeQL findings are under **Security and quality → Code scanning**.
 
@@ -67,7 +67,7 @@ bash scripts/local-workflow.sh
 
 The optional argument selects the Git base ref for the whitespace and changed-file formatting checks; it defaults to `origin/dev`. For example, use `bash scripts/local-workflow.sh origin/main` when reviewing changes against `main`. Fetch the base ref first if needed.
 
-The script builds, checks dependencies, runs xUnit with coverage, publishes the API locally and runs the main and security Newman collections and the Python prototype tests. It uses a temporary MySQL container and dynamically allocated local API and prototype ports, then stops the processes and container even if a check fails. Results, the raw coverage XML and the API and prototype logs are saved under `TestResults/`. If ReportGenerator is installed, an HTML coverage report is also generated there.
+The script builds, checks dependencies, runs xUnit with coverage, publishes the API locally and runs the main and security Newman collections and the Python prototype tests. GitHub Actions runs the Python prototype tests in the API/Postman job against the same temporary MySQL and API. It uses a temporary MySQL container and dynamically allocated local API and prototype ports, then stops the processes and container even if a check fails. Results, the raw coverage XML and the API and prototype logs are saved under `TestResults/`. If ReportGenerator is installed, an HTML coverage report is also generated there.
 
 To reuse already restored .NET dependencies, run `LOCAL_WORKFLOW_NO_RESTORE=1 bash scripts/local-workflow.sh`.
 
