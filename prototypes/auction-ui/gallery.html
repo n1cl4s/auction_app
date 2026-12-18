@@ -154,6 +154,8 @@ select {
 }
 
 .car-card {
+    display: flex;
+    flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 9px;
@@ -220,6 +222,9 @@ select {
 }
 
 .content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     padding: 18px;
 }
 
@@ -783,6 +788,10 @@ header {
     text-decoration: none;
     border-radius: 5px;
     font-size: 13px;
+}
+
+.car-card .auction-link {
+    margin-top: auto;
 }
 
 .auction-link:hover {
