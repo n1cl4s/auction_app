@@ -228,6 +228,56 @@ public sealed class BuyNowApiTests(AuctionApiFixture fixture)
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], codes);
     }
 
+    [Fact]
+    public async Task ConcurrentBidAtBuyNowPricePreventsPurchase()
+    {
+        await fixture.ResetDatabaseAsync();
+        using var seller = fixture.CreateClient();
+        using var bidder = fixture.CreateClient();
+        using var buyer = fixture.CreateClient();
+        await TestData.RegisterAndLoginAsync(seller, TestData.UniqueEmail());
+        var auctionId = await TestData.CreateAuctionAsync(seller);
+        await TestData.RegisterAndLoginAsync(bidder, TestData.UniqueEmail());
+        await TestData.RegisterAndLoginAsync(buyer, TestData.UniqueEmail());
+
+        await using var connection = new MySqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var lockAuction = new MySqlCommand(
+            "SELECT id FROM auctions WHERE id = @id FOR UPDATE;", connection, transaction);
+        lockAuction.Parameters.AddWithValue("@id", auctionId);
+        Assert.Equal(auctionId, Convert.ToInt32(await lockAuction.ExecuteScalarAsync()));
+
+        var bidTask = bidder.PostAsJsonAsync(
+            $"/api/auctions/{auctionId}/bids", new { amount = 8000m });
+        await WaitForLockWaitersAsync(connection, transaction, 1);
+        var buyTask = buyer.PostAsync($"/api/auctions/{auctionId}/buy-now", null);
+        await WaitForLockWaitersAsync(connection, transaction, 2);
+
+        await transaction.CommitAsync();
+        using var bid = await bidTask;
+        using var buy = await buyTask;
+
+        Assert.Equal(HttpStatusCode.Created, bid.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, buy.StatusCode);
+    }
+
+    private static async Task WaitForLockWaitersAsync(
+        MySqlConnection connection, MySqlTransaction transaction, int expected)
+    {
+        await using var waiting = new MySqlCommand(
+            "SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state = 'LOCK WAIT';",
+            connection, transaction);
+        var waitingCount = 0;
+        for (var i = 0; i < 100 && waitingCount < expected; i++)
+        {
+            await Task.Delay(100);
+            waitingCount = Convert.ToInt32(await waiting.ExecuteScalarAsync());
+        }
+
+        Assert.Equal(expected, waitingCount);
+    }
+
     // After buy now the auction should show as ended with the buyer as winner
     [Fact]
     public async Task BuyNowWinnerTest()
